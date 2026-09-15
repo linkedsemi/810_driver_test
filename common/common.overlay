@@ -1,0 +1,12 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Common overlay for 810_driver_test projects（复用收敛原则，SPEC_REFERENCE §6.1.9）
+ *
+ * GPIO toggle 使能块的唯一来源 = common/gpio_toggle.dtsi。
+ * 各 cpu1 侧 app.overlay 使用：
+ *
+ *   #include "../../../common/gpio_toggle.dtsi"
+ *
+ * （cpu2 侧不 include——GPIO toggle 仅 cpu1 使用）
+ */

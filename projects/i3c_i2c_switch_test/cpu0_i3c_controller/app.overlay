@@ -22,17 +22,19 @@
 
 &i3c5_scl_pj10 {
     drive-strength = <2>;
+    drive-push-pull;
     bias-pull-up6;
 };
 
 &i3c5_sda_pj11 {
     drive-strength = <2>;
+    drive-push-pull;
     bias-pull-up6;
 };
 
 &i3c5 {
     status = "okay";
-    i3c-scl-hz = <1000000>;
+    i3c-scl-hz = <12500000>;
     // i2c-scl-hz = <1000000>;
     interrupts = <I3C5_IRQN 7>;
 
@@ -66,3 +68,6 @@
     pinctrl-noinit;
     bus-frequency = <400000>;
 };
+
+/* GPIO toggle 仅 cpu1 使用：本核(cpu2)不编入
+ * gpio_toggle.c，故不使能 gpioa（板级 dts 已 okay）。 */

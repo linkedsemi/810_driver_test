@@ -1,0 +1,30 @@
+/*
+ * MBOX test overlay - cpu1 (target) side
+ *
+ * 新格式（mbox_linkedsemi 驱动改版后）：
+ *   mboxes = <&mbox channel tx_width tx_depth rx_width rx_depth>
+ *   mbox-names = "mbox"（单一 phandle，不再分 tx/rx）
+ *
+ * 用 ch4/ch5 避开 ch0-2 已占用通道。
+ * cpu1 的 tx_fifo_first = <0>（RX fifo first，板级 DTS 已设）。
+ */
+
+/ {
+	chosen {
+		zephyr,console = &uart1;
+		zephyr,shell-uart = &uart1;
+	};
+};
+
+&mbox {
+	mbox_test_ch4: mbox_test_ch4 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 4 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+	mbox_test_ch5: mbox_test_ch5 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+};

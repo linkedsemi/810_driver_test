@@ -48,11 +48,34 @@ description: QSH 驱动测试代码生成 skill（三大类②自动化测试代
 
 ### 1.2 关键注入（cpu2 侧 CMakeLists.txt，样板照抄；工程在 projects/ 下，common 引用比原来多一级 `../../../`）
 ```cmake
+# 项目特定源文件
+target_sources(app PRIVATE
+    src/main.c
+    src/<role>_test.c)
+
+# 项目特定include目录
+target_include_directories(app PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../tests/include)
+
+# 包含公共源文件（统一入口：test_results.c, ztest_glue.c, gpio_toggle.c）
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../../common/common_sources.cmake)
+
+# cpu2侧额外overlay
 set(EXTRA_DTC_OVERLAY_FILE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/cpu2_console_uart5.overlay;
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/cpu2_mem_layout.overlay)
-target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../tests/include)
 ```
+
+**注意**：
+- `common_sources.cmake` 统一管理公共源文件；GPIO toggle（PA05/PA07）按
+  BOARD_QUALIFIERS 自动仅编入 cpu1（cpu2 侧不编入，勿手动加回）
+- **复用收敛（SPEC_REFERENCE §6.1.9）**：新工程一律引用公共层，禁止私拷副本：
+  - GPIO enable：cpu1 侧（单核工程 + 双核 target 侧）app.overlay 用
+    `#include "../../../common/gpio_toggle.dtsi"`（相对层级按工程位置算准），
+    cpu2 侧不 include；禁止在 app.overlay 里手写 `&gpioa { status = "okay"; };`
+  - C 源：走 `common_sources.cmake`，不单独 target_sources 公共文件
+- prj.conf 需添加 `CONFIG_GPIO=y`
+- 特殊工程（如 rtc_ls_test 不使用 ztest_glue）可手动选择包含哪些公共源文件
 
 ### 1.3 协议头（tests/include/<driver>_test_protocol.h）
 - opcode 用 ASCII 助记符（`'S'/'E'/'W'/'L'/'I'/'H'/'R'`），避免与 direct CCC 命令码混淆
@@ -131,6 +154,10 @@ target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../tests/incl
    - **归档用公共 `common/report_dir.py`**（`allocate_session_dir` /
      `case_dir_for` / `update_summary`，禁止自算路径）：报告写到会话目录
      `reports/<YYYY-MM-DD>-<idx>/<project>_<case>/<driver>_test_report.{md,json}`
+   - **归档必须同时写 `.md` + `.json`**（样板 = 已迁移工程的
+     `write_markdown_report()` + json writer；`.md` 用 items[] 渲染、
+     `.json` 为机器可读源）；**漏写 .md 属模板缺陷**，summary.md 会把
+     该 case 链到 .json、偏离 §6.4.1
    - summary.md 只在会话目录最外层，**行粒度 = case**（key
      `<project>_<case>`，§12.4）
    - 解析 `INFO <name>: k=v[,k=v]` 约定行填报告"实际"列（§13.4）
@@ -184,7 +211,24 @@ tests/case_<速记>/
 | cmake 报 Invalid character escape '\z' | Windows 反斜杠路径传进 cmake 被转义 | 路径统一 `.as_posix()`（正斜杠） |
 | run 脚本 ValueError: too many values to unpack | token 正则 `(TGT)` 用了捕获组，groups() 多出角色组 | 固定文本用非捕获组 `(?:TGT)`，只有变量用 `(...)` |
 | run 脚本 TypeError: write_text() got unexpected keyword 'mode' | Python 3.5+ 的 Path.write_text 无 mode 参数 | 用 `with open(path, "a"/"w", encoding=...)` |
+| dbg_run.py / run_test.py 串口 0 行（单核工程） | 脚本漏 `set {int}0x4002200c = 2`（cpu2 hold），cpu2 自启劫持 uart1 | ★ **模板必须注入**：gdb 命令序列在 `reset` 前加 `set {int}0x4002200c = 2`（APP_CPU_SRST bit1）；所有 dbg_run.py / run_test.py 模板必须包含此步骤 |
+| overlay 编译后 printk 无输出 | overlay 缺 `chosen { zephyr,console = &uart1; };`，DT_CHOSEN 为 NULL → uart_console_init 跳过 | ★ **模板 overlay 必须含 chosen 块**：单核工程 overlay 显式声明 `chosen { zephyr,console = &uart1; };`；双核 cpu2 侧走 cpu2_console_uart5.overlay |
+| 测试代码 store fault 挂死 → 串口 0 行 | k_malloc 返回 NULL → memset(NULL) → 崩溃；极具迷惑性表现为"串口无输出" | ★ **测试代码禁用堆分配**：不用 k_malloc/k_calloc，改用静态数组（`static uint8_t buf[N]`）；prj.conf 不依赖 CONFIG_HEAP_MEM_POOL_SIZE；排查串口无输出时**先查崩溃再查配置** |
+| run 脚本归档只有 .json 没有 .md | 模板归档段漏 `write_markdown_report` | 抄已迁移 run_test.py：md writer + update_summary 报告路径指 .md（§1.6，2026-09-08） |
+| 增删测试项后 dump mem 兜底错位/假 MISSING | run_test.py 与 dump_results.py 各硬编码一份 TEST_NAMES，只改其一；新项插在链接序**前部**时旧列表整体移位一格 | **两份 TEST_NAMES 必须同改**（都是 ztest 链接序，勿用 protocol.h 枚举序，两者不一致）；构建后 `nm --numeric-sort <elf> \| grep z_ztest_unit_test` 复核全序，并同步更新两处注释里的实测序清单（2026-09-09 broadcast 漏同步 dump_results 实例） |
 
 ## 5. 坑沉淀要求
 
 生成/调试过程遇到的新问题，处理方式写入对应 skill 速查表 + CLAUDE.md §10。
+
+## → 下一步（闭环链）
+
+| 完成状态 | 下一个 skill | 触发条件 |
+|---------|------------|---------|
+| 工程/case 生成完成 | ★ qsh-test-validate | 自动转，不可跳过 |
+| qsh-test-validate FAIL | 回本 skill 修模板 | FAIL 项存在 |
+| qsh-test-validate PASS | qsh-test-run（首次验证） | 全部 PASS |
+| 生成过程发现模板缺陷 | keeper（模板补漏） | 模板规则需改进 |
+
+## 链路
+> **输出**→ `qsh-test-validate` · **前置**← runner(STRATEGY_DEV) · **相关**→ skill-orchestrator

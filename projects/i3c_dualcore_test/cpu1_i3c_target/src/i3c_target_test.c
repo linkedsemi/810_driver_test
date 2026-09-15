@@ -136,7 +136,7 @@ static bool tgt_failed;
 /*
  * Pre-fill the hardware TX FIFO with the bytes to be read.
  *
- * 预填模型（2026-08-21 修订：写匹配时刻预填，替代"仅 IDLE 可预填"旧模型）：
+ * 预填模型（写匹配时刻预填）：
  * - 驱动 i3c_target_tx_write 只拒绝 RD 态（master 正在读）；IDLE/WR 态均可
  *   预填，按 FIFO 现存 TXCOUNT 续写 buf（幂等：已装内容不重写）。
  * - 预填时机（两个）：
@@ -1023,6 +1023,9 @@ ZTEST_SUITE(multi_msg_4, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(write_indexed_read_16, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(write_delay_read_16, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(write_delay_read_len, NULL, NULL, NULL, NULL, NULL);
+ZTEST_SUITE(read_underrun_stress, NULL, NULL, NULL, NULL, NULL);
+ZTEST_SUITE(multi_msg_short_read, NULL, NULL, NULL, NULL, NULL);
+ZTEST_SUITE(short_read_then_nack, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(setaasa, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(setdasa, NULL, NULL, NULL, NULL, NULL);
 
@@ -1207,7 +1210,7 @@ static void validate_ccc_basic(void)
 	TGT_EXPECT(addressed, "target was not addressed");
 }
 
-/* ========== 主机主动临界测试的 target 侧校验（2026-08-24 新增） ========== */
+/* ========== 主机主动临界测试的 target 侧校验 ========== */
 
 static void validate_read_underrun_8_16(void)
 {
@@ -1290,7 +1293,34 @@ static void validate_multi_msg_4(void)
 	TGT_EXPECT(last_read_len == 32, "last_read_len %u != 32", last_read_len);
 }
 
-/* SETAASA/SETDASA 公共校验（2026-08-26 新增）。
+static void validate_read_underrun_stress(void)
+{
+	/* 8 轮短读（read_len=8）+ 1 轮恢复读（read_len=16）。
+	 * last_read_len 记录最后一次 CMD_SET_READ_LEN 的值。 */
+	TGT_EXPECT(last_read_len == 16, "last_read_len %u != 16 (recovery)",
+		   last_read_len);
+}
+
+static void validate_multi_msg_short_read(void)
+{
+	/* 多消息帧2个写段 + 恢复读1个写段 = 3 个占位字节 0xA5 */
+	TGT_EXPECT(write_len == 3, "write_len %zu != 3", (size_t)write_len);
+	for (size_t i = 0; i < write_len && i < 3; i++) {
+		TGT_EXPECT(write_data[i] == CMD_DUMMY_BYTE,
+			   "write_data[%zu] 0x%02x != 0x%02x",
+			   i, write_data[i], CMD_DUMMY_BYTE);
+	}
+	/* read_len 由最后一次 ctrl_set_read_len(8) 设定 */
+	TGT_EXPECT(last_read_len == 8, "last_read_len %u != 8", last_read_len);
+}
+
+static void validate_short_read_then_nack(void)
+{
+	/* 每轮短读后 controller 设 read_len=8 做恢复读 */
+	TGT_EXPECT(last_read_len == 8, "last_read_len %u != 8", last_read_len);
+}
+
+/* SETAASA/SETDASA 公共校验。
  * 证据链（i3c_peripheral_programmers_model.pdf DYNADDR @0x64）：
  * 1. 探针写在新地址上被收到（aasa_probe_seen）——地址切换后总线可达；
  * 2. 探针时刻快照的 SDYNADDR：DAVALID=1、DADDR=期望地址、DCAUSE=2
@@ -1385,5 +1415,8 @@ TGT_ZTEST(multi_msg_4)
 TGT_ZTEST(write_indexed_read_16)
 TGT_ZTEST(write_delay_read_16)
 TGT_ZTEST(write_delay_read_len)
+TGT_ZTEST(read_underrun_stress)
+TGT_ZTEST(multi_msg_short_read)
+TGT_ZTEST(short_read_then_nack)
 TGT_ZTEST(setaasa)
 TGT_ZTEST(setdasa)

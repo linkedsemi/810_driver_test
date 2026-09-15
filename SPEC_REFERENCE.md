@@ -12,6 +12,7 @@
 | §6.5 覆盖矩阵与预期数据 | 本文件 + `qsh-test-gen` |
 | §6.6 外部环境确认 | 本文件 + `qsh-test-gen` |
 | §6.7 XIP 烧录 | 本文件 + `qsh-test-run` §8 |
+| §6.8 Supervisor 运营规范 | 本文件 + `runner` agent |
 
 ---
 
@@ -54,8 +55,15 @@
   - **定长数组**原因：GDB 读内存要按符号地址+固定步长解析，变长/指针数组无法直接 dump。
   - 接入方式（两个固件 CMakeLists.txt 都要）：
     ```cmake
-    target_sources(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../common/test_results.c)
-    target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
+    # 统一方式（推荐）：包含公共源文件配置
+    include(${CMAKE_CURRENT_SOURCE_DIR}/../../../common/common_sources.cmake)
+    # 该文件自动包含 test_results.c, ztest_glue.c, gpio_toggle.c 及 include 目录
+
+    # 手动方式（特殊工程，如 rtc_ls_test 不使用 ztest_glue）：
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/test_results.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/gpio_toggle.c)
+    target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../../common)
     ```
   - 双核各自链接该模块，符号同名、地址不同，dump 时按 elf 区分核。
 - **记账自动化（ztest 原生化后，测试函数零 `tr_record` 调用、零 EXPECT/finish 样板）**：由公共 glue `common/ztest_glue.c` 的 `zt_run_all()` 完成——`test_main` 第一行调 `zt_init(core)`（打印 `ZT_BOOT <core>`，§6.2 BOOT 判据），末尾调 `zt_run_all()`：`tr_init(TR_MAX_COUNT)` → `ztest_run_all(...)` → 套件结束后遍历 `_ztest_unit_test_list_start..end` 按 `test->stats` 批量记账（`fail_count>0 → TR_FAIL`、`pass_count>0 → TR_PASS`、`skip/未跑 → TR_NOT_RUN`）。
@@ -73,6 +81,14 @@
 | "TERM/URUN 在读欠载是 controller 主动提前终止的合法行为" | "panic_mode 已修（test_main 不返回，ztest 不触发 LOG_PANIC）" |
 | "STOP 分支必须 FLUSHTB：清空 TX FIFO 使 prefill 从 buf[0] 起写" | "之前 LOG_ERR 阻塞 10ms 造成 8ms 死窗" |
 | "opcode 用 ASCII 助记符避免与 CCC 命令码混淆" | "Windows gdb stdout 管道块缓冲导致读不到" |
+
+**一次性操作事故不入注释/规范**（与 debug-knowledge"一次性坑不沉淀"同一原则，本条款把它明确到代码注释）：
+
+- 注释与规范只记录两类有长期价值的内容：**a) 驱动/硬件层面需要注意的问题**；**b) 应用层面容易反复出现的问题**。
+- **一次性操作事故**（"某次迁移时一度丢失导致构建失败，某日已修复"这类历史事件叙述）不记录——不写进注释，也不进规范/速查。
+- 区分标准：**保留"是什么/为什么必须这样"（仍成立的结构约束），删除"曾经发生过什么事故"（含日期的修复记录、"一度/曾经/迁移时/某次"的叙述）**。
+  - ✅ 保留："`../tests/expected` 必须保留（protocol.h 引用的 *_vectors.h 向量本体在该目录）" —— 结构约束，永远成立
+  - ❌ 删除："迁移 common_sources.cmake 时一度丢失导致全量重建编译失败（2026-09-04 修复）" —— 一次性事故史
 
 外部系统问题（如 panic_mode、shell 后端阻塞、gdb 缓冲）的**记录位置**：
 - 反复会踩的通用坑 → §10 已知坑 / 对应 skill（qsh-debug §2.3 等）
@@ -93,6 +109,19 @@
 - `west build` 优先 `-p auto`；改 overlay（SRAM 地址类）后必须删 build 全量重建（§10.9）。
 - 每 case 的 `test.sh` 必须包含头注释模板：What is tested / CPU0/CPU1 行为 / Normal behavior / Abnormal behavior / Feedback / Hardware IO connections / Build artifacts / Usage。
 - `test.sh` 三模式统一：`./test.sh`（只编译，打印 launch.json 片段）、`-g`（编译 + GDB 加载运行）、`-r`（仅加载运行，agent 模式）。构建时 `SKIP_LOAD=y` 只编译不烧录。参考 `tests/case_pure_i3c_12m5/test.sh`。
+
+#### 6.1.9 复用收敛原则（通用设计原则）
+
+**凡多工程共用的内容（C 源、overlay 片段、脚本、配置模式），必须收敛到 `common/` 公共层单点维护，各工程只做 include/引用；禁止各工程私拷副本。**
+
+- 适配上游/共享树变更时（如 SoC dtsi 节点 label 改名），**优先且只改公共层**——私拷副本会导致同一改动逐工程重复 N 次、且容易漏改。
+- 现有公共层实例：
+  - `common/common_sources.cmake` —— 公共 C 源（test_results.c / ztest_glue.c / gpio_toggle.c）
+  - `common/gpio_toggle.dtsi` —— 公共 overlay 片段（GPIO enable 块，各 app.overlay `#include`）
+  - `common/cpu2_mem_layout.overlay` —— cpu2 内存布局（经 EXTRA_DTC_OVERLAY_FILE 注入）
+  - `projects/*/tests/scripts/` 共享执行脚本（dbg_run.py / dump_results.py 等同源复制自样板，新增通用脚本应入公共层）
+- 判断标准：**"同一内容出现在 ≥2 个工程里且语义必须保持一致"→ 收敛到公共层**。
+- 新工程骨架默认引用公共层（qsh-test-gen 模板已固化）；合规检查见 qsh-test-validate。
 
 ### 6.2 Agent 与结果规范
 
@@ -208,6 +237,8 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | 内存读取失败（连接残留等） | 容忍：标记 `mem-unavailable`，不阻断回归 |
 
 内存兜底在 case 跑完后立即执行（目标仍在，interrupt 可读）；`dump_results.py` 必须支持 `--json`（输出 `{"CTRL": {...}, "TGT": {...}, "reasons": {...}}` 或单核版 `{"TGT": {...}}`）；`TEST_NAMES` 必须按 **ztest_unit_test 链接序**（SORT_BY_NAME，§10.27）与 glue 记账 idx 对齐。
+
+- **TEST_NAMES 双份同步（★ 2026-09-09）**：run 脚本（run_test.py）与 dump_results.py **各自硬编码一份** `TEST_NAMES`（都是链接序，非 protocol.h 枚举序）。增删测试项必须同步两份：新项插在链接序前部会让未同步的旧列表整体错位一格，mem 兜底结果张冠李戴/假 MISSING。构建后 `nm --numeric-sort <elf> | grep z_ztest_unit_test` 复核全序，并同步更新两处注释里的实测序清单。
 
 #### 6.4.4 summary.md 索引（会话目录最外层，行粒度 = case）
 
@@ -420,3 +451,169 @@ python tests/scripts/dbg_run.py --xip --bins ... --no-reset-run --gdb-reset
 - 串口采集/角色识别/token 解析与 RAM 模式共用；token 前缀用 `--prefix` 指定（默认 `I3C_TEST`），烧任意固件（如 hello_world）时按需设置
 - 启动方式（ResetAndRun vs DebugServer reset）以实机实测为准，回填本节约定
 
+---
+
+### 6.8 Supervisor 运营规范
+
+> Supervisor agent 的详细执行规则。agent profile（定位/铁律/路由表）见
+> `810_driver_test/.claude/agents/runner.md`。
+
+#### 6.8.1 策略详细实现
+
+**STRATEGY_TEST（自动化回归）**
+```text
+1. 读 cases.yaml 获取 case 清单
+2. 查 state → 过滤已完成 case
+3. ★ 手动环境预检（qsh-debug §2.4 六项：DebugServer 进程/1025 就绪/GDB 连通/串口数/冲突/残留，全过才继续；不得委托 run_all.py 内置预检）
+4. 启动 run_all.py（background 模式，run_in_background=true）
+5. 心跳监控循环（每 60s 查日志增长 + summary 行数；日志超过 case_timeout 无增长判卡死，按 runner.md「心跳监控」节判定表恢复；load/prime 期不计静默）
+6. 全部 case 完成后：读取 summary → 失败分类（见 §6.8.2）→ 恢复或跳过
+7. 汇总总表（见 §6.8.4）
+```
+
+**STRATEGY_DEBUG（单项调试）**
+```text
+1. 读现象描述，匹配 CLAUDE.md §4.2 速查表
+2. 按 qsh-debug §0 总流程推进：
+   a. 环境确认（§1-3）
+   b. 复现抓现象（dbg_run.py --raw）
+   c. 分层定位（embedded-debug §1）
+   d. 断点抓现场（embedded-debug §2）
+3. 每步检查：是否命中已知坑（§10 / KNOWN_ISSUES.md）
+4. 定位闭环 → 验证 → 写问题总结
+5. 3 轮定位未闭环 → 升级（报告已有线索 + 需要什么信息）
+```
+
+**STRATEGY_DEV（代码开发）**
+```text
+1. 理解需求 → 拆分子任务
+2. 逐子任务：
+   a. 查现有实现（避免重复）
+   b. 实现
+   c. 构建验证（west build）
+   d. 构建失败 → 读错误 → 修复 → 重试（最多 2 次）
+   e. 更新 state
+3. 全部子任务完成 → 整体验证
+```
+
+**STRATEGY_ANALYZE（问题分析）**
+```text
+1. 明确问题
+2. 收集证据（日志/代码/现象）
+3. 形成假设列表（至少 2 个）
+4. 逐假设验证：查 debug-knowledge + KNOWN_ISSUES.md + 代码/日志分析
+5. 排除不可能 → 收敛到最可能原因
+6. 报告结论 + 验证方法
+```
+
+**STRATEGY_MULTI（混合多步）**
+```text
+1. 拆分子任务，每个子任务独立识别类型 → 路由到对应策略
+2. 串行执行（有依赖时）或标记可并行
+3. 每个子任务独立的 state 跟踪
+4. 子任务失败不阻断兄弟任务
+```
+
+#### 6.8.2 失败分类表
+
+收到执行结果后，按以下顺序匹配：
+
+```text
+1. 环境类（优先检查）
+   特征: "CKLINK"/"cannot open"/"timeout"/"no banner"/"连接残留"/"DebugServer"
+   恢复: clean_gdb_residue → 重启 DebugServer(5s) → 重试
+   最大: 2 次
+
+2. 超时类
+   特征: 进程超过 5 分钟无输出 / subprocess.TimeoutExpired
+        （5 分钟为事后分类外层兜底；实时看门狗按 case_timeout 判定，见 runner.md「心跳监控」节）
+   恢复: 杀进程 → 清理 → 重试（缩短 timeout）
+   最大: 1 次
+
+3. 构建类
+   特征: "error:"/"undefined reference"/"fatal"/编译退出码非0
+   恢复: 读最后 50 行错误 → 查 KNOWN_ISSUES.md 匹配 →
+         已知坑 → 按坑修复（如删 build 重建）→ 重试
+         未知 → 跳过，记 ESCALATE
+   最大: 1 次（可修复时）
+
+4. 逻辑类（测试 FAIL）
+   特征: 测试断言失败 / FAIL token / execution=FAILED
+   恢复: 读 FAIL 行 + reason → 查已知坑 →
+         命中已知坑 → 按坑修复 → 重跑
+         未命中 → 记录详情，标记 FAIL，继续
+   最大: 1 次
+
+5. 未知类
+   特征: 以上都不匹配
+   恢复: 记录完整输出（最后 100 行）→ ESCALATE
+   最大: 0 次
+```
+
+#### 6.8.3 重试纪律与进度持久化
+
+**重试纪律**：
+- 每个 item 最多重试 2 次（环境类）或 1 次（其他类）
+- 重试前必须说明：上次失败原因 + 本次恢复动作
+- 重试时恢复动作与上次相同 → 不重试，直接 ESCALATE
+- 连续 3 个 item ESCALATE → 暂停循环，报告整体环境可能有问题
+
+**进度持久化**（每个 item 完成后立即更新 state 文件）：
+
+```python
+state["items"][item_id] = {
+    "status": "PASS|FAIL|SKIP|TIMEOUT|ESCALATE",
+    "retries": N,
+    "error": "最后一次错误摘要（≤200字）",
+    "action": "RETRY|SKIP|ESCALATE",
+    "updated": "ISO timestamp"
+}
+state["last_activity"] = now()
+```
+
+#### 6.8.4 汇总报告模板
+
+```text
+[SUPERVISOR] 任务完成报告
+═══════════════════════════════════════
+任务: <描述>
+策略: <STRATEGY_XXX>
+耗时: <开始> → <结束>
+
+结果:
+  ✅ PASS:      N 个
+  ❌ FAIL:      N 个
+  ⏭️ SKIP:      N 个
+  ⏰ TIMEOUT:   N 个
+  🔺 ESCALATE:  N 个
+
+详情:
+  ✅ case_trng          PASS (0 retries)
+  ❌ case_i3c_12m5      FAIL → ESCALATE (2 retries, "CTRL no banner")
+  ...
+
+需要人工处理:
+  1. case_i3c_12m5: controller 核无 banner 输出，怀疑硬件接线
+
+State 已保存: <项目根>/runner_state.json
+═══════════════════════════════════════
+```
+
+#### 6.8.5 断点续跑
+
+启动时检查 state 文件：
+
+```text
+if runner_state.json 存在:
+  读取 state
+  if state.task 与当前任务匹配:
+    过滤 items 中 status 为 PASS 的 → 跳过
+    对 status 为 FAIL 且 retries < max 的 → 加入待办
+    对 status 为 ESCALATE 的 → 跳过（已升级，不重复）
+    对 status 为 PENDING 的 → 加入待办
+    输出: "[SUPERVISOR] 从断点续跑: 已完成 X/Y，剩余 Z 个"
+  else:
+    新建 state
+else:
+  新建 state
+```

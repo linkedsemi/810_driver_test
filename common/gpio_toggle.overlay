@@ -1,0 +1,11 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * GPIO Toggle Overlay模板（复用收敛原则，SPEC_REFERENCE §6.1.9）
+ *
+ * 唯一来源 = common/gpio_toggle.dtsi。各 cpu1 侧 app.overlay 使用：
+ *
+ *   #include "../../../common/gpio_toggle.dtsi"
+ *
+ * （相对层级按工程实际位置算准；cpu2 侧不 include——GPIO toggle 仅 cpu1 使用）
+ */

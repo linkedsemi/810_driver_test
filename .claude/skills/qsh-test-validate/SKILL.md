@@ -116,6 +116,17 @@ set(EXTRA_DTC_OVERLAY_FILE
 
 **检查方法**：grep CMakeLists.txt 中的 `test_results.c`、`ztest_glue.c`、`cpu2_console_uart5.overlay`。
 
+### 1.4a 复用收敛检查（必查，SPEC_REFERENCE §6.1.9）
+
+凡公共层已有等价物的内容，工程不得私拷副本：
+
+| 检查项 | 规则 | 检查方法 |
+|---|---|---|
+| overlay 公共片段 | app.overlay 不得手写 `&gpioa { status` 使能块；cpu1 侧（单核+双核 target）应 `#include` `common/gpio_toggle.dtsi`，cpu2 侧不得包含 | `grep -n "&gpio" <固件>/app.overlay`：cpu1 侧命中=FAIL（应走 dtsi include），cpu2 侧命中=FAIL |
+| 公共 C 源 | 不得单独 `target_sources` test_results.c/ztest_glue.c/gpio_toggle.c，必须走 `common_sources.cmake` | grep CMakeLists 直接点名这三个文件=FAIL（common_sources.cmake include 除外） |
+| 私有 results 数组 | 禁止固件私有 results 数组（原有检查项，归并到本原则） | grep 源码内 `test_result` 自定义数组 |
+| 脚本私拷 | 新增通用脚本必须入公共层/scripts 样板，不得工程内另起等价脚本 | 人工 review |
+
 ### 1.5 run_test.py sys.path 设置（必查）
 
 `run_test.py` 必须在顶部（import dump_results 之前）设置：
@@ -159,11 +170,89 @@ void test_main(void) {
 
 **检查方法**：grep test.sh 中的 `-g` / `-r` 参数处理、`SKIP_LOAD` 变量。
 
-### 1.8 dump_results.py TEST_NAMES 对齐（建议查）
+### 1.8 TEST_NAMES 双份同步 + 链接序对齐（建议查）
 
-`dump_results.py` 的 `TEST_NAMES` 列表必须按 ztest_unit_test **链接序**（SORT_BY_NAME）排列，与 ztest_glue 记账 idx 对齐。
+`run_test.py` 与 `dump_results.py` **各自硬编码一份** `TEST_NAMES`，两份都必须按
+ztest_unit_test **链接序**（SORT_BY_NAME）排列，与 ztest_glue 记账 idx 对齐。
+**增删测试项必须同步两份**（链接序 ≠ protocol.h 枚举序，勿用枚举序填）：新项插在
+链接序前部会让未同步的旧列表整体错位一格，mem 兜底结果张冠李戴/假 MISSING
+（2026-09-09 新增 broadcast_nack_recovery 只同步了 run_test.py、漏 dump_results.py 实例）。
 
-**检查方法**：若已编译，用 `nm --numeric-sort <elf> | grep _ztest_unit_test` 对比 TEST_NAMES 顺序。
+**检查方法**：若已编译，用 `nm --numeric-sort <elf> | grep _ztest_unit_test` 对比两份
+TEST_NAMES 顺序一致且都与链接序相符（含注释里的实测序清单）；新工程先核对再回归。
+
+### 1.9 模板缺陷防漏检查（必查，2026-09-07 沉淀）
+
+以下 4 项源自 6 个新工程实机跑测暴露的模板缺陷，**必须逐项检查**：
+
+#### 1.9a cpu2 hold 步骤（串口 0 行最高频根因）
+
+dbg_run.py / run_test.py 的 gdb 命令序列必须包含：
+```
+set {int}0x4002200c = 2
+```
+此命令在 `reset` 前执行，保持 cpu2 复位防止其从 flash 自启劫持 uart1。
+
+**检查方法**：
+```python
+for script in [dbg_run_py, run_test_py]:
+    content = script.read_text()
+    assert "0x4002200c" in content, f"{script.name} 缺 cpu2 hold 步骤"
+```
+
+#### 1.9b overlay chosen 节点
+
+单核工程的 overlay 必须显式声明 console chosen 节点：
+```dts
+chosen {
+    zephyr,console = &uart1;
+};
+```
+双核 cpu2 侧走 `cpu2_console_uart5.overlay`（公共层），不需额外声明。
+
+**检查方法**：
+```python
+for case_dir in tests.glob("case_*"):
+    overlay = case_dir / "controller.overlay"  # 单核工程
+    if overlay.exists():
+        content = overlay.read_text()
+        assert "zephyr,console" in content, f"{overlay} 缺 chosen 节点"
+```
+
+#### 1.9c 测试代码禁用堆分配
+
+测试源码（`src/*.c`）不得调用 `k_malloc` / `k_calloc` / `k_realloc`，
+改用静态数组（`static uint8_t buf[N]`）。堆依赖极具迷惑性：
+k_malloc 返回 NULL → memset(NULL) → store fault → 系统挂死 →
+串口表现为 0 行（看似 console/log 配置问题，实际是崩溃）。
+
+**检查方法**：
+```python
+for src in project_dir.rglob("src/*.c"):
+    content = src.read_text()
+    for bad in ["k_malloc", "k_calloc", "k_realloc"]:
+        assert bad not in content, \
+            f"{src} 用了 {bad}（堆分配），改用静态数组"
+```
+
+#### 1.9d run_test.py 归档必须同时产出 .md + .json
+
+2026-09-08 沉淀：这 6 个新工程实机暴露，run_test.py 归档段若只写
+`<driver>_test_report.json`，summary.md 对应行就会链 .json，偏离
+SPEC §6.4.1 的 `.md`+`.json` 成对要求（根因 = 模板归档段漏写 md 步骤，
+非注解缺失）。
+
+**检查方法**：
+```python
+# run_test.py 归档段必须写 .md（write_markdown_report 或等价 _report.md 写入），
+# 且 update_summary 报告路径应指向 .md（与 json 同源）
+content = run_test_py.read_text()
+assert ("write_markdown_report" in content
+        or "_report.md" in content), \
+    f"{run_test_py.name} 归档缺 .md 报告（模板缺陷 §1.9d）"
+assert "REPORT_BASE" in content, \
+    f"{run_test_py.name} 缺 REPORT_BASE 定义"
+```
 
 ## 2. 编译验证（必做）
 
@@ -245,6 +334,7 @@ for case_dir in project_tests.glob("case_*"):
 | prj.conf 缺 `CONFIG_ZTEST_VERBOSE_OUTPUT=y` | 显式加上（§10.26：=n 则逐项输出被抑制） |
 | CMakeLists 缺 `test_results.c` | 加 `target_sources(app PRIVATE .../common/test_results.c)` |
 | case 未在 cases.yaml 注册 | 在 `regression/cases.yaml` 对应位置加一行 |
+| run_test.py 归档只有 .json 没 .md | 抄已迁移 run_test.py 的 write_markdown_report() + 归档段写 _report.md，update_summary 报告路径改指 .md |
 
 ## 6. 典型验证场景
 
@@ -254,3 +344,14 @@ for case_dir in project_tests.glob("case_*"):
 | 修改 prj.conf/overlay 后 | 静态+编译受影响 case | prj.conf + 编译 |
 | 回归前预检 | 静态快速扫 | 目录+配置+sys.path |
 | 排查回归失败 | 针对 FAIL case | 编译+配置+glue 集成 |
+
+## → 下一步（闭环链）
+
+| 完成状态 | 下一个 skill | 触发条件 |
+|---------|------------|---------|
+| 全部 PASS | ★ qsh-test-run（首次验证） | 自动转 |
+| 存在 FAIL 项 | 回 qsh-test-gen 修 | FAIL 标注具体修复项 |
+| 存在 WARN 项 | 记录后继续 | 非阻塞 |
+
+## 链路
+> **输入**← `qsh-test-gen` · **输出**→ runner(STRATEGY_TEST) · **相关**→ skill-orchestrator
