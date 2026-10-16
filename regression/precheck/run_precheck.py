@@ -289,8 +289,16 @@ def _gdb_session_a() -> str:
 def _gdb_session_b_proc():
     """会话 B：reset → restore cpu2 bin @0x10000000 → set $pc=入口 → continue。
 
-    返回 gdb 子进程（continue 挂住等目标，由调用方在采集结束后干净退出：
-    interrupt → detach → quit；proc.kill 会留连接残留，§10.1）。
+    返回 `(gdb 子进程, 输出行列表)`（continue 挂住等目标，由调用方在采集结束后
+    干净退出：interrupt → detach → quit；proc.kill 会留连接残留，§10.1）。
+
+    ★ stdout 必须**从 Popen 那一刻起持续排空**（drain 线程），不能等收尾时才读：
+    `restore` 把 cpu2 镜像的分段进度整段打到 stdout，采集窗内无人读该管道 ⇒
+    Windows 匿名管道缓冲写满 ⇒ gdb 阻塞在写 stdout ⇒ DebugServer 会话停摆
+    目标被中途 halt（**KNOWN_ISSUES #97 的同一机制**；本轮同族第 4 处）。
+    ★ 收尾也不得用 `communicate()` 驱动：`communicate()` 会 close stdin（#101）
+    ⇒ 其后的 `\\x03` 发不出去 ⇒ interrupt+detach 退化成 kill ⇒ 连接残留（§10.1）。
+    故统一用「drain 线程 + `proc.wait()`」。
     """
     cmd = [GDB,
            "-ex", f"target remote {GDB_HOST}:{GDB_PORT}",
@@ -304,9 +312,20 @@ def _gdb_session_b_proc():
            "-ex", "set mem inaccessible-by-default on",
            "-ex", "set print pretty on",
            "-ex", "continue"]
-    return subprocess.Popen(cmd, stdin=subprocess.PIPE,
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                             stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
+    lines: List[str] = []
+
+    def _drain():
+        try:
+            for ln in proc.stdout:
+                lines.append(ln)
+        except Exception:                      # noqa: BLE001  管道关闭即自然结束
+            pass
+
+    threading.Thread(target=_drain, daemon=True).start()
+    return proc, lines
 
 
 def _reader(ser, lines, stop):
@@ -371,7 +390,7 @@ def gdb_flash_and_capture(timeout: int):
 
     print(f"[precheck] gdb 会话 B: restore {CONTROLLER_BIN.name} (cpu2) + continue, "
           f"capture {timeout}s", flush=True)
-    proc = _gdb_session_b_proc()
+    proc, out_b_lines = _gdb_session_b_proc()
     deadline = time.time() + timeout
 
     # 提前退出判据：若角色已知，双核 banner 齐了即停；否则至少跑满 timeout
@@ -388,8 +407,9 @@ def gdb_flash_and_capture(timeout: int):
             break
         time.sleep(0.2)
 
-    # 干净退出（interrupt → detach → quit），避免连接残留（§10.1）
-    out_b = ""
+    # 干净退出（interrupt → detach → quit），避免连接残留（§10.1）。
+    # ★ 用 proc.wait() 而不是 communicate()：communicate() 会 close stdin，
+    #   后续无 stdin 可用（#101）。输出由 drain 线程持续收集，见 _gdb_session_b_proc。
     if proc.poll() is None:
         try:
             proc.stdin.write("\x03")   # interrupt: 暂停目标
@@ -397,12 +417,11 @@ def gdb_flash_and_capture(timeout: int):
             time.sleep(1.0)
             proc.stdin.write("detach\nquit\n")
             proc.stdin.flush()
-            out_b, _ = proc.communicate(timeout=10)
+            proc.wait(timeout=10)
         except Exception:
             proc.kill()                # 兜底（正常路径不走到）
-            out_b, _ = proc.communicate()
-    else:
-        out_b, _ = proc.communicate()
+            proc.wait()
+    out_b = "".join(out_b_lines)
     load_ok = load_ok and "Restoring" in out_b
 
     for name in ports:
@@ -451,13 +470,25 @@ def check_serial() -> bool:
                 ok = False
                 detail += f" open: CTRL={ok_ctrl}({e_ctrl}) TGT={ok_tgt}({e_tgt})"
     else:
-        ok = len(ports) >= 2
-        detail = f"ports={ports} (auto-discover, need >= 2)"
-        if ok:
-            bad = [n for n in ports if not _serial_openable(n)[0]]
-            if bad:
-                ok = False
-                detail += f" 不可开: {bad}"
+        # ★ 2026-09-22 用户裁定**放宽**（原规则见下）。
+        #
+        # 原规则 = 「**全部**非 CKLink 口都必须可开」⇒ 桌面上只要有**一个无关串口**
+        # 被别的进程占用就整批拦下（实测：CP210x `COM5` 被占 ⇒ `PermissionError`
+        # ⇒ 回归根本跑不起来，只能改走显式端口绕）。
+        #
+        # 新判据 = 「**可开的口够 2 个**」—— 保住原规则的**本意**：
+        #   · 「板子串口根本没枚举出来 / 被占」⇒ 可开口 < 2 ⇒ **仍然 FAIL** ✓
+        #   · 多余的无关口被占 ⇒ 只记一行 note，**不再阻断** ✓
+        # 至于"开出来的口是不是真的 CTRL/TGT"，由下游的 banner 角色识别兜住
+        #（`check_dual_boot` 按 banner 分角色并各自报到 `CHECKS`），
+        # 不靠这里"全都可开"来保证。
+        openable = [n for n in ports if _serial_openable(n)[0]]
+        bad = [n for n in ports if n not in openable]
+        ok = len(openable) >= 2
+        detail = (f"ports={ports} openable={openable} "
+                  f"(auto-discover, need >= 2 openable)")
+        if bad:
+            detail += f" 不可开(已忽略、不阻断): {bad}"
     CHECKS.append(("串口枚举", ok, detail))
     return ok
 

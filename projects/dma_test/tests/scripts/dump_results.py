@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """从 GDB 读内存取测试结果——串口不可用/串口 token 被刷掉时的兜底通道。
 
-TRNG 单核工程版：只读 cpu1（TGT）elf 的公共结果数组。
+DMA 单核工程版：只读 cpu1（TGT）elf 的公共结果数组。
 从 i3c_dualcore_test 样板 dump_results.py 改造（去掉 controller 核）。
 
 固件把每项测试的结果记账到 810_driver_test/common/test_results.h 公共模块的
@@ -27,33 +27,79 @@ test_reasons[][]：失败原因）。本脚本连 DebugServer 直接读内存，
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+
+# ---- F1/F2/F3 判定框架收敛点：哨兵状态词表与分类见 common/judge.py ----
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "common"))
+from judge import (MEM_INVALID, MEM_NO_SENTINEL, MEM_OK,  # noqa: E402
+                   sentinel_state)
 
 TESTS_DIR = Path(__file__).resolve().parents[1]
 GDB = "riscv64-unknown-elf-gdb"
 NM = "riscv64-unknown-elf-nm"
 GDB_HOST, GDB_PORT = "127.0.0.1", "1025"
-TARGET_ROM_START = 0x100C0000
+# 用户需求#8：单核一律 1os 构建，cpu1 入口 = 0x10000000（readelf 实测）；
+# 2os 构建入口 0x100c0000，需显式 TARGET_ROM_START=0x100c0000 环境变量覆盖
+TARGET_ROM_START = int(os.environ.get("TARGET_ROM_START", "0x10000000"), 0)
 
 # 链接序 = ztest_unit_test 段 SORT_BY_NAME 字典序（§10.27：完整段名带尾
 # 下划线比较，数字 '0'-'9' 排在 '_' 之前——勿用 plain nm 名字典序，与
 # 真实链接序可能相反）。与 glue 的 tr_record idx（注册顺序）对齐；每次
 # 增删测试项后必须重新核对：
-#   nm --numeric-sort <elf> | grep _ztest_unit_test__trng__
-TEST_NAMES = [
-    "basic_16", "distinct_32", "invalid_args", "isr_busywait",
-    "large_1024", "monobit_8k", "not_all_ff", "not_all_zero",
-    "throughput_64k",
-]
+#   nm --numeric-sort <elf> | grep _ztest_unit_test__<suite>__
+#
+# ★ 每个 case 的套件名/项数可不同 → 按 case 分表（KNOWN_ISSUES #60）：
+# 单一表在启用新 case 时会把别 case 的名字套到本 case 的内存槽上，输出
+# 错位/张冠李戴的假结果（与 #50 同类，更隐蔽）。取值 = 各 case ELF 实测
+# ztest 链接序（本表 2026-09-16 由 nm --numeric-sort 实测）。
+TEST_NAMES_BY_CASE = {
+    # 套件 dma，7 项（case_default，1os 构建）
+    "case_default": [
+        "test_dma_channel_config_stop", "test_dma_dmac2_transfer",
+        "test_dma_invalid_channel", "test_dma_lli_chain",
+        "test_dma_loop_transfer", "test_dma_multi_channel_concurrent",
+        "test_dma_transfer_ones_zeros",
+    ],
+    # 套件 dma_destructive，9 项（case_destructive，1os 构建）
+    "case_destructive": [
+        "test_dma_abort_mid_transfer", "test_dma_block_too_large",
+        "test_dma_data_size_zero", "test_dma_invalid_data_size",
+        "test_dma_large_block", "test_dma_lli_pool_exhaust",
+        "test_dma_one_byte", "test_dma_self_copy_rejected",
+        "test_dma_suspend_resume_guards",
+    ],
+}
+DEFAULT_CASE = "case_default"
+# 兼容别名：默认 case 的名字表（本仓库无外部导入方，保留以防引用）
+TEST_NAMES = TEST_NAMES_BY_CASE[DEFAULT_CASE]
+
+
+def test_names_for(case):
+    """按 case 选测试项名表；未登记 case 回退默认并告警（结果可能错位）。"""
+    if case in TEST_NAMES_BY_CASE:
+        return TEST_NAMES_BY_CASE[case]
+    print(f"WARNING: dump_results 未登记 case '{case}' 的名字表，回退 "
+          f"'{DEFAULT_CASE}'（启用该 case 前须按其 ELF 的 ztest 链接序补表）",
+          file=sys.stderr)
+    return TEST_NAMES_BY_CASE[DEFAULT_CASE]
 
 # 公共模块统一符号名（test_results.h）：结果数组 + reason 数组基址
 RESULT_SYM = "test_results"
 REASON_SYM = "test_reasons"
+# 有效性哨兵（test_results.h，2026-09-18 加）：tr_init() 填完槽位后置 TR_VALID_MAGIC。
+# 未置位 = 固件没跑到 tr_init（挂在内核初始化 / POST_KERNEL / 早期崩溃）
+# -> test_results[] 停在 .bss 零值，而零值语义就是 TR_PASS -> 必须判"结果无效"，
+# 禁止读成全 PASS（否则固件静默时报告最像好消息）。
+# 旧 ELF 里没有这个符号 -> nm 查不到 -> 同样判无效（优雅降级，不崩）。
+VALID_SYM = "test_results_valid"
+TR_VALID_MAGIC = 0x5A
 
 
 def log(args, msg):
@@ -107,12 +153,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", default="case_default")
     ap.add_argument("--run", type=float, default=None, help="先两遍烧录并运行 N 秒再 dump")
-    ap.add_argument("--count", type=int, default=len(TEST_NAMES))
+    ap.add_argument("--count", type=int, default=None,
+                    help="读取项数；默认 = 该 case 名字表长度")
     ap.add_argument("--reason-stride", type=int, default=96)
     ap.add_argument("--raw", action="store_true")
     ap.add_argument("--json", action="store_true",
                     help="JSON 输出（回归脚本兜底合并用，CLAUDE.md §12.3）")
     args = ap.parse_args()
+
+    # 按 --case 选名字表（KNOWN_ISSUES #60）；--count 未显式指定时随表长
+    names = test_names_for(args.case)
+    count = args.count if args.count is not None else len(names)
 
     for tool in (GDB, NM):
         if shutil.which(tool) is None:
@@ -126,6 +177,7 @@ def main():
     # 1. 解析符号地址（cpu1 单核）
     res = nm_addr(elf, RESULT_SYM)
     reason = nm_addr(elf, REASON_SYM)
+    valid = nm_addr(elf, VALID_SYM)   # None = 旧 ELF 无哨兵符号
     if res is None or reason is None:
         sys.exit(f"ERROR: symbol not found in {elf}: {RESULT_SYM}={res} {REASON_SYM}={reason}")
     log(args, f"[dump] TGT: {RESULT_SYM}@{res}, {REASON_SYM}@{reason}")
@@ -145,15 +197,34 @@ def main():
             proc = subprocess.Popen(gdb_cmd, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             log(args, f"[dump] flashing + running {args.run}s ({pass_name} pass) ...")
+            # ★ 不能用 communicate()：它会关闭 proc.stdin，之后再写 "\x03" 必抛 ValueError
+            # → 优雅中断 (interrupt+detach+quit) 直接退化成 proc.kill() → DebugServer 连接残留
+            # （qsh-debug §2.3）。改 drain 线程持续排空 stdout， stdin 全程保持可写，\x03 才真发得出去。
+            _gdb_lines = []
+
+            def _drain_stdout():
+                try:
+                    for _ln in proc.stdout:
+                        _gdb_lines.append(_ln)
+                except Exception:
+                    pass
+            _drain_t = threading.Thread(target=_drain_stdout, daemon=True)
+            _drain_t.start()
             try:
-                out, _ = proc.communicate(timeout=args.run)
+                proc.wait(timeout=args.run)
             except subprocess.TimeoutExpired:
                 try:
-                    proc.stdin.write("\x03"); proc.stdin.flush(); time.sleep(1.0)
-                    proc.stdin.write("detach\nquit\n"); proc.stdin.flush()
-                    out, _ = proc.communicate(timeout=10)
+                    proc.stdin.write("\x03")   # interrupt: 暂停目标
+                    proc.stdin.flush()
+                    time.sleep(1.0)
+                    proc.stdin.write("detach\nquit\n")
+                    proc.stdin.flush()
+                    proc.wait(timeout=10)
                 except Exception:
-                    proc.kill(); out, _ = proc.communicate()
+                    proc.kill()                # 兜底（正常路径不走到）
+                    proc.wait()
+            _drain_t.join(timeout=2)
+            out = "".join(_gdb_lines)
             if "Loading section" not in out:
                 log(args, f"[dump] !!! {pass_name} pass flash failed !!!")
                 print(out[-1200:], file=sys.stderr, flush=True)
@@ -162,18 +233,27 @@ def main():
 
     # 3. dump 会话：interrupt + 读结果数组
     log(args, f"[dump] connecting {GDB_HOST}:{GDB_PORT} to read memory ...")
-    out = gdb_session([
-        "-ex", f"x/{args.count}db 0x{res}",
-    ])
+    _ex = []
+    if valid is not None:
+        # 哨兵与结果数组同一 gdb 会话读（少一次连接 = 少一次 DebugServer 残留）
+        _ex += ["-ex", f"x/1db 0x{valid}"]
+    _ex += ["-ex", f"x/{count}db 0x{res}"]
+    out = gdb_session(_ex)
     if args.raw:
         print("\n===== GDB RAW =====")
         print(out)
 
     # 4. 解析数组 → 结构化结果；FAIL 项再从 reason 数组读原因
-    vals = parse_x_bytes(out, args.count)
+    raw_vals = parse_x_bytes(out, count + (0 if valid is None else 1))
+    valid_ok = False
+    if valid is not None:
+        valid_ok = bool(raw_vals) and raw_vals[0] == TR_VALID_MAGIC
+        vals = raw_vals[1:]
+    else:
+        vals = raw_vals
     results = {}
     for i, v in enumerate(vals):
-        name = TEST_NAMES[i] if i < len(TEST_NAMES) else f"test_{i}"
+        name = names[i] if i < len(names) else f"test_{i}"
         if v < 0:
             results[name] = "NOT_RUN"
         elif v == 0:
@@ -195,18 +275,34 @@ def main():
         for name, r in zip(fail_names, matches):
             reasons[name] = r
 
+    # 4b. 有效性门（2026-09-18；F2/F3 2026-09-18 拆两态）：分类与文案见 common/judge.py。
+    # 旧版把"哨兵符号不存在（旧构建）"和"符号在但未置位（真未初始化）"都报成
+    # 同一句 invalid —— 两者动作完全不同（**重新编译** vs **查固件/内存不可信**），
+    # 必须分开，否则批量回归读旧镜像时会集体翻成"看起来像内核挂死"的 FAIL。
+    mem_state, _note = sentinel_state(valid is not None, valid_ok)
+    if mem_state != MEM_OK:
+        log(args, "[dump] " + _note)
+        if args.json:
+            print(json.dumps({"valid": False, "mem_state": mem_state,
+                              "TGT": {}, "reasons": {}, "note": _note}))
+            return
+        print("\n===== RESULTS FROM MEMORY =====")
+        print("!!! " + _note + " !!!")
+        return
+
     # 5. 输出：人读表格 / --json 结构化
     if args.json:
-        print(json.dumps({"TGT": results, "reasons": reasons}))
+        print(json.dumps({"valid": True, "mem_state": MEM_OK,
+                          "TGT": results, "reasons": reasons}))
         return
 
     print("\n===== RESULTS FROM MEMORY =====")
     print("--- TGT (cpu1) ---")
-    if len(vals) < args.count:
+    if len(vals) < count:
         print("  (WARNING: 解析不到完整数组，gdb 输出见上)")
     passed = ran = 0
     for i, v in enumerate(vals):
-        name = TEST_NAMES[i] if i < len(TEST_NAMES) else f"test_{i}"
+        name = names[i] if i < len(names) else f"test_{i}"
         st = results[name]
         if st == "PASS":
             passed += 1

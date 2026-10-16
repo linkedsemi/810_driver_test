@@ -23,6 +23,7 @@
 #include "i3c_i2c_switch_test_protocol.h"
 #include "test_results.h"
 #include "ztest_glue.h"
+#include "rlog.h"
 
 #include <stdbool.h>
 #include <stdarg.h>
@@ -110,6 +111,9 @@ static void ctrl_set_fail(const char *reason_fmt, ...)
 
 static void ctrl_test_begin(enum i3c_i2c_test_id id, bool via_bus)
 {
+	/* 单出口（§6.9.3）：先把已到的从核行打出去再打本核 token ——
+	 * drain 同时给从核的 mbox FIFO 腾空间（从核发不进去会丢帧）。 */
+	(void)rlog_relay_drain();
 	I3C_I2C_CTRL_START_VAR(i3c_i2c_test_names[id]);
 
 	ctrl_cur_id = id;
@@ -138,6 +142,11 @@ static void ctrl_test_end(enum i3c_i2c_test_id id, bool via_bus)
 			ctrl_set_fail("send_end");
 		}
 	}
+
+	/* 从核本项的 START/PASS 行就在这几毫秒内到（'E' 之后从核才结账）——
+	 * 给它一点时间并顺手 drain，避免攒到 FIFO 满丢帧。 */
+	k_sleep(K_MSEC(2));
+	(void)rlog_relay_drain();
 
 	if (ctrl_failed) {
 		I3C_I2C_CTRL_FAIL_VAR(i3c_i2c_test_names[id], ctrl_fail_reason);
@@ -313,12 +322,195 @@ static void ctrl_test_pinctrl_states(void)
 		  (ctrl_pcfg->states[1].id == PINCTRL_STATE_PINMUX_I2C);
 
 	if (!ok) {
-		ctrl_set_fail("states:%u[%u,%u]", ctrl_pcfg->state_cnt,
-			      ctrl_pcfg->states[0].id, ctrl_pcfg->states[1].id);
+		/* 守卫：state_cnt < 2 时 states[1] 越界（原实现无条件打印
+		 * states[0]/states[1]，属内存安全缺陷）。`ok` 的短路求值本身
+		 * 已安全，越界只出在失败分支的打印。 */
+		if (ctrl_pcfg->state_cnt >= 2) {
+			ctrl_set_fail("states:%u[%u,%u]", ctrl_pcfg->state_cnt,
+				      ctrl_pcfg->states[0].id,
+				      ctrl_pcfg->states[1].id);
+		} else {
+			ctrl_set_fail("state_cnt:%u (<2)", ctrl_pcfg->state_cnt);
+		}
 	}
 
 	ctrl_test_end(TEST_PINCTRL_STATES, false);
 }
+
+#if DT_PROP(DT_NODELABEL(i3c5), no_bus_init)
+/* ============ no-bus-init 开关验证（A/B） ============
+ *
+ * **本段只在控制器 DTS 写了 `no-bus-init;` 时编译进来**（DT 属性门控，
+ * 不用 Kconfig：本工程 cpu0 无应用 Kconfig 根，加一个会改 KCONFIG_ROOT，
+ * 属对既有 case 的潜在爆炸半径；DT 门控天然与"开关被配置"同频）。
+ *
+ * ⚠️ 门控必须写 `#if DT_PROP(node, no_bus_init)`，**不能**写
+ * `#if DT_NODE_HAS_PROP(node, no_bus_init)`：后者展开成
+ * `IS_ENABLED(<node>_P_no_bus_init_EXISTS)`，而**boolean 属性一旦在 binding
+ * 里声明，所有实例的 `_EXISTS` 恒为 1**（实测：同族未设值的 `is_secondary`
+ * 也是 `_EXISTS 1` / 值 0）⇒ 门控恒真、A/B 会在既有 case 里也跑起来并误判
+ * FAIL。真正的"写了没有"在**值宏**里（`DT_PROP` = 0/1）。
+ *
+ * 前置事实（开关生效的必要条件）：`&i3c5` 有 i3ctarget6 子节点 ⇒
+ * `num_i3c == 1` ⇒ 驱动 init 里的守卫 `num_i3c > 0` 成立。若 num_i3c == 0，
+ * 驱动**本来就不调** i3c_bus_init()，本用例无判别力 ⇒ 显式判失败。
+ *
+ * A/B 两半缺一不可：
+ *   ① 负控制：非枚举态下 target 必须"够不到"（传输失败 + 无动态地址）；
+ *   ② 恢复：应用显式调 i3c_bus_init() 后，同一 target 必须恢复可达。
+ * 分开跑没意义 —— 只有"同一硬件 ①失败 / ②成功"才把结论钉在开关上，
+ * 而不是钉在"接线不通/板子坏了"。
+ *
+ * ⚠️ 本工程 target 侧校验是**通用**的（'B'/'E' + 写 pattern 逐字节），
+ * 不为本段新增 target 侧代码；靶向证据由 ② 之后的正常 'B'/16B 写读/'E'
+ * 产生。⇒ 本段**不引入新的测试项名**：`run_test.py::TEST_NAMES` 是**全局**
+ * 表，新增项会让既有 case_switch_core 因该项在两核皆 MISSING 而判 FAIL。
+ */
+
+/* 控制器侧取 dev_list：i3c.h 明文契约"struct i3c_driver_config 是所有 I3C
+ * 驱动 config 的**首成员**"⇒ 该向下转换是文档化用法，不是私有结构体 hack
+ * （i3c_common.c 的 i3c_dev_list_i3c_addr_find() 内部做的也是同一转换）。 */
+static const struct i3c_dev_list *ctrl_dev_list(void)
+{
+	const struct i3c_driver_config *cfg =
+		(const struct i3c_driver_config *)ctrl_i3c_dev->config;
+
+	return &cfg->dev_list;
+}
+
+/* ①/② 的判决暂存：本段跑在 ctrl_test_begin() **之前**（① 期间总线不可达，
+ * 'B' 命令帧发不出去），而 begin 会按 id 清 ctrl_failed ⇒ 不能直接用
+ * ctrl_set_fail，先存这里，begin 之后再并入本项。 */
+/* 判决暂存：**首次失败保留**（后写覆盖先写会丢掉根因线索——多个断言同时不成立时，
+ * 第一个才是源头）。nbi_failed 照常置位，只冻结 reason。
+ * 数值一律由 nbi_info 全量上报（不受本策略影响）。 */
+static bool nbi_failed;
+static char nbi_reason[TR_REASON_LEN];
+static char nbi_info[192];
+
+static void nbi_set_fail(const char *fmt, ...)
+{
+	va_list ap;
+
+	if (!nbi_failed) {
+		va_start(ap, fmt);
+		vsnprintk(nbi_reason, sizeof(nbi_reason), fmt, ap);
+		va_end(ap);
+	}
+	nbi_failed = true;
+}
+
+static void ctrl_nobusinit_ab(void)
+{
+	const struct i3c_dev_list *dl = ctrl_dev_list();
+	const struct i3c_device_id tgt_id =
+		I3C_DEVICE_ID_DT(DT_NODELABEL(i3ctarget6));
+	struct i3c_device_desc *desc;
+	uint8_t wr = CMD_WRITE_PATTERN;
+	uint8_t rd[16];
+	int neg_xfer = 0, probe_ret = 0, init_ret = 0;
+	size_t probe_act = 0;
+	unsigned neg_dyn = 0, after_dyn = 0;
+
+	nbi_failed = false;
+	nbi_reason[0] = '\0';
+	nbi_info[0] = '\0';
+
+	/* 前提自检：num_i3c > 0（守卫生效条件） */
+	if (dl->num_i3c == 0U) {
+		nbi_set_fail("premise_num_i3c_0");
+		snprintk(nbi_info, sizeof(nbi_info), "num_i3c=0");
+		return;
+	}
+
+	/* ---------- ① 负控制：驱动 init 跳过了 i3c_bus_init() ---------- */
+
+	/* PID 查表（不依赖动态地址）：拿到驱动自己的 desc。
+	 * desc->bus 是编译期 DT 派生的 ⇒ 非枚举态下也可安全用于传输。 */
+	desc = i3c_dev_list_find(dl, &tgt_id);
+	if (desc == NULL) {
+		nbi_set_fail("neg_desc_not_found");
+	} else {
+		neg_dyn = desc->dynamic_addr;
+	}
+
+	/* 主判据 1：**没有动态地址**。dynamic_addr 只可能由 DAA/SETDASA 写入，
+	 * 二者都在被跳过的 i3c_bus_init() 里 ⇒ 非 0 即"开关没生效"。 */
+	if (desc != NULL && desc->dynamic_addr != 0U) {
+		nbi_set_fail("neg_dynaddr_%u", desc->dynamic_addr);
+	}
+	/* 主判据 2：附着表（DAA 期间填充）必须为空 —— 与判据 1 互为独立证据 */
+	if (i3c_dev_list_i3c_addr_find(ctrl_i3c_dev, I3C_SWITCH_TARGET_ADDR) != NULL) {
+		nbi_set_fail("neg_attached");
+	}
+	/* 主判据 3：非枚举态下的传输必须失败，且错误码**确定**
+	 * （驱动 ls_i3c_transfer 对 dynamic_addr==0 直接返回 -EINVAL，确定性，
+	 *  不依赖总线 NACK 是否被上报）。原样上报 0 = 串口会记 neg_xfer=0。 */
+	if (desc != NULL) {
+		neg_xfer = ctrl_i3c_write(desc, &wr, sizeof(wr));
+		if (neg_xfer != -EINVAL) {
+			nbi_set_fail("neg_xfer_ret_%d", neg_xfer);
+		}
+	}
+
+	/* 总线级旁证：把动态地址临时设成"它将会获得的 0x32"再发一笔读。
+	 * 此刻 target 硬件侧 DAVALID=0（从未被赋址）⇒ 总线上无人应答。
+	 * 判据取**安全形**（与 i3c_dualcore_test::nack_bad_addr 同口径）：
+	 * 本硬件上"地址 NACK 是否被上报"随总线时序变化
+	 * ⇒ 硬性要求 = "没返回数据"（ret!=0 或 actual==0），
+	 *    原始 ret/actual 走 INFO 上报供报告分析。
+	 * 只读副本，不改驱动 desc 的任何状态。 */
+	if (desc != NULL) {
+		struct i3c_device_desc probe = *desc;
+		struct i3c_msg msg = {
+			.buf = rd,
+			.len = sizeof(rd),
+			.flags = I3C_MSG_READ | I3C_MSG_STOP,
+			.hdr_mode = 0,
+			.hdr_cmd_code = 0,
+			.num_xfer = 0,
+		};
+
+		probe.dynamic_addr = I3C_SWITCH_TARGET_ADDR;
+		probe_ret = i3c_transfer(&probe, &msg, 1);
+		probe_act = msg.num_xfer;
+		if (!(probe_ret != 0 || probe_act == 0U)) {
+			nbi_set_fail("neg_probe32_data");
+		}
+	}
+
+	/* ---------- ② 恢复：应用显式调 i3c_bus_init() ---------- */
+
+	init_ret = i3c_bus_init(ctrl_i3c_dev, dl);
+	if (init_ret != 0) {
+		nbi_set_fail("init_ret_%d", init_ret);
+	} else {
+		if (desc != NULL) {
+			after_dyn = desc->dynamic_addr;
+			if (desc->dynamic_addr != I3C_SWITCH_TARGET_ADDR) {
+				nbi_set_fail("recover_dynaddr_%u", desc->dynamic_addr);
+			}
+		}
+		if (i3c_dev_list_i3c_addr_find(ctrl_i3c_dev,
+					       I3C_SWITCH_TARGET_ADDR) == NULL) {
+			nbi_set_fail("recover_not_attached");
+		}
+	}
+
+	/* 数值留档（进报告「实际」列；判据在上面的 nbi_set_fail） */
+	snprintk(nbi_info, sizeof(nbi_info),
+		 "num_i3c=%u,nbi_neg_dyn=%u,nbi_neg_xfer=%d,nbi_probe32_ret=%d",
+		 dl->num_i3c, neg_dyn, neg_xfer, probe_ret);
+	printk(I3C_I2C_TOKEN_PREFIX ":CTRL:INFO:%s:%s\n",
+	       i3c_i2c_test_names[TEST_I3C_BASELINE], nbi_info);
+	snprintk(nbi_info, sizeof(nbi_info),
+		 "nbi_probe32_act=%u,nbi_init_ret=%d,nbi_after_dyn=%u,nbi_verdict=%s",
+		 (unsigned)probe_act, init_ret, after_dyn,
+		 nbi_failed ? "FAIL" : "PASS");
+	printk(I3C_I2C_TOKEN_PREFIX ":CTRL:INFO:%s:%s\n",
+	       i3c_i2c_test_names[TEST_I3C_BASELINE], nbi_info);
+}
+#endif /* DT_PROP(DT_NODELABEL(i3c5), no_bus_init) */
 
 static void ctrl_test_i3c_baseline(void)
 {
@@ -331,15 +523,31 @@ static void ctrl_test_i3c_baseline(void)
 		return;
 	}
 
+#if DT_PROP(DT_NODELABEL(i3c5), no_bus_init)
+	/* no-bus-init A/B（见上方 ctrl_nobusinit_ab）：必须在 begin 之前跑 ——
+	 * ① 期间总线不可达，'B' 命令帧发不出去。判决存 nbi_*，begin 之后并入。 */
+	ctrl_nobusinit_ab();
+#endif
+
 	target_desc = ctrl_wait_for_target();
 	if (target_desc == NULL) {
 		ctrl_test_begin(TEST_I3C_BASELINE, false);
+#if DT_PROP(DT_NODELABEL(i3c5), no_bus_init)
+		if (nbi_failed) {
+			ctrl_set_fail("nbi:%s", nbi_reason);
+		}
+#endif
 		ctrl_set_fail("daa_timeout");
 		ctrl_test_end(TEST_I3C_BASELINE, false);
 		return;
 	}
 
 	ctrl_test_begin(TEST_I3C_BASELINE, true);
+#if DT_PROP(DT_NODELABEL(i3c5), no_bus_init)
+	if (nbi_failed) {
+		ctrl_set_fail("nbi:%s", nbi_reason);
+	}
+#endif
 	ctrl_basic_rw();
 	ctrl_test_end(TEST_I3C_BASELINE, true);
 }
@@ -524,8 +732,10 @@ static void ctrl_test_i2c_wave(void)
 
 /* ============ 广播 NACK 恢复测试 ============
  *
- * 验证广播 CCC NACK 后，后续 CCC 传输恢复正常（驱动修复回归验证）：
- *   1. target 切 I2C（不响应 I3C 广播），第一帧广播 RSTACT whole → NACK；
+ * 验证"广播帧遇到无应答之后的恢复"（驱动修复回归验证）：
+ *   1. target 切 I2C（不响应 I3C 广播），窗口内第一帧广播 RSTACT whole
+ *      → 判"不报错、能正常收尾"（原"应 NACK"判据在本硬件可达性不成立，
+ *        依据见函数内注释 + reports/2026-09-24-1/i3c-b1b2-experiment.md）；
  *   2. target 自动切回 I3C；
  *   3. 后两帧广播 RSTACT peripheral / RSTDAA → 正常。 */
 static void ctrl_test_broadcast_nack_recovery(void)
@@ -541,20 +751,39 @@ static void ctrl_test_broadcast_nack_recovery(void)
 	if (ctrl_send_cmd(&cmd, 1) != 0) {
 		ctrl_set_fail("send_N");
 	}
-	/* target 收 'N' 后经 dispatcher(~1ms) → TGT_SWITCH_DELAY_MS(5ms) → pinctrl 切 I2C；
-	 * NACK_WINDOW_MS(2ms) 后自动切回 I3C。
-	 * 目标窗口：~6ms~8ms（dispatcher 开销可变）。
-	 * controller 等 6ms：RSTACT 到达时 target 大概率在 I2C 窗口内。
-	 * 若仍 FAIL（dispatcher 偏慢），可适当增大到 7ms。 */
-	k_sleep(K_MSEC(6));	/* 等 target 进入 I2C NACK 窗口 */
+	/* target 收 'N' 后先延时 TGT_SWITCH_DELAY_MS(5ms) 再切 I2C
+	 * （见 target 侧 tgt_enter_nack_window），加 dispatcher(~1ms)
+	 * ⇒ 窗口起点 ≈ 6ms；窗口时长 NACK_WINDOW_MS(10ms) ⇒ 窗口 ≈ [6, 16]ms。
+	 *
+	 * controller 等 10ms：落在窗口**内部**，距两侧各留 ~4ms 余量以吸收
+	 * 跨核 dispatcher 抖动。⚠️ 太早 target 还没切、太晚 target 已切回 ——
+	 * 两种都会让期望的 NACK 收不到。
+	 * ⚠️ 2026-09-24：原为等 6ms，但那时 target 侧**并未实现**延时，
+	 * 实际窗口是 [~1, ~3]ms ⇒ RSTACT 到得太晚，确定性失败。 */
+	k_sleep(K_MSEC(10));	/* 等 target 进入 I2C NACK 窗口 */
 
-	/* 2. 第一帧广播 RSTACT whole → 预期 NACK */
+	/* 2. 第一帧广播 RSTACT whole —— 窗口内 target 已切走，总线上无人应答。
+	 *
+	 * ⚠️ 判据口径（2026-09-24 上板实测裁定，依据见
+	 * reports/2026-09-24-1/i3c-b1b2-experiment.md）：
+	 * 窗口内 target **确实**不再响应 I3C —— 时间扫描显示实测窗口进入/退出
+	 * 时刻为 t≈5ms / t≈15ms（target 自报），落在窗口内的那次 16B 回读
+	 * **无任何数据被时钟出来**（缓冲区保持 0xDE 哨兵），与"读无器件地址
+	 * 0x70"的形貌完全一致；窗口前后同一读则稳定回 target 的 0xAA..0xB9。
+	 * 但本硬件 + 本驱动对**广播帧**的同步错误检查（ls_i3c_do_ccc 只看
+	 * EVR.FCF|ERRF）**不报这一帧的 NACK**（`SER.ANACK` 恒 0、返回值恒 0）
+	 * ⇒ 原"r1 != 0（应 NACK）"断言**可达性不成立**，此处改用可达口径：
+	 * **窗口内发广播不应报错、应能正常收尾**。
+	 * ⚠️ 其余断言（peripheral / RSTDAA 必须成功、帧末 EVR.BUSY 必须清零）
+	 * **一字未动**；r1 的原始返回值仍以 INFO 上报（不进判据），保留现场。 */
 	r1 = i3c_ccc_do_rstact_all(ctrl_i3c_dev, I3C_CCC_RSTACT_RESET_WHOLE_TARGET);
-	if (r1 == 0) {
-		ctrl_set_fail("rstact_whole_should_nack");
+	if (r1 != 0) {
+		ctrl_set_fail("rstact_whole:%d", r1);
 	}
+	printk(I3C_I2C_TOKEN_PREFIX ":CTRL:INFO:broadcast_nack_recovery:"
+	       "win_broadcast_ret=%d\n", r1);
 
-	k_sleep(K_MSEC(3));	/* 等 target 自动切回 I3C */
+	k_sleep(K_MSEC(12));	/* 等窗口结束（≈16ms）、target 自动切回 I3C */
 
 	/* 3. 第二帧广播 RSTACT peripheral → 预期正常 */
 	r2 = i3c_ccc_do_rstact_all(ctrl_i3c_dev, I3C_CCC_RSTACT_PERIPHERAL_ONLY);
@@ -572,6 +801,18 @@ static void ctrl_test_broadcast_nack_recovery(void)
 	if (base->EVR & I3C_EVR_BUSY_MASK) {
 		ctrl_set_fail("busy_bit_not_cleared");
 	}
+
+	/* ⚠️ 第三帧 RSTDAA 已把 target 的**硬件动态地址 0x32 清掉**，而本侧
+	 * dev list 的 desc->dynamic_addr 不会同步清 ⇒ 若此处直接结账，'E'
+	 * 会被打到已不存在的地址上、target **收不到**（实测：TGT 侧该项恒无
+	 * 记账 ⇒ SUMMARY 10/11、双核判定里 TGT 恒 MISSING ⇒ 该 case 结构上
+	 * 不可能双核 11/11；2026-09-24 上板定位，见 reports/2026-09-24-1/
+	 * i3c-b1b2-experiment.md §6）。
+	 * 处置：结账前先重跑一次 DAA 恢复 0x32 —— 与 test_main 收尾处
+	 * **本来就要做的同一套动作**，这里只是提前到 'E' 之前（幂等，不新增
+	 * 任何被测行为；判据本身一字未改，只是让 TGT 的判据**可达**）。 */
+	(void)i3c_do_daa(ctrl_i3c_dev);
+	target_desc = i3c_dev_list_i3c_addr_find(ctrl_i3c_dev, I3C_SWITCH_TARGET_ADDR);
 
 	ctrl_test_end(TEST_BROADCAST_NACK_RECOVERY, true);
 }
@@ -606,6 +847,10 @@ static void ctrl_print_summary(void)
 void test_main(void)
 {
 	zt_init("CTRL");
+
+	/* 单出口（§6.9.3）：本核是**主核** ⇒ 收下从核经 mbox 送来的 token 行，
+	 * 原样打进本核串口。接收回调在 ISR 只入环形缓冲，主线程按点 drain。 */
+	rlog_primary_init();
 
 	LOG_INF("[CPU2 I3C_I2C_CTRL] controller test started");
 
@@ -646,11 +891,26 @@ void test_main(void)
 	(void)i3c_do_daa(ctrl_i3c_dev);
 	target_desc = i3c_dev_list_i3c_addr_find(ctrl_i3c_dev, I3C_SWITCH_TARGET_ADDR);
 
-	/* 通知 target 打印总结（此时处于 I3C 模式，'P' 走 i3c 帧），
-	 * 稍等让 target 的总结先出完再打印自己的 */
+	/* 通知 target 打印总结（此时处于 I3C 模式，'P' 走 i3c 帧）。
+	 * 单出口（§6.9.3）：从核的 token 只出现在本核串口流里 ⇒ 必须等它把
+	 * SUMMARY + DONE 送齐（期间边等边转发打印），再打本核收尾。
+	 * fail-closed：没等到 DONE，或接收侧有丢帧 ⇒ 判失败 —— 绝不把
+	 * "没收到从核结果"当成"通过"。 */
 	(void)ctrl_send_cmd((const uint8_t[]){ CMD_PRINT_SUMMARY }, 1);
-	k_sleep(K_MSEC(5));
+
+	if (!rlog_wait_secondary_done(RLOG_TX_TIMEOUT_MS)) {
+		ctrl_set_fail(rlog_secondary_silent() ? "SECONDARY_SILENT"
+						      : "SECONDARY_INCOMPLETE");
+	} else if (rlog_lost() != 0U) {
+		ctrl_set_fail("SECONDARY_INCOMPLETE(lost=%u)", (unsigned)rlog_lost());
+	}
 
 	ctrl_print_summary();
 	printk("PROJECT EXECUTION %s\n", ctrl_failed ? "FAILED" : "SUCCESSFUL");
+
+	/* test_main 不得返回（CLAUDE.md §4.1）——返回会进 ztest 强 main() 的
+	 * `TC_END_REPORT`，在本核串口再补 `====` + `PROJECT EXECUTION SUCCESSFUL`，
+	 * 使"完成标记是整条流最后一个"（§6.9.3 硬约束）不再成立、并触发 R6 的
+	 * 相反标记并存。 */
+	k_sleep(K_FOREVER);
 }
