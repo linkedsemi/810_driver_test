@@ -1,0 +1,8 @@
+#include "../../cpu0_i2c_master/app.overlay"
+
+/* 纯 I2C 100K case：i2c5 基础速率 100K。
+ * 固件 i2c_master_test.c::ctrl_dt_speed() 按 bus-frequency 映射
+ * I2C_SPEED_STANDARD / FAST / FAST_PLUS。 */
+&i2c5 {
+    bus-frequency = <100000>;
+};

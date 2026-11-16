@@ -1,0 +1,15 @@
+
+[1;32muart:~$ [mitest run dma
+[itest] ===== run 'dma' =====
+[00:00:47.099,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[00:00:47.175,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x0 tfr=0x0 blk=0x0 dst=0x0 err=0x0)[0m
+[00:00:47.215,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[00:00:47.262,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x0 err=0x0)[0m
+[00:00:47.305,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[itest] ===== cpu2 dma: PASS =====
+[1;32muart:~$ [m[8D[J[00:00:47.099,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[1;32muart:~$ [m[8D[J[00:00:47.175,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x0 tfr=0x0 blk=0x0 dst=0x0 err=0x0)[0m
+[1;32muart:~$ [m[8D[J[00:00:47.215,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[1;32muart:~$ [m[8D[J[00:00:47.262,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x0 err=0x0)[0m
+[1;32muart:~$ [m[8D[J[00:00:47.305,000] [1;31m<err> dma_dw_common: dmac@40041000: status_intr = 0 (en=0x1 tfr=0x0 blk=0x0 dst=0x1 err=0x0)[0m
+[1;32muart:~$ [m[8D[J[1;32muart:~$ [m

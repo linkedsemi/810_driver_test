@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# crypto_api 测试包 —— Zephyr crypto 驱动 API（SM4 / SHA256 / SHA512）。
+# 来源：810_driver_test/projects/crypto_api_test/cpu1_crypto_api_test +
+#       projects/crypto_api_test/tests/{case_default,expected}。
+#
+# 三颗引擎是不同外设（各自的 IRQ / clock / reset / mutex），同一镜像里同时
+# 编入互不冲突；case_default 已实测 5 套件 / 44 用例共存。
+
+schema: itest-suite/1
+id: crypto_api
+selection_id: crypto_api
+name: crypto_api
+command: crypto_api
+description: |
+  Zephyr crypto 驱动 API 接口契约：
+    hash_api  — SHA224/SHA256/SM3/SHA384/SHA512 的 KAT、分段喂入、padding 边界
+    sm4_api   — SM4 ECB/CBC/CTR/CCM/GCM
+    sm4_ext   — 标准密钥 ECB、CCM/GCM 参数扫描、篡改与长度边界
+    sm4_err   — SM4 非法算法/密钥长度/flags/模式与 CCM 参数
+    hash_err  — SHA256/SHA512 能力、非法算法/flags
+core: primary
+
+sources:
+  - hash_crypto_test.c
+  - sm4_crypto_test.c
+  - sm4_ext_test.c
+  - crypto_err_test.c
+includes:
+  - .
+conf:
+  - conf/crypto_api.conf
+overlay:
+  - overlay/crypto_api.overlay
+defines: []
+
+capabilities: []
+
+suites:
+  - name: hash_api
+    display: alone
+  - name: sm4_api
+    display: alone
+  - name: sm4_ext
+    display: alone
+  - name: sm4_err
+    display: alone
+  - name: hash_err
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run crypto_api` 通过，结果与 projects/crypto_api_test（case_default）一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 32
+  ram_kb: 24
+  stack_bytes: 16384
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 源文件与 projects/crypto_api_test/cpu1_crypto_api_test/src 下同名文件逐字节一致，仅去 main.c（入口由 itest 框架提供）。
+  - 向量头从 projects/crypto_api_test/tests/expected 平铺进包根。
+  - conf 合并项目 prj.conf 与 tests/case_default/case.conf，去掉平台基线已有的 ZTEST/SHELL/LOG/PICOLIBC/NEWLIB/MINIMAL 键。
+  - overlay 只保留 &sm4/&sha256/&sha512 status="okay"；console/chosen 与 mbox 控制面由平台 app.overlay 提供。

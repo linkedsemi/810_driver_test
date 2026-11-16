@@ -1,0 +1,72 @@
+[itest-cpu2] resync start 'app_iwdg' (selector 0xe453, run 5a172938)
+[itest-cpu2] ===== run 'app_iwdg' =====
+[itest-cpu2] [cpu2] app_iwdg
+Running TESTSUITE app_iwdg
+===================================================================
+START - test_feed_within_window_no_reset
+INFO test_feed_within_window_no_reset: timeout_ms=1000,elapsed_ms=1200
+ PASS - test_feed_within_window_no_reset in 1.207 seconds
+===================================================================
+START - test_install_accepts_reset_cpu_core_flag
+ PASS - test_install_accepts_reset_cpu_core_flag in 0.001 seconds
+===================================================================
+START - test_install_invalid_window_max_zero
+I: wdt_ls_install_timeout: invalid window
+ PASS - test_install_invalid_window_max_zero in 0.004 seconds
+===================================================================
+START - test_install_invalid_window_min_nonzero
+I: wdt_ls_install_timeout: invalid window
+ PASS - test_install_invalid_window_min_nonzero in 0.004 seconds
+===================================================================
+START - test_install_rejects_reset_soc_flag
+I: wdt_ls_install_timeout: flags error or not support  2
+ PASS - test_install_rejects_reset_soc_flag in 0.006 seconds
+===================================================================
+START - test_install_rejects_unmatched_flags
+I: wdt_ls_install_timeout: flags error or not support  0
+I: wdt_ls_install_timeout: flags error or not support  255
+ PASS - test_install_rejects_unmatched_flags in 0.011 seconds
+===================================================================
+START - test_install_with_callback_accepted
+ PASS - test_install_with_callback_accepted in 0.001 seconds
+===================================================================
+START - test_install_without_callback_accepted
+ PASS - test_install_without_callback_accepted in 0.001 seconds
+===================================================================
+START - test_load_ticks_1000ms
+INFO test_load_ticks_1000ms: ms=1000,ticks=32768
+ PASS - test_load_ticks_1000ms in 0.005 seconds
+===================================================================
+START - test_load_ticks_65535ms
+INFO test_load_ticks_65535ms: ms=65535,ticks=2147450
+ PASS - test_load_ticks_65535ms in 0.005 seconds
+===================================================================
+START - test_load_ticks_max_no_wrap
+INFO test_load_ticks_max_no_wrap: ms=131071,ticks=4294934
+ PASS - test_load_ticks_max_no_wrap in 0.006 seconds
+===================================================================
+START - test_load_ticks_min_timeout
+INFO test_load_ticks_min_timeout: ms=1,ticks=32
+ PASS - test_load_ticks_min_timeout in 0.005 seconds
+===================================================================
+START - test_setup_enables_ctrl_rst_en
+INFO test_setup_enables_ctrl_rst_en: ctrl=0x3
+ PASS - test_setup_enables_ctrl_rst_en in 0.005 seconds
+===================================================================
+START - test_setup_pause_in_sleep_enotsup
+I: wdt_ls_setup: unsupported options
+
+ PASS - test_setup_pause_in_sleep_enotsup in 0.004 seconds
+===================================================================
+START - test_setup_twice_ebusy
+I: wdt_ls_setup: interrupt already configured
+ PASS - test_setup_twice_ebusy in 0.005 seconds
+===================================================================
+START - test_setup_without_timeout_enotsup
+I: wdt_ls_setup: timeout not installed
+ PASS - test_setup_without_timeout_enotsup in 0.004 seconds
+===================================================================
+TESTSUITE app_iwdg succeeded
+[itest-cpu2] app_iwdg                     PASS (16/16)
+[itest-cpu2] ===== 'app_iwdg' done -> PASS =====
+[itest-cpu2] resync sent 16 case(s) pass=16 fail=0 skip=0 notrun=0

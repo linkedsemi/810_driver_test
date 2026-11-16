@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# app_iwdg（driver_test / cpu2）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: app_iwdg
+selection_id: app_iwdg
+name: app_iwdg
+command: app_iwdg
+description: |
+  app_iwdg（HART 复位域）喂狗窗口与超时行为。跨核复位与
+  quick 用例（互斥 DT 配置）不进本包。
+core: secondary
+sources:
+  - app_iwdg_test.c
+includes:
+  - .
+conf:
+  - conf/app_iwdg.conf
+overlay:
+  - overlay/app_iwdg.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: app_iwdg
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 120000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run app_iwdg` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

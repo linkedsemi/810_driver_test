@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * 从 projects/crypto_api_test/cpu1_crypto_api_test/app.overlay 拆出：只保留
+ * 被测节点的片段。三颗引擎在 SoC dtsi 里默认 status="disabled"，而驱动
+ * Kconfig（CRYPTO_LINKEDSEMI_{SM4,SHA256,SHA512}）的 depends 是
+ * DT_HAS_LINKEDSEMI_*_ENABLED ⇒ 不使能节点时 Kconfig 根本不存在。
+ *
+ * console / chosen / mbox 控制面 / SRAM 布局由平台层 cpu1/app.overlay 提供。
+ */
+
+&sm4 {
+	status = "okay";
+};
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};

@@ -1,0 +1,5 @@
+
+[1;32muart:~$ [mitest run qspi_flash
+[itest] ===== run 'qspi_flash' =====
+[itest] ===== cpu2 qspi_flash: PASS =====
+[1;32muart:~$ [m

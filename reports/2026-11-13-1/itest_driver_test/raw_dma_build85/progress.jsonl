@@ -1,0 +1,12 @@
+{"ev": "images_pre", "cpu1_md5": "ae3d74dfd91471fcb701d1781f7c6646", "cpu2_md5": "2db6396d71d4fb1bc1ec8a8a328484e4", "t": "16:49:43"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "out_a": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\console_A_164943.log", "out_b": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\console_B_164943.log", "t": "16:49:43"}
+{"ev": "anchor", "a": 0, "b": 0, "t": "16:49:43"}
+{"ev": "flash_start", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu1/zephyr/zephyr_flash_bram_xip_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu2/zephyr/zephyr_flash_lsqsh_evb_2os_lsqsh_cpu2.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "16:49:43"}
+{"ev": "flash_done", "rc": 0, "elapsed": 25.6, "log": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\flash_164943.log", "t": "16:50:09"}
+{"ev": "boot", "banner_a": 2599, "banner_b": 627, "peer_ready_b": true, "cpu1_len": 4743, "cpu2_len": 922, "t": "16:50:09"}
+{"ev": "uptime", "text": "\r\n\u001b[1;32muart:~$ \u001b[mkernel uptime\r\nUptime: 3649 ms\r\n\u001b[1;32muart:~$ \u001b[m", "t": "16:50:14"}
+{"ev": "send", "phase": "r1", "cmd": "itest run dma", "mark_a": 4813, "mark_b": 922, "t": "16:50:14"}
+{"ev": "dma_done", "phase": "r1", "hit": true, "verdict": "FAIL", "elapsed": 3.9, "cpu1_bytes": 418, "cpu2_bytes": 4068, "file_cpu1": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\dma_r1_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\dma_r1_cpu2_raw.bin", "t": "16:50:18"}
+{"ev": "verdict", "run": 1, "value": "FAIL", "t": "16:50:18"}
+{"ev": "images_post", "cpu1_md5": "ae3d74dfd91471fcb701d1781f7c6646", "cpu2_md5": "2db6396d71d4fb1bc1ec8a8a328484e4", "unchanged": true, "t": "16:50:19"}
+{"ev": "final", "verdicts": ["FAIL"], "out_a": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\console_A_164943.log", "out_b": "D:/zephyr4_0/810_driver_test/reports/2026-11-13-1/itest_driver_test/raw_dma_build85\\console_B_164943.log", "t": "16:50:19"}

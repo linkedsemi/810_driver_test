@@ -1,0 +1,35 @@
+/*
+ * 纯 I2C 双核测试（i2c）：slave（cpu1）侧总线配置。
+ *
+ * i2c6（i2c@40084400）I2C 从机（地址 0x58，固件 i2c_target_register 指定），
+ * 引脚 I2C6_scl_PJ08 / I2C6_sda_PJ09。pinctrl-0 由 board 宏默认生成，
+ * overlay 无需重复配置。
+ *
+ * bus-frequency = 400K：与 master 侧 i2c5 匹配。
+ */
+
+&i2c6 {
+    status = "okay";
+    bus-frequency = <400000>;
+};
+
+/* GPIO toggle 使能块统一走公共层（SPEC_REFERENCE §6.1.9 复用收敛）：
+ * 使能 GPIOA（PA05/PA07 翻转线程所在端口），label 调整只改公共文件。
+ * GPIO toggle 仅 cpu1 使用，cpu2 侧固件不编入 gpio_toggle.c、不 include 本片段。 */
+#include "../../../common/gpio_toggle.dtsi"
+
+/* RLOG 单出口通道（SPEC_REFERENCE §6.9.3）：本核（slave）的逐项输出经此通道
+ * 交给 master 统一打印，本核串口不再出 token（LOG/panic 仍走本地）。
+ * `channel` 单元格必须等于本节点在 `&mbox` 子节点中的**序号**（驱动按
+ * DT_INST_FOREACH_CHILD_STATUS_OKAY 的遍历序索引 FIFO，spec 的 channel_id
+ * 直接当数组下标），以 zephyr.dts 里 `&mbox` 的子节点顺序为准：板级现有
+ * 5 个 consumer（0..4），本项目追加 ⇒ 序号 5。两核必须一致。
+ * width=128 配 RLOG_TEXT_MAX=118（帧 127B ≤ 128），两核同值（双方 ABI）；
+ * 深度 8 覆盖从核一拍内的连发。 */
+&mbox {
+	rlog_channel: rlog_channel {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 128 8 128 8>;
+		mbox-names = "mbox";
+	};
+};

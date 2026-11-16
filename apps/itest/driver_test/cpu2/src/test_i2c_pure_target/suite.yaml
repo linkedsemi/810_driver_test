@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# i2c_pure_target —— 纯 I2C 功能/边界/异常测试的 cpu2 半边（target，i2c6，地址 0x58）。
+#
+# 与 i2c_pure_controller 共用 selection_id `i2c`：cpu1 的 controller 逐项驱动，
+# 本侧 24 个单用例套件由 'E' 事件携带的 test_id 在运行期按名字启动（dispatch）。
+
+schema: itest-suite/1
+id: i2c_pure_target
+selection_id: i2c
+name: i2c_pure_target
+command: i2c
+description: |
+  i2c6 target：逐字节解析 'S' <id> / 'E' <id> <result> / 数据帧，按项记账
+  （帧数、字节数、pattern、读供出字节数），收到 'E' 后运行同名套件判定。
+core: secondary
+sources:
+  - i2c_pure_target.c
+includes:
+  - .
+conf:
+  - conf/i2c_pure_target.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  # 引脚模式：本组开始前把共享引脚切到 I2C（非 dispatch，随组一起跑）
+  - name: i2c_pins
+    display: alone
+    class: safe
+    dispatch: false
+  - name: i2c_write_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_9
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_100
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_256
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_read_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_read_8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_read_32
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_read_256
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_read_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_read_32
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_stop_read_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_stop_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_write_stop_read_32
+    display: alone
+    class: peer
+    dispatch: true
+  # i2c_multi_msg_4 暂时屏蔽（2026-11-13 用户裁定：暂不考虑多个 RESTART 场景；
+  # 从机 repeated-START 驱动缺陷，见 reports/2026-11-13-1/itest_driver_test/
+  # i2c_repeated_start_multi_msg-驱动问题单.md）。恢复时连同源文件里的
+  # validate/ZTEST_SUITE/ZTEST 三块与控制器侧同名用例一起取消注释。
+  - name: i2c_burst_rw
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_quick_command
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_back_to_back_8x8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_nack_bad_addr
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_target_nack_write
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_wave
+    display: alone
+    class: peer
+    dispatch: true
+  - name: i2c_speed_matrix
+    display: alone
+    class: peer
+    dispatch: true
+
+execution:
+  class: peer
+  # 被动半边：等 controller 的总线命令，批量直启会空等到超时。
+  dispatch: true
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：编译已保证，尚未上板验证（新 23 项 + speed_matrix 由项目版移植）。
+unblock_conditions:
+  - 上板 `itest run i2c`：cpu1 的 25 项与 cpu2 的 24 个 dispatch 套件全部 PASS。
+
+dependencies: []
+resources: []
+budget:
+  rom_kb: 12
+  ram_kb: 8
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉 rlog/test_results 与 'P' 汇总命令：逐项结果由 ztest + 框架结果面收集。
+  - test_main 的 dispatcher 启动改为 SYS_INIT；target 注册同时移到 SYS_INIT。
+  - i2c_pins 非 dispatch 套件把 i3c6 共享引脚切到 pinmux_i2c（组间不恢复）。
+  - speed_matrix：单镜像里用运行时切档覆盖原工程 100K/400K/1M 三个 case。

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# otbn_deleg_server —— OTBN ECDSA delegation 的 cpu1 半边（SERVER / primary）。
+#
+# 与 otbn_deleg_client 共用 selection_id `otbn_deleg`：`itest run otbn_deleg`
+# 一次覆盖两核。本核向 cpu2 的代理请求提供真实 OTBN ECDSA 后端，并在同一
+# 镜像上用本地 OTBN 跑同一份功能矩阵（cpu1 同时充当 cpu2 的对拍 oracle）。
+#
+# 迁移来源：projects/otbn_delegation_test（case_default 主矩阵）
+#   tests/src/otbn_delegation_test.c + tests/include/otbn_delegation_test_protocol.h
+# 其它 case（no_server / bench / soak / rsa / slot / iso 系列）是编译期变体，
+# 本次未迁。
+
+schema: itest-suite/1
+id: otbn_deleg_server
+selection_id: otbn_deleg
+name: otbn_deleg_server
+command: otbn_deleg_server
+description: |
+  cpu1 侧（server）：注册 otbn_crypto mbox 回调与 delegation 线程，应答 cpu2
+  的 ECDSA genkey/sign/verify 代理请求；同时对本地 OTBN 后端跑
+  {P256,P384,SM2} x {genkey,sign,verify} + 越白名单曲线拒绝矩阵。
+core: primary
+sources:
+  - otbn_deleg_init.c
+  - otbn_delegation_test.c
+includes:
+  - .
+conf: []
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: otbn_deleg
+    display: alone
+
+execution:
+  class: peer
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run otbn_deleg`：本核本地矩阵全部 PASS，且 cpu2 侧代理矩阵同步 PASS。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 96
+  ram_kb: 64
+  stack_bytes: 24576
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 只迁 case_default 主矩阵：TU 取 tests/src/otbn_delegation_test.c（协议头平铺），bench/soak/rsa/slot/iso 等编译期变体未迁。
+  - 原 cpu1_target_otbn_delegation_test/src/main.c 删除：ls_otbn_delegation_server_init() 移入 otbn_deleg_init.c 的 SYS_INIT(APPLICATION,10)，zt_init/zt_run_all 由 itest 框架与 ztest shell 取代。
+  - prj.conf 前半段是 itest cpu1 基线（ZTEST_SHELL/SHELL/PICOLIBC），mbedtls/OTBN 段与 projects/otbn_delegation_test/cpu1_target_otbn_delegation_test/prj.conf 一致（DELEGATION_SERVER + 本地 OTBN ECDSA ALT）。
+  - 原 app.overlay 的 gpio_toggle.dtsi（PA05/PA07 翻转线程）未迁入：itest 镜像不编 gpio_toggle.c，本矩阵不依赖该引脚。
+  - mbox 消费者序号沿用 crypto_test 平台布局（perf_ch5..9 + itest_ctrl=10），与 cpuN/src/itest/CMakeLists.txt 的 ITEST_CTRL_CHANNEL_INDEX 成对。

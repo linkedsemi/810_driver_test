@@ -112,7 +112,9 @@
 
 - 每个 case 独立 `build/` 目录；共享同一份源码，case 差异只体现在 overlay/prj.conf/test.sh。新 case = 新建目录 + 三件套，不改 C 代码。
   - **变体（case 需要不同源集时）**："只增不改"扩展法 —— 应用目录新增 `Kconfig` + 工程 `CMakeLists.txt` 尾部 `if(CONFIG_<X>) target_sources(...) endif()` + 各 case `*.conf` 选配置，生成细节与强制回归验证（`ID=0` 既有 case 须原样可构建）见 qsh-test-gen §2。
-- `west build` 优先 `-p auto`；改 overlay（SRAM 地址类）后必须删 build 全量重建（KNOWN_ISSUES #9）。
+- `west build` 优先 `-p auto`（**手工 / 迭代构建**）；改 overlay（SRAM 地址类）后必须删 build 全量重建（KNOWN_ISSUES #9）。
+  例外：脚本构建 `scripts/test_common.sh::build_test`/`build_single_test` **固定 `-p always`**，
+  经 `test.sh` 的回归 case 每次 pristine 重建，见 KNOWN_ISSUES **#169**。
 - 每 case 的 `test.sh` 必须包含头注释模板：What is tested / CPU0/CPU1 行为 / Normal behavior / Abnormal behavior / Feedback / Hardware IO connections / Build artifacts / Usage。
 - `test.sh` 三模式统一：`./test.sh`（只编译，打印 launch.json 片段）、`-g`（编译 + GDB 加载运行）、`-r`（仅加载运行，agent 模式）。构建时 `SKIP_LOAD=y` 只编译不烧录。参考 `tests/case_pure_i3c_12m5/test.sh`。
 
@@ -138,7 +140,7 @@
 | 单核 | 只有 cpu1 侧固件目录 | `lsqsh_evb@1os/lsqsh/cpu1` | `0x10000000` | 单遍 |
 | 双核 | 有 **cpu1 之外的固件目录**（`cpu0_*` 或 `cpu2_*`） | `lsqsh_evb@2os/lsqsh/{cpu1,cpu2}` | `0x100c0000` | 两遍 |
 
-- **分型按"是否存在 cpu1 之外的固件目录（`cpu0_*` 或 `cpu2_*`）"判定**，不按工程名或关键词猜。第二核目录命名**跨工程不统一**（实测 `cpu0_i2c_master` / `cpu0_i3c_controller` / `cpu2_controller_mbox_test` 三种并存），靠 `controller`/`cpu2` 等关键词匹配会漏判——`i2c_pure_test` 第二核叫 `cpu0_i2c_master`（无 `cpu2`、无 `controller`），实为双核。
+- **分型按"是否存在 cpu1 之外的固件目录（`cpu0_*` 或 `cpu2_*`）"判定**，不按工程名或关键词猜。第二核目录命名**跨工程不统一**（实测 `cpu0_i2c_master` / `cpu0_i3c_controller` / `cpu2_controller_mbox_test` 三种并存），靠 `controller`/`cpu2` 等关键词匹配会漏判——`i2c` 第二核叫 `cpu0_i2c_master`（无 `cpu2`、无 `controller`），实为双核。
 - **单核固件一律 1os 编译测试**（用户需求 #8）；2os 只用于双核的 cpu1/cpu2 两侧。
 - **入口地址禁止从异型样板抄用**：设错 `$pc` → 固件根本没跑 → 串口 0 行，与"固件/配置问题"同症状。
   - Python 脚本（dbg_run / run_test / dump_results）单核一律 `os.environ.get("TARGET_ROM_START", "0x10000000")`（`dump_results.py` 用 `int(..., 0)`，默认值即 1os 入口，无需覆盖）；双核显式给出 `0x100c0000`。
@@ -169,7 +171,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 - 逐项输出受 `CONFIG_ZTEST_VERBOSE_OUTPUT` 门控：**迁移固件 prj.conf 必须 `=y`**，否则 `START/PASS/FAIL` 行被抑制全 MISSING（KNOWN_ISSUES #26）。
 - 判定：**单核 = 该核全项 `PASS - <name>` + `PROJECT EXECUTION SUCCESSFUL`；双核 = 同名测试项两核各自 `PASS - <name>` + 两核各自 `PROJECT EXECUTION SUCCESSFUL`**。SKIP 项报告单独标注。
 - **各族 × 各状态的完整判定见 §6.2.4 判定规则总表（冻结）**——判定语义的唯一真源（含截断接受 `TRUNCATED_AFTER_ALL_ITEMS`、零证据守卫、哨兵门、各分族逐轮收紧）；表外行为一律视为未定义。`declared` 表取不到时截断放宽一律不生效（fail-closed）。
-- **双核例外（i3c_dualcore_test，照 evaluate_case 实码）**：该工程 target `test_main` 不返回（§6.1.1 dispatcher join）→ TGT 端口**没有** `PROJECT EXECUTION` 行，属设计（Task 9 D1）；完成判定 = **CTRL 侧 SUCCESSFUL 且 TGT execution != "FAILED"**（样板 `run_i3c_tests.py` `evaluate_case`），TGT 失败经逐项 FAIL 行暴露。i2c_pure/i3c_i2c_switch 的 target `test_main` 正常返回，仍按两核各自 SUCCESSFUL 判。
+- **双核例外（i3c_dualcore_test，照 evaluate_case 实码）**：该工程 target `test_main` 不返回（§6.1.1 dispatcher join）→ TGT 端口**没有** `PROJECT EXECUTION` 行，属设计（Task 9 D1）；完成判定 = **CTRL 侧 SUCCESSFUL 且 TGT execution != "FAILED"**（样板 `run_i3c_tests.py` `evaluate_case`），TGT 失败经逐项 FAIL 行暴露。i2c/i3c_i2c_switch 的 target `test_main` 正常返回，仍按两核各自 SUCCESSFUL 判。
 - 记账由 **glue 自动完成**（§6.1.5：`zt_run_all()` 按 ztest stats 批量记账到 `test_results[]`），测试函数零样板；串口不可用时 GDB 读内存兜底（§6.2.2）。
 - agent 回归输出报告并归档**会话目录** `reports/<date>-<idx>/` + 更新 `summary.md`（§6.4）；批量入口 = `regression/run_all.py`（§6.4.5）；超时用 Python `subprocess.run(timeout=...)`，不用 bash `timeout`（Git Bash 无）。
 - 烧录用两遍烧录法规避 I-cache 残留旧镜像（KNOWN_ISSUES #4）；单核工程已改单遍烧录（reset 冲刷 I-cache，KNOWN_ISSUES #24）。
@@ -416,7 +418,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | K2 | 有 NOT_RUN / MISSING | 任意 | FAIL（`ran == len`） | 基线（天然紧） |
 | K3 | 全 PASS，DONE 缺失 | 缺失 | PASS + TRUNCATED | R1 |
 
-**D3 族**（`i2c_pure`/`i3c_dualcore`/`i3c_i2c_switch`）—— 双核 ztest
+**D3 族**（`i2c`/`i3c_dualcore`/`i3c_i2c_switch`）—— 双核 ztest
 
 | # | 逐项状态 | 收尾标记 | 判定 | 轮次 |
 |---|---|---|---|---|
@@ -424,7 +426,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | D2 | **某一核整体**无确定结果（既非 PASS 也非 FAIL） | 非 FAILED | **FAIL** + `evidence_gap` | R3 |
 | D3 | **部分**项缺失（另一核完好） | 非 FAILED | **PASS**（`incomplete` 容忍） | **明确不做**（★ **R8 起不覆盖 mem 项**：某一核靠 mem 补出的"没坏"不再是证据 ⇒ 该形态走 G10 判 FAIL；容忍只剩"真 MISSING 且无 mem 值"这一支） |
 | D4 | 全 PASS | 缺失 | PASS + TRUNCATED（须全 PASS 才放行） | R1 |
-| D5 | 完成判据 | — | i3c_dualcore：CTRL SUCCESSFUL 且 TGT ≠ FAILED；i2c_pure/i3c_i2c_switch：两核**各自** SUCCESSFUL | 基线 |
+| D5 | 完成判据 | — | i3c_dualcore：CTRL SUCCESSFUL 且 TGT ≠ FAILED；i2c/i3c_i2c_switch：两核**各自** SUCCESSFUL | 基线 |
 | D6 | **两核都没有**任何逐项 token（整份证据来自 mem 兜底） | 任意 | **FAIL**（=G9）+ 理由串「证据弱（仅内存兜底，非串口逐项）」 | **R7**（R8 起降为 G10 的特例） |
 
 > **D6 注（R7）**：判据取**逐核**来源（`evaluate_case` 里的 `ev_srcs`）。**不**取聚合后的
@@ -1018,7 +1020,7 @@ L2 处理（纯离线）  common/process.py 的 run() / process_archive()（§6.
 |---|---|---:|---|
 | `single_cap` | `test.sh -r` 驱动 gdb；Python 只采一路串口，干等 timeout | 9（adc_temper / dma / emmc / eth / flash / iopmp / pwm / qspi_flash / wdt） | `bash_style='fixed'`、`com99_probe`（eth=False）、`mem_hook`（仅 eth） |
 | `ports_dict` / `ports_dict_case` | Python 直接驱动 gdb；**两遍烧录**（prime 20s + capture）；串口经 `discover_ports` + `reader` | 10（i2cf / io_probe / spi / spid / spif / trng / rtc_ls / otbn / otbn_selftest / mbedtls） | `driver_kind`：`oneshot`（7 个）/ `watch`（otbn×2 + mbedtls）；`pre_erase`（前 5 个=True）；`hold_cpu2`（rtc_ls=False）；`stall_s`（mbedtls=300，其余 60）；`retry_on_no_boot`（watch 三个=True） |
-| `dual_run` | `test.sh -r` + 双路串口 + **两遍烧录** + 静默判完成 + 环境自愈重试 | 3（i2c_pure / i3c_dualcore / i3c_i2c_switch） | `banner_key`（`I2C_PURE_TEST:` / `I3C_TEST:` / `I3C_I2C_TEST:`）；`announce`、`abort_on_load_fail`（仅 i3c_dualcore） |
+| `dual_run` | `test.sh -r` + 双路串口 + **两遍烧录** + 静默判完成 + 环境自愈重试 | 3（i2c / i3c_dualcore / i3c_i2c_switch） | `banner_key`（`I2C_TEST:` / `I3C_TEST:` / `I3C_I2C_TEST:`）；`announce`、`abort_on_load_fail`（仅 i3c_dualcore） |
 | `mbox` | `test.sh -r`（stdout 丢弃）+ 双核早收敛 + wmic 兜底杀 gdb | 1（mbox_test） | 字节块级钩子 `core_view` / `combined_lines` / `split_lines` |
 | `iwdg` | `test.sh -r` 跑 **prime 轮（丢弃）+ capture 轮**，`RUN_TIMEOUT=0` | 1（app_iwdg_cpu2_test） | `extra_logs`（cpu1/cpu2 合并旁证文件） |
 

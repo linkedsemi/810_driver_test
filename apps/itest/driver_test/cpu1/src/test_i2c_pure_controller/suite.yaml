@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# i2c_pure_controller —— 纯 I2C 波形测试的 cpu1 半边（master，i2c5）。
+#
+# 引脚与 I3C 共用：平台给 i3c5 配了 no-bus-init、给 i2c5 配了 pinctrl-noinit，
+# 本套件开始时把 i3c5 的 pinctrl 切到 "pinmux_i2c"，结束后切回 default，
+# 因此可以与 i3c / i3c_switch 共存于同一固件。
+
+schema: itest-suite/1
+id: i2c_pure_controller
+selection_id: i2c
+name: i2c_pure_controller
+command: i2c
+description: |
+  i2c5 @400 kHz 对 cpu2 的 i2c6 target（0x58）跑 23 项功能/边界/异常用例
+  （write/read 长度矩阵、repeated START、burst、quick command、背靠背、NACK 路径）
+  + i2c_wave 波形循环（20 轮 16B 写读，轮间 100ms 静默）+ speed_matrix
+  （运行时 100K/400K/1M 切档并计时自证）。写内容由 target 校验，读内容本侧校验。
+core: primary
+sources:
+  - i2c_pure_master.c
+includes:
+  - .
+conf:
+  - conf/i2c_pure_controller.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: i2c_pure_ctrl
+    display: alone
+    class: peer
+
+execution:
+  class: peer
+  dispatch: false
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：编译已保证，尚未上板验证（新 23 项 + speed_matrix 由项目版移植）。
+unblock_conditions:
+  - 上板 `itest run i2c`：cpu1 的 25 项与 cpu2 的 24 个 dispatch 套件全部 PASS。
+
+dependencies: []
+resources: []
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉 rlog/test_results 与 'P' 汇总命令；逐项结果由 ztest + 框架结果面收集。
+  - 每个测试项仍是「'S' <id> → 真实 I2C 传输 → 'E' <id> <result>」，对核在 'E' 时判定。
+  - speed_matrix 用运行时切档覆盖原工程 100K/400K/1M 三个按 DT 分档的 case。

@@ -1,0 +1,32 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * spid 包 overlay：只使能两个 TPM SPI slave 实例。
+ * 别名（spid/spid2/spidmaster）与 chosen 属平台面，见 cpu1/app.overlay；
+ * 原工程 include 的 lsqsh_pinctrl_pfr_tpm.dtsi 由 pfr_tpm 模块提供。
+ */
+
+&tpm_spis1 {
+	status = "okay";
+};
+
+&tpm_spis2 {
+	status = "okay";
+};
+
+/* 回环 master：spidmaster 别名指向 spi1（cpu1/app.overlay）。本包自带使能，
+ * 不再依赖同一镜像里的 spi 包（2026-11-13 拆包后补齐）。 */
+&spi1 {
+	status = "okay";
+};
+
+/* spi1/spi2（linkedsemi,ls-spi）用例（2026-11-13 从 spi 包并入）：
+ * spi1 同为本包 spidmaster 回环 master；spi2 独立实例。 */
+&spi2 {
+	status = "okay";
+};
+
+/* spi2 的 CS 在 GPIOJ；spi_ls_init() 的 CS 配置会 -ENODEV 否则。 */
+&gpioj {
+	status = "okay";
+};

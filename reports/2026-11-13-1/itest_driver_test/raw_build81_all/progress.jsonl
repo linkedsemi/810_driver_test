@@ -1,0 +1,15 @@
+{"ev": "start", "out_a": "tmp/itest_build/serial/build81_all\\run81all_A_154129.log", "out_b": "tmp/itest_build/serial/build81_all\\run81all_B_154129.log", "t": "15:41:29"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "t": "15:41:29"}
+{"ev": "prompt", "cpu1_prompt": true, "cpu1_len": 20, "cpu2_len": 0, "t": "15:41:29"}
+{"ev": "send", "phase": "all", "cmd": "itest run all", "mark": 20, "t": "15:41:30"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 15.1, "cpu1_len": 19724, "cpu2_len": 19831, "t": "15:41:45"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 30.1, "cpu1_len": 27590, "cpu2_len": 21338, "t": "15:42:00"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 45.2, "cpu1_len": 41767, "cpu2_len": 21338, "t": "15:42:15"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 60.2, "cpu1_len": 61499, "cpu2_len": 21338, "t": "15:42:30"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 75.3, "cpu1_len": 62044, "cpu2_len": 21338, "t": "15:42:45"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 90.3, "cpu1_len": 62497, "cpu2_len": 21338, "t": "15:43:00"}
+{"ev": "done", "phase": "all", "cmd": "itest run all", "elapsed": 104.0, "cpu1_len": 83368, "cpu2_len": 50306, "t": "15:43:14"}
+{"ev": "send", "phase": "i3c", "cmd": "itest run i3c", "mark": 83368, "t": "15:43:17"}
+{"ev": "done", "phase": "i3c", "cmd": "itest run i3c", "elapsed": 5.1, "cpu1_len": 98520, "cpu2_len": 62054, "t": "15:43:22"}
+{"ev": "send", "phase": "summary", "cmd": "itest summary", "mark": 98520, "t": "15:43:25"}
+{"ev": "final", "ok_all": true, "ok_i3c": true, "cpu1_len": 102601, "cpu2_len": 62054, "out_a": "tmp/itest_build/serial/build81_all\\run81all_A_154129.log", "out_b": "tmp/itest_build/serial/build81_all\\run81all_B_154129.log", "t": "15:43:27"}

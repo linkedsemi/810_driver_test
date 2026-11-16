@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# qspi_flash（driver_test / cpu2）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: qspi_flash
+selection_id: qspi_flash
+name: qspi_flash
+command: qspi_flash
+description: |
+  片外 QSPI NOR（qspi2）：ID/SFDP、读写擦、暂存与校准。
+core: secondary
+sources:
+  - qspi_flash_test.c
+includes:
+  - .
+conf:
+  - conf/qspi_flash.conf
+overlay:
+  - overlay/qspi_flash.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: qspi_flash_id
+    display: alone
+  - name: qspi_flash_rw
+    display: alone
+  - name: qspi_flash_stg
+    display: alone
+  - name: qspi_flash_calib
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run qspi_flash` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 16
+  ram_kb: 8
+  stack_bytes: 8192
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

@@ -15,15 +15,23 @@
 > - 切换结果与引脚状态一律用 `spif_pinctrl_state_get()` 回读，
 >   不再使用 `spif_pinctrl_*_mode_check()`。
 
+## 构建前提
+
+`cpu1_spi_spif_test/CMakeLists.txt` 在 `find_package(Zephyr)` **之前**用
+`set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_DIR})` 就地注册 pfr_tpm（该模块未登记进 `zephyr/west.yml`），
+路径相对该文件上溯到 `modules/lib/pfr_tpm`。**zephyr 的模块名就是目录名**：目录改名、或指向旧名的
+别名被删 ⇒ 配置阶段报 `… is not a valid zephyr module`，**全部用例一项都跑不到**（不是用例失败）。
+复跑前核 `modules/lib/pfr_tpm/zephyr/module.yml` 存在；机理解读与判据见 `KNOWN_ISSUES` **#183**。
+
 ## 被测对象
 
 - 驱动：
   - `zephyr/drivers/spi/spi_ls.c`（compatible `linkedsemi,ls-spi`；spi1/spi2）
   - `zephyr/drivers/spi/spi_dw.c`（`snps,designware-spi`；spi3/spi4，spif master 的底层控制器）
-  - `modules/lib/zephyr_pfr_tpm/drivers/pfr/spi/spi_filter.c`（`linkedsemi,spi-filter`；spif1..4）
+  - `modules/lib/pfr_tpm/drivers/pfr/spi/spi_filter.c`（`linkedsemi,spi-filter`；spif1..4）
 - 接口/寄存器：
   - `zephyr/drivers/spi.h` + `spi_context.h`；`modules/hal/linkedsemi/hal_driver/inc/reg_spi_type.h`
-  - `modules/lib/zephyr_pfr_tpm/drivers/pfr/spi/spi_filter.h` + `reg_spi_filter.h`
+  - `modules/lib/pfr_tpm/drivers/pfr/spi/spi_filter.h` + `reg_spi_filter.h`
 - 实例：
   - `spi1` @ `0x4008a000`、`spi2` @ `0x4008a400`（LS SPI，CS = GPIOA3 / GPIOJ15）
   - `spif1..4` @ `0x40070000 / 0x40072000 / 0x40074000 / 0x40076000`，`index=0..3`

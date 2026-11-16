@@ -1,0 +1,18 @@
+{"ev": "images_pre", "cpu1_md5": "b7cc68b2c60452c7dc206cd23cb75f6a", "cpu2_md5": "75d541d4a41484f56e575d4510a3e8ca", "t": "17:29:59"}
+{"ev": "ports_open", "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\console_A_172959.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\console_B_172959.log", "t": "17:30:00"}
+{"ev": "flash_start", "t": "17:30:00"}
+{"ev": "flash_done", "rc": 0, "elapsed": 31.5, "t": "17:30:31"}
+{"ev": "boot", "banner_a": 2599, "banner_b": 627, "peer_ready_b": true, "t": "17:30:32"}
+{"ev": "settle", "phase": "uptime_pre", "bytes": 70, "t": "17:30:37"}
+{"ev": "uptime", "text": "\r\n\u001b[1;32muart:~$ \u001b[mkernel uptime\r\nUptime: 3677 ms\r\n\u001b[1;32muart:~$ \u001b[m", "t": "17:30:37"}
+{"ev": "settle", "phase": "itest_list", "bytes": 1766, "t": "17:30:39"}
+{"ev": "send", "group": "i2cf", "mark_a": 6579, "t": "17:30:39"}
+{"ev": "group_done", "group": "i2cf", "verdict": "FAIL", "hit": true, "busy": false, "latched": false, "elapsed": 3.2, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_i2cf_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_i2cf_cpu2_raw.bin", "t": "17:30:42"}
+{"ev": "settle", "phase": "uptime_after_i2cf", "bytes": 71, "t": "17:30:44"}
+{"ev": "send", "group": "qspi_flash", "mark_a": 6773, "t": "17:30:45"}
+{"ev": "group_done", "group": "qspi_flash", "verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 3.8, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_qspi_flash_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_qspi_flash_cpu2_raw.bin", "t": "17:30:48"}
+{"ev": "settle", "phase": "uptime_after_qspi_flash", "bytes": 71, "t": "17:30:50"}
+{"ev": "send", "group": "iopmp", "mark_a": 6985, "t": "17:30:51"}
+{"ev": "group_done", "group": "iopmp", "verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 2.3, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_iopmp_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\grp_iopmp_cpu2_raw.bin", "t": "17:30:53"}
+{"ev": "settle", "phase": "uptime_after_iopmp", "bytes": 71, "t": "17:30:55"}
+{"ev": "final", "results": {"i2cf": {"verdict": "FAIL", "hit": true, "busy": false, "latched": false, "elapsed": 3.2}, "qspi_flash": {"verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 3.8}, "iopmp": {"verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 2.3}}, "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\console_A_172959.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest2\\console_B_172959.log", "t": "17:30:56"}

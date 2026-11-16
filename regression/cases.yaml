@@ -25,7 +25,7 @@ cases:
   # - projects\otbn_keygen_test
   - projects\mbedtls_test
 
-  - projects\i2c_pure_test
+  - projects\i2c
   - projects\i3c_i2c_switch_test
   - projects\i3c_dualcore_test
   # 2 路 adc，温感数值比较 ±5
@@ -34,7 +34,7 @@ cases:
   # 内置 flash mbox 代理
   - projects\flash_test
   # 三个 flash 测试合一；最大 8KB 吞吐率测试
-  - projects\spi_test
+  - projects\spi_spif_test
   # malloc -> sxy
   - projects\qspi_flash_test
   - projects\mbox_test
@@ -42,9 +42,6 @@ cases:
   - projects\sec_iwdg_cpu1_test
   - projects\app_iwdg_cpu2_test
   - projects\iopmp_test
-  - projects\spif_test
-  # 合并：spi_test（spi_ls + flash4_0）与 spif_test（spi_filter），统一 spif_switch_to_mode
-  - projects\spi_spif_test
   - projects\spid_test
   - projects\i2cf_test
 

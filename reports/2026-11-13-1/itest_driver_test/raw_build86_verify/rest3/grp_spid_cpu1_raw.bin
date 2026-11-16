@@ -1,0 +1,51 @@
+
+[1;32muart:~$ [mitest run spid
+[itest] ===== run 'spid' =====
+[itest] cpu2: 0 case expected for 'spid'; no peer session
+[itest] [cpu1] spid
+Running TESTSUITE spid
+===================================================================
+START - callback_register
+ PASS - callback_register in 0.001 seconds
+===================================================================
+START - cold_reset_idempotent
+ PASS - cold_reset_idempotent in 0.001 seconds
+===================================================================
+START - cold_reset_state
+INFO cold_reset_state: intr_enable=0xff
+ PASS - cold_reset_state in 0.004 seconds
+===================================================================
+START - device_ready
+INFO device_ready: spis1=0x4000c000,spis2=0x4000e000
+ PASS - device_ready in 0.005 seconds
+===================================================================
+START - init_register_modes
+***Fatal error, invalid interface mode 127
+INFO init_register_modes: fifo_cfg=0x11,crb_cfg=0x13
+ PASS - init_register_modes in 0.009 seconds
+===================================================================
+START - instance_isolation
+INFO instance_isolation: spis1=0,spis2=0x13
+ PASS - instance_isolation in 0.005 seconds
+===================================================================
+START - interrupt_register
+INFO interrupt_register: inst=1,irq=56,en_before=0,en_after=1,en_repeat=1
+INFO interrupt_register: inst=2,irq=58,en_before=0,en_after=1,en_repeat=1
+ PASS - interrupt_register in 0.014 seconds
+===================================================================
+START - intr_state_clear_idiom
+INFO intr_state_clear_idiom: idle_state=0,after_w1c=0
+ PASS - intr_state_clear_idiom in 0.006 seconds
+===================================================================
+START - master_send_tpm_frame
+INFO master_send_tpm_frame: status=0,cmd_addr=0,frame_len=5
+ PASS - master_send_tpm_frame in 0.006 seconds
+===================================================================
+START - register_stability
+INFO register_stability: cap=0x660100,didvid=0,rid=0,status=0,access0=0
+ PASS - register_stability in 0.007 seconds
+===================================================================
+TESTSUITE spid succeeded
+[itest] spid                         PASS (10/10)
+[itest] ===== 'spid' done -> PASS =====
+[1;32muart:~$ [m

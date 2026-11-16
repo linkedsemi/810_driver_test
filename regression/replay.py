@@ -99,15 +99,15 @@ SINGLE_CAP = {                    # 单核 SerialCapture + run_case -> tgt_lines
     "pwm_test", "qspi_flash_test", "sec_iwdg_cpu1_test", "eth_test",
 }
 PORTS_DICT = {                    # 单核 capture_case -> (ports, ok, err)
-    "trng_test", "i2cf_test", "io_probe_test", "spi_test", "spid_test",
-    "spif_test", "otbn_test", "otbn_selftest", "mbedtls_test", "rtc_ls_test",
+    "trng_test", "i2cf_test", "io_probe_test", "spi_spif_test", "spid_test",
+    "otbn_test", "otbn_selftest", "mbedtls_test", "rtc_ls_test",
     # 2026-09-24：rtc_timer_ls_test 接入 L1/L2 薄壳（`acquire.PortsDictSpec`）后
     # 登记到本族 —— 否则 `split_case_dir()` 解析不出该工程 ⇒ 会话里它的 case 被
     # 整批跳过（`--l2-direct` 同样是空跑），L0 归档有也重放不了。
     "rtc_timer_ls_test",
 }
 DUAL_RUN = {                      # 双核 run_case -> ctrl_lines/tgt_lines
-    "i3c_dualcore_test", "i2c_pure_test", "i3c_i2c_switch_test",
+    "i3c_dualcore_test", "i2c", "i3c_i2c_switch_test",
 }
 MBOX = {"mbox_test"}              # 双核，lines 是 (ts, 字节块)
 IWDG = {"app_iwdg_cpu2_test"}     # 双核，main() 内直接持有 SerialCapture

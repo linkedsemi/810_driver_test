@@ -1,0 +1,68 @@
+[itest-cpu2] resync start 'dma' (selector 0x8d48, run 5a17d554)
+[itest-cpu2] ===== run 'dma' =====
+[itest-cpu2] [cpu2] dma
+Running TESTSUITE dma
+===================================================================
+START - test_dma_channel_config_stop
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+ PASS - test_dma_channel_config_stop in 0.023 seconds
+===================================================================
+START - test_dma_dmac2_transfer
+E: dmac@40042000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40042000: started ch0 en=0x1
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:469: dma_test_dma_dmac2_transfer: (dma2_done is false)
+dmac2 transfer timeout
+ FAIL - test_dma_dmac2_transfer in 0.248 seconds
+===================================================================
+START - test_dma_invalid_channel
+E: dmac@40041000: invalid dma channel 99
+INFO test_dma_invalid_channel: dma_config(99) ret=-22
+ PASS - test_dma_invalid_channel in 0.009 seconds
+===================================================================
+START - test_dma_lli_chain
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x40 llp=0x10060200
+E: dmac@40041000: started ch0 en=0x1
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:350: dma_test_dma_lli_chain: (dma_done is false)
+LLI chain transfer timeout
+ FAIL - test_dma_lli_chain in 0.248 seconds
+===================================================================
+START - test_dma_loop_transfer
+E: dmac@40041000: channel 0 must be inactive to reconfigure, currently 3
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:81: dma_test_dma_loop_transfer: (ret not equal to 0)
+dma_config failed: -16
+ FAIL - test_dma_loop_transfer in 0.023 seconds
+===================================================================
+START - test_dma_multi_channel_concurrent
+E: dmac@40041000: channel 0 must be inactive to reconfigure, currently 3
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:400: dma_test_dma_multi_channel_concurrent: (dma_config(dma_dev, 0, &cfg0) is non-zero)
+ch0 config failed
+ FAIL - test_dma_multi_channel_concurrent in 0.026 seconds
+===================================================================
+START - test_dma_transfer_ones_zeros
+E: dmac@40041000: channel 0 must be inactive to reconfigure, currently 3
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:134: dma_test_dma_transfer_ones_zeros: dma_config(dma_dev, DMA_CHANNEL, &cfg) is non-zero
+
+ FAIL - test_dma_transfer_ones_zeros in 0.024 seconds
+===================================================================
+TESTSUITE dma failed.
+[itest-cpu2] dma                          FAIL (2/7)
+[itest-cpu2] casecap FAIL dma/test_dma_dmac2_transfer run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_lli_chain run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_loop_transfer run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_multi_channel_concurrent run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_transfer_ones_zeros run=1 pass=0 skip=0
+[itest-cpu2] ===== 'dma' done -> FAIL =====
+[itest-cpu2] casecap FAIL dma/test_dma_dmac2_transfer run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_lli_chain run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_loop_transfer run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_multi_channel_concurrent run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL dma/test_dma_transfer_ones_zeros run=1 pass=0 skip=0
+[itest-cpu2] resync sent 7 case(s) pass=2 fail=5 skip=0 notrun=0

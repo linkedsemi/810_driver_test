@@ -1,0 +1,25 @@
+{"ev": "images", "cpu1_md5": "1dfd12698bb0334401bfc40ad57155e8", "cpu2_md5": "a8438caf09ff5fb44d397e7840fcf9a5", "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\run84all_A_162246.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\run84all_B_162246.log", "flash_log": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\flash84_162246.log", "t": "16:22:46"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "t": "16:22:46"}
+{"ev": "anchor", "a": 0, "b": 0, "t": "16:22:46"}
+{"ev": "flash_start", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu1/zephyr/zephyr_flash_bram_xip_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu2/zephyr/zephyr_flash_lsqsh_evb_2os_lsqsh_cpu2.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "16:22:46"}
+{"ev": "flash_done", "rc": 0, "elapsed": 24.7, "t": "16:23:11"}
+{"ev": "banner", "core": "cpu2", "pos": 628, "t": "16:23:11"}
+{"ev": "peer_ready", "core": "cpu2", "t": "16:23:11"}
+{"ev": "banner", "core": "cpu1", "pos": 2599, "t": "16:23:11"}
+{"ev": "peer_ready", "core": "cpu1", "t": "16:23:11"}
+{"ev": "boot", "ready_a": true, "ready_b": true, "banner_a": 2599, "banner_b": 628, "cpu1_len": 4743, "cpu2_len": 923, "t": "16:23:11"}
+{"ev": "send", "phase": "list", "cmd": "itest list", "mark": 4743, "t": "16:23:15"}
+{"ev": "done_settle", "phase": "list", "cmd": "itest list", "elapsed": 2.3, "bytes": 1766, "t": "16:23:17"}
+{"ev": "send", "phase": "all", "cmd": "itest run all", "mark": 6509, "t": "16:23:18"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 15.1, "cpu1_len": 25795, "cpu2_len": 20360, "t": "16:23:33"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 30.1, "cpu1_len": 33209, "cpu2_len": 21598, "t": "16:23:48"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 45.2, "cpu1_len": 47733, "cpu2_len": 21598, "t": "16:24:03"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 60.2, "cpu1_len": 66899, "cpu2_len": 21598, "t": "16:24:18"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 75.3, "cpu1_len": 67444, "cpu2_len": 21598, "t": "16:24:33"}
+{"ev": "hb", "phase": "all", "cmd": "itest run all", "elapsed": 90.3, "cpu1_len": 67897, "cpu2_len": 21598, "t": "16:24:48"}
+{"ev": "done", "phase": "all", "cmd": "itest run all", "elapsed": 102.8, "cpu1_len": 85656, "cpu2_len": 48850, "t": "16:25:01"}
+{"ev": "send", "phase": "i3c", "cmd": "itest run i3c", "mark": 85656, "t": "16:25:04"}
+{"ev": "done", "phase": "i3c", "cmd": "itest run i3c", "elapsed": 5.3, "cpu1_len": 100872, "cpu2_len": 60598, "t": "16:25:09"}
+{"ev": "send", "phase": "summary", "cmd": "itest summary", "mark": 100872, "t": "16:25:13"}
+{"ev": "done_settle", "phase": "summary", "cmd": "itest summary", "elapsed": 2.4, "bytes": 3154, "t": "16:25:15"}
+{"ev": "final", "ok_list": true, "ok_all": true, "ok_i3c": true, "cpu1_len": 104026, "cpu2_len": 60598, "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\run84all_A_162246.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\run84all_B_162246.log", "flash_log": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build84_all\\flash84_162246.log", "t": "16:25:15"}

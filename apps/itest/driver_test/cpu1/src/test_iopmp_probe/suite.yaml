@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# iopmp_probe —— IOPMP 触发错误的 cpu1 半边。
+#
+# 与 target 包共用 selection_id iopmp_probe；cpu2 在越权访问时被 IOPMP 拒绝后
+# 由其 app_iwdg 复位，cpu1 通过共享握手与 IOPMP 违规锁存判定。
+
+schema: itest-suite/1
+id: iopmp_probe
+selection_id: iopmp_probe
+name: iopmp_probe
+command: iopmp_probe
+description: |
+  跨核 IOPMP 破坏性探针：cpu2 读自己的地址（放行）→ 读 cpu1 SRAM
+  （iopmp1 应拒绝，cpu2 trap 后被看门狗复位）→ cpu1 等到对核回来并核对。
+core: primary
+sources:
+  - iopmp_peer_test.c
+  - iopmp_probe_suite.c
+includes:
+  - .
+conf: []
+overlay: []
+defines: []
+capabilities: []
+suites:
+  - name: iopmp_probe_peer
+    display: alone
+    class: manual
+execution:
+  class: manual
+  dispatch: false
+  reset: hart
+  reset_after: none
+  timeout_ms: 120000
+status: blocked
+blocked_reason: |
+  迁移中：编译闭合已保证；探针会让 cpu2 复位，需上板确认裁决。
+unblock_conditions:
+  - 上板 `itest run iopmp_probe`：cpu1 打印 "IOPMP: cpu2 denied, cpu1 allowed -> PASS"。
+dependencies: []
+resources: []
+budget:
+  rom_kb: 4
+  ram_kb: 2
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+adaptations:
+  - 由旧 shell 命令 `itest iopmp_probe` 改为 manual ztest 用例。
+  - cpu2 侧的 IOPMP_PROBE 处理移到 cpu2/src/glue/ctrl_hook.c（框架平台钩子）。

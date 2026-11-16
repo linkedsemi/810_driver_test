@@ -1,0 +1,59 @@
+[itest-cpu2] resync start 'dma' (selector 0x8d48, run 5a17ee50)
+[itest-cpu2] ===== run 'dma' =====
+[itest-cpu2] [cpu2] dma
+Running TESTSUITE dma
+===================================================================
+START - test_dma_channel_config_stop
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+ PASS - test_dma_channel_config_stop in 0.023 seconds
+===================================================================
+START - test_dma_dmac2_transfer
+E: dmac@40042000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40042000: started ch0 en=0x1
+INFO test_dma_dmac2_transfer: bytes=256,status=1
+ PASS - test_dma_dmac2_transfer in 0.016 seconds
+===================================================================
+START - test_dma_invalid_channel
+E: dmac@40041000: invalid dma channel 99
+INFO test_dma_invalid_channel: dma_config(99) ret=-22
+ PASS - test_dma_invalid_channel in 0.009 seconds
+===================================================================
+START - test_dma_lli_chain
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x40 llp=0x10060200
+E: dmac@40041000: started ch0 en=0x1
+INFO test_dma_lli_chain: blocks=2,block_size=64,status=1
+ PASS - test_dma_lli_chain in 0.017 seconds
+===================================================================
+START - test_dma_loop_transfer
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+ PASS - test_dma_loop_transfer in 0.045 seconds
+===================================================================
+START - test_dma_multi_channel_concurrent
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x80 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch1 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x80 llp=0x0
+E: dmac@40041000: started ch1 en=0x2
+INFO test_dma_multi_channel_concurrent: done0=1,done1=1,st0=1,st1=1
+ PASS - test_dma_multi_channel_concurrent in 0.029 seconds
+===================================================================
+START - test_dma_transfer_ones_zeros
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+E: dmac@40041000: start ch0 en=0x0 int=0x0 tfr=0x0 blk=0x0 dst=0x0 ctl_hi=0x100 llp=0x0
+E: dmac@40041000: started ch0 en=0x1
+ PASS - test_dma_transfer_ones_zeros in 0.023 seconds
+===================================================================
+TESTSUITE dma succeeded
+[itest-cpu2] dma                          PASS (7/7)
+[itest-cpu2] ===== 'dma' done -> PASS =====
+[itest-cpu2] resync sent 7 case(s) pass=7 fail=0 skip=0 notrun=0

@@ -1,0 +1,34 @@
+/*
+ * 纯 I2C 双核测试（i2c）：master（cpu2）侧总线配置。
+ *
+ * i2c5（i2c@40084000）I2C 主机，引脚 I2C5_scl_PJ10 / I2C5_sda_PJ11。
+ * pinctrl-0（default = I2C 引脚复用）由 board 级 lsqsh_evb_pinctrl.dtsi
+ * 宏 DEFINE_PINCTRL_CONSUMER_I2C 默认生成，init 自动应用，overlay 无需
+ * 重复配置。
+ *
+ * bus-frequency = 400K：与 slave 侧 i2c6 匹配。
+ *
+ * 控制台串口（uart5）与内存布局由 810_driver_test 通用配置提供（经
+ * CMakeLists.txt 的 EXTRA_DTC_OVERLAY_FILE 注入）。
+ */
+
+&i2c5 {
+    status = "okay";
+    bus-frequency = <400000>;
+};
+
+/* GPIO toggle 仅 cpu1 使用：本核(cpu2)不编入
+ * gpio_toggle.c，故不使能 gpioa（板级 dts 已 okay）。 */
+
+/* RLOG 单出口通道（SPEC_REFERENCE §6.9.3）：本核（master）收下 slave 的行
+ * 并加核信封原样打印，两核输出汇成一路串口流。`channel` 单元格 = 本节点
+ * 在 `&mbox` 子节点中的枚举序（驱动按遍历序索引 FIFO，**以 zephyr.dts 为准**）：
+ * 板级现有 5 个 consumer（0..4），本项目追加 ⇒ 5，必须与 slave 侧一致。
+ * width=128 配 RLOG_TEXT_MAX=118（帧 127B ≤ 128），两核同值（双方 ABI）。 */
+&mbox {
+	rlog_channel: rlog_channel {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 128 8 128 8>;
+		mbox-names = "mbox";
+	};
+};

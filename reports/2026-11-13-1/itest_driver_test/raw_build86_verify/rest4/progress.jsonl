@@ -1,0 +1,15 @@
+{"ev": "images_pre", "cpu1_md5": "b7cc68b2c60452c7dc206cd23cb75f6a", "cpu2_md5": "75d541d4a41484f56e575d4510a3e8ca", "t": "17:33:14"}
+{"ev": "ports_open", "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\console_A_173314.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\console_B_173314.log", "t": "17:33:15"}
+{"ev": "flash_start", "t": "17:33:15"}
+{"ev": "flash_done", "rc": 0, "elapsed": 24.3, "t": "17:33:39"}
+{"ev": "boot", "banner_a": 2599, "banner_b": 628, "peer_ready_b": true, "t": "17:33:39"}
+{"ev": "settle", "phase": "uptime_pre", "bytes": 70, "t": "17:33:44"}
+{"ev": "uptime", "text": "\r\n\u001b[1;32muart:~$ \u001b[mkernel uptime\r\nUptime: 3569 ms\r\n\u001b[1;32muart:~$ \u001b[m", "t": "17:33:44"}
+{"ev": "settle", "phase": "itest_list", "bytes": 1766, "t": "17:33:46"}
+{"ev": "send", "group": "trng", "mark_a": 6579, "t": "17:33:46"}
+{"ev": "group_done", "group": "trng", "verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 36.9, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\grp_trng_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\grp_trng_cpu2_raw.bin", "t": "17:34:23"}
+{"ev": "settle", "phase": "uptime_after_trng", "bytes": 71, "t": "17:34:25"}
+{"ev": "send", "group": "dma", "mark_a": 11436, "t": "17:34:26"}
+{"ev": "group_done", "group": "dma", "verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 2.6, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\grp_dma_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\grp_dma_cpu2_raw.bin", "t": "17:34:28"}
+{"ev": "settle", "phase": "uptime_after_dma", "bytes": 71, "t": "17:34:30"}
+{"ev": "final", "results": {"trng": {"verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 36.9}, "dma": {"verdict": "PASS", "hit": true, "busy": false, "latched": false, "elapsed": 2.6}}, "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\console_A_173314.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/rest4\\console_B_173314.log", "t": "17:34:31"}

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# mbedtls（crypto_test / ['cpu1', 'cpu2']）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: mbedtls
+selection_id: mbedtls
+name: mbedtls
+command: mbedtls
+description: |
+  mbedtls 全套算法：hash / cipher / ecc / rsa / robustness，
+  CPU1 走硬件 ALT、CPU2 走 OTBN ALT。同一份源码两核各编一次，后端由
+  Kconfig 选择（同编译单元里两个 ALT 互斥）。pointops 在 OTBN 侧（cpu1）；thread 因 OTBN 与硬件 AES/SM4 不再同核而移出。
+core:
+  - primary
+  - secondary
+sources:
+  - mbedtls_test_common.c
+  - hash_test.c
+  - cipher_test.c
+  - ecc_test.c
+  - rsa_test.c
+  - pointops_test.c
+  - thread_test.c
+  - concurrency_test.c
+  - robustness_test.c
+includes:
+  - .
+conf:
+  - conf/mbedtls.conf
+overlay:
+  - overlay/mbedtls.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: hash
+    display: alone
+  - name: cipher
+    display: alone
+  - name: ecc
+    display: alone
+  - name: rsa
+    display: alone
+  - name: pointops
+    display: alone
+    cores: [primary]
+  # thread（OTBN RSA + 硬件 AES + 硬件 SM4 并发）需要三者同时在一个核上；
+  # 2026-11-16 起 OTBN 归 cpu1、硬件引擎归 cpu2，该组合不存在 ⇒ 移出套件。
+  # 源文件 thread_test.c 保留（自身有 MT_HAVE_THREAD_TEST 门控），条件具备时再启用。
+  - name: mbedtls_thread_safety
+    display: alone
+  - name: robustness
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run mbedtls` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 64
+  ram_kb: 48
+  stack_bytes: 16384
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_ZTEST, CONFIG_ZTEST_STACK_SIZE。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

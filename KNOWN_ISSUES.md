@@ -1776,11 +1776,42 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   已排除两条解释：Zephyr 自身 bss 清零（`noinit` 起 `0x10080b80`，在 `__bss_end 0x10080b54` 之外）、
   镜像重拷（cpu2 image header `length=0x3F000`，`test_phase@0x100921a8` 不在其中）。
   对照：cpu1 的 `sec_iwdg` 同类状态机复位后读到 `test_phase: 1` 并 PASS ⇒ 是 cpu2/app_iwdg 路径特有。
+- **2026-11-13 增补（新用例复用了同一无效前提 + 失败会话的通道形貌，G-ITEST-APP-IWDG-RESET-NOINIT-LOST）**：
+  - **新用例**：`apps/itest/driver_test/cpu2/src/test_app_iwdg_reset/app_iwdg_reset_test.c` 又按
+    「装狗前写 `__noinit` magic `0x41505744` → 复位后 `SYS_INIT(APPLICATION,95)` 读回 magic 相等就判
+    PASS」设计（Phase 0 装 1000 ms 后 `k_sleep(K_FOREVER)`，永不给 ztest 收尾机会）。
+    上板实测两轮（先跑 `run all` 后一轮 / 干净 boot 一轮）：cpu2 串口有
+    `app_iwdg armed (1000 ms)` → 复位后 `reset_reason=9 (APP_IWDT_HART_RESET, watchdog)` →
+    `peer ready`，但**始终没有** `[itest] APP_IWDG_RESET: PASS/FAIL` 行。复位后 GDB 读
+    `app_wdt_magic@0x10088e80` = **`0x00000000`**（固件在装狗前确实存了 `0x41505744`，反汇编已核）
+    ⇒ **cpu2 的 APP_IWDT HART 复位清 SRAM `__noinit`**，与本节上半段同一机制（该段已排除 Zephyr 自身
+    bss 清零与镜像重拷）。**该用例的 Phase 1 前提在 cpu2 上不成立**。
+  - **规则（生成期）**：cpu2 的破坏性复位用例**不得**用 `__noinit` 承载跨复位判据。裁决只能放在
+    **复位不到的那一核**（cpu1，经 READY 后的 `ITEST_CTRL_RESET_INFO` 读 `reset_reason`，即本节上面的
+    单步仲裁），或换复位后能重放的载体（cpu1 单核组）。生成侧登记在
+    `qsh-test-gen` `ref-gen-guard-rules.md` 第 37 条。
+  - **会话形貌（同样是设计内结果，不是用例失败）**：cpu1 侧恒
+    `peer session NOT opened for 'app_iwdg_reset' (ready=0 pair=1 hello=0 start=-71)`（干净 boot）/
+    `start=-116`（`run all` 之后）→ `cpu2 results are incomplete …` →
+    `===== cpu2 app_iwdg_reset: INCOMPLETE =====`；cpu2 复位后重新 `peer ready`，再收到重试的 resync 时
+    打 `resync START without a verified HELLO session -> NACK`。原因 = HELLO 会话建立在复位前，hart 一复位
+    会话即失效 ⇒ 破坏性复位组在 cpu1 侧**结构性**拿不到 cpu2 的 PASS 裁决。**判读**：这条 `INCOMPLETE`
+    先看 cpu2 有没有裁决行；**没有** ⇒ 判据载体不成立（上一条），不是"结果丢失"，补采集/重跑都不会变。
+  - **通道形貌（#149 同族，触发者不同）**：若前面跑过 `itest run all`，失败会话的重试循环持续往
+    深度 1 的控制通道写帧 ⇒ cpu1 刷 `mbox: fifo full, channel: 9`（实测 **2105 行 / 146 s**）且
+    **不自行恢复**；其后 `itest run i3c` cpu1 本地 34/34 但组行 `done -> INCOMPLETE`、
+    summary `incomplete=2`。**干净 boot 不先跑 `run all`** 时无洪泛，复位后 `itest run i3c` 组行
+    `done -> PASS`、summary `PASS 69/69`（cpu1 本地 34 + cpu2 35）。
+    ⇒ 见连续 `fifo full, channel: 9` 先按 #149 判控制通道已死，**重烧**是唯一可靠恢复；
+    这里的 `done -> INCOMPLETE` 是通道产物，不是被测组失败。
 - **判据 / 纪律**：① 交付路径只认上面那条单步 PASS 行；② cpu2 侧出现 `PHASE 1: after reset`
   或需要"再调一次"的是**旧两步协议 / standalone `app_iwdg_cpu2_test`**，不是本套；
-  ③ 返回 `-EBUSY` 不是失败，先断电再测；④ 不要照搬 cpu1 `sec_iwdg` 的两步流程到 cpu2 目标。
+  ③ 返回 `-EBUSY` 不是失败，先断电再测；④ 不要照搬 cpu1 `sec_iwdg` 的两步流程到 cpu2 目标；
+  ⑤ **新写 cpu2 破坏性用例前先问"判据存在哪个 RAM 里"** —— 存 cpu2 的 `__noinit`/`.bss` 都会被
+  APP_IWDT 复位清掉（见上面增补）。
 - 关联：`integrated/sets/itest_all/COVERAGE.md` §破坏性复位 · `qsh-test-run` `ref-run-traps.md`
-  （破坏性 WDT 段）· #148（同套件的 quick 两套不入集）/ #149（仲裁前的轮询死锁）。
+  （破坏性 WDT 段）· `qsh-test-gen` `ref-gen-guard-rules.md` 第 37 条 · `qsh-test-compare` §2 ·
+  #148（同套件的 quick 两套不入集）/ #149（深度 1 控制通道被一帧占死）。
 
 **151. `sec_iwdg`/`pmu_iwdg` 的跨复位状态机：phase 存在 `__noinit`（跨重烧存活），且 PHASE 1 裁决后 `k_sleep(K_FOREVER)` 永久占用 shell 线程 ⇒ 裁决必须是该破坏性目标的最后一步，之后重烧**（2026-10-28 实测）
 
@@ -3324,3 +3355,650 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （env 或新参数）并让既有调用默认 `always` —— 属框架改动，待裁定。
 - **落点**：`qsh-test-run` §2（构建口径拆分 + 判据）· `SPEC_REFERENCE` §6.1.8（例外一句）·
   `qsh-test-gen` §3（「`test.sh` 固定 `-p always`、迭代用 `-p auto`」为同一事实，机制以本条为准）。
+
+## 引导 / 板级状态（2026-11-12 登记）
+
+**170. 板级 bootrom 走安全引导分支时软件侧无解：`BOOT -flow:0/1 -normal_mode:0 -secure_mode:1` + `VerifyFlow error_code:-10` ×4 ⇒ `Uart Boot...`，cpu1 无 banner**（G-BOOTROM-SECURE-MODE-REJECT，2026-11-12 实测；**与镜像/骨架 app 无关**）
+- **形貌**：烧录后串口只有 bootrom 段：`BOOT -flow:0/1 -normal_mode:0 -secure_mode:1`，随后
+  `VerifyFlow error_code:-10` 连续 4 次，然后 `Uart Boot...`；cpu1 无 Zephyr banner、shell 不可用。
+  同板 2026-11-05 及以前所有归档均为 `normal_mode:1 -secure_mode:0`。
+- **归因（已排除镜像侧）**：换 2026-10-23 已知可启动 artifacts、plain / bram_xip 两种 cpu1 镜像、
+  soft reset / hard reset / reset-only 全部同形 ⇒ 属**板级 boot 状态**（疑上电 / strap / ROM 状态），
+  不是固件、不是烧录流程。OTP `CFG_DATA` 与 2026-11-03 基线逐字节相同（`secure_disable` 位仍 = 1）
+  ⇒ 不是 OTP 被改写。
+- **判据（双向）**：① 串口 bootrom 首段出现 `secure_mode:1`（基线是 `normal_mode:1 -secure_mode:0`）
+  且其后有 `VerifyFlow error_code:-10` ⇒ 命中；② GDB 间隔采样两次 `pc` 恒 `0x0100870c`（ROM）、
+  `mcause=0x8800001e`、`mtval=0` ⇒ 停在 ROM UART-boot 等待环，**不是固件异常**（固件异常不会在
+  bootrom 段后没有 banner）。**反例（防误报）**：正常上电同镜像 bootrom 打 `normal_mode:1` 且随后出
+  Zephyr banner ⇒ 不命中。
+- **处置**：软件自愈已试尽（重烧、换镜像、soft reset、reset-only 均无效）⇒ **物理断电重上电 /
+  查 boot-mode 脚**；恢复前不要继续跑用例，也不要把结果归因到被测驱动。
+- **落点**：`qsh-debug` §7 现象关键词索引 + `ref-debug-faq.md` 完整行。
+
+**174. bootrom UART-boot 的自动波特率探测字节必须发 `0x55`（纯交替位型）；发 `0xAA` 时硬件测出错误波特率，ack 以错误速率发出，上位机侧只剩分帧垃圾字节**（G-BOOTROM-AUTOBAUD-PROBE-0x55，2026-11-12 上板实测 ×2）
+- **形貌**：对 boot UART 按 115200 连发 `0xAA` 作探测字节后，**收不到 `0xAA` ack**，只见 `24 FF` / `6C FF`
+  一类短帧垃圾，像"板子没响应"；同一路径改发 `0x55` 后握手完整。
+- **判据（位型）**：`0x55` 的 UART 帧（起始位 + 数据 LSB 先出 + 停止位）为 `0 1 0 1 0 1 0 1 0 1`，
+  **整帧等宽交替、边沿间隔恒 1 bit**；`0xAA` 的帧为 `0 0 1 0 1 0 1 0 1 1`，**两端各有一对相邻同位**
+  ⇒ 自动测速得到的位宽偏离，ack 以错误波特率发出。上位机按本端波特率解码该 ack 就是短帧/分帧垃圾
+  （`24 FF` / `6C FF`）。具体测速算法以 ROM 实现为准，**结论只取实测：`0x55` 通、`0xAA` 不通**。
+- **正常握手序列（0x55 路径实测）**：`0x55` → ack `AA` → magic `3C 3C A5 A5` → 回 `C3 C3 5A 5A` →
+  `0x0F` 回 `0F 00`；`0x10` 回 `10 00 85 60 16`（JEDEC `85 60 16`）。
+- **排错边界（防误归因）**：「发得晚」**不是失败原因** —— `goto_uart()` 是
+  `while (uart_stage != COMMAND_PROCESS);` **死等、无握手超时**，探测字节何时到达都会被处理。
+  **反例（防误报）**：连错端口时该口**全程 0 字节**（本板 boot UART = COM16 / CH342 B 口，同刻 COM17
+  全程 0 B）——"全静默"与"有垃圾但无 ack"是两种签名，前者查端口/链路，后者先查探测字节位型与波特率设定。
+- **源码位置**：`bootroom/secureboot-rom/uart_boot_parser.c`、`boot.c:343-386`
+  （`boot_uart_buaddetect_cb` / tx / rx cb）、`rv32/qsh/bsp.c:502-549`（`boot_uart_init` + HAL 回调）。
+- **落点**：`qsh-debug` §7 现象关键词索引 + `ref-debug-faq.md`（引导态行）·
+  `debug-knowledge` mcu `autobaud-probe-alternating-bit-byte.md`。
+
+## itest 平铺包平台（apps/itest，2026-11-12 登记）
+
+**171. itest 平铺包只写 `extern const struct device *x_dev` 而没有定义 ⇒ cpu1 链接期 `undefined reference`（rtc_dev 5 / trng_dev 25 / trng0_dev 13 处），同条命令 cpu2 rc=0**（G-ITEST-PLATFORM-DEV-DEFS-LOST，2026-11-12 实测）
+- **形貌**：新 itest 平台层重写后，`apps/itest/driver_test/cpu1/src/test_rtc/rtc_test.c`、
+  `test_trng/trng_test.c` 只保留 `extern const struct device *rtc_dev / trng_dev / trng0_dev`
+  声明（当时 `rtc_test.c:43`、`trng_test.c:32-33` 处就是 `extern`；`log_dynamic_trng_test` 另有
+  9 次引用无定义），全树 grep 无任何定义 ⇒ `zephyr_pre0.elf` 链接失败。**generate 阶段
+  （`--tables` / 权威表 [1232/1274]）通过，失败阶段 = link**；同一命令 cpu2 rc=0
+  （11 套件 / 98 用例），cpu1 rc=1。
+- **根因**：device 指针定义原本跟着测试源文件；平台层重写把它当"平台公共物"剥走了，只留下包内
+  头文件里的 `extern`。平台层只提供基线 conf/overlay，**不提供各驱动的 device 实例**。
+- **判据（双向）**：对每个包收集 `extern const struct device *<name>;`，在同核
+  `apps/itest/<app>/cpuN/src/` 全树找 `const struct device *<name> =`；**0 命中 ⇒ FAIL**。
+  **>1 命中 ⇒ 先判互斥包**（实例：`test_rtc` 与 `test_rtc_timer` 都定义 `rtc_dev`，二者对
+  `&rtc` 的状态要求互斥，`packs.cmake` 只能启用其一）—— 不等于缺陷，但要核实际启用行。
+- **状态**：**已修**（同一位置现在已是 `const struct device *… = DEVICE_DT_GET(...)` 定义；
+  `log_dynamic_trng_test` 已无引用）；保留为生成期检查项。
+- **落点**：`qsh-test-gen` §1.9 第 3 条 · `qsh-test-validate` §1.11 第 1 条。
+
+**172. Windows 上 itest 的编译命令行分词把所有双引号都当结构引号剔除 —— `-D<宏>=\"D:\...\"` 变成裸路径，`#include <宏>` 报 `#include expects "FILENAME" or <FILENAME>`，两核在 generate（`--tables`）阶段同点失败**（G-WIN-SPLIT-ALL-QUOTES-STRIPPED，2026-11-12 实测）
+- **形貌**：`#include ITEST_CATALOG_FILE` / `#include ITEST_PAIR_IDENTITY_FILE` 报
+  `#include expects "FILENAME" or <FILENAME>`，两核在 generate 阶段同点失败、app 对象 0。
+  命令来自 `compile_commands.json` 的 `-DITEST_CATALOG_FILE=\"D:\...\itest_catalog.h\"`。
+- **根因**：`itest_pkg/registration.py::_split_command` 的 Windows 分支先把 `\"` 还原成 `"`，
+  又把**所有**双引号当结构引号剔除 ⇒ 宏值失去字符串字面量。正确规则：`\"` 是**字面引号**，
+  必须保留进 token（等价于 POSIX `shlex.split` 对 `\"` 的处理）；只有**未转义**的 `"` 才切分/剔除。
+  反斜杠（Windows 路径）全程不改。
+- **判据（双向）**：报错是 `#include expects "FILENAME" or <FILENAME>` 且失败点在 generate/`--tables`、
+  两核同点、app 对象 0 ⇒ 取该条 `compile_commands.json` 记录用 `_split_command` 分词，宏值不再带
+  引号即命中。**反例（防误报）**：真正的头文件缺失报 `fatal error: <x.h>: No such file or directory`，
+  与本条文案不同。
+- **状态**：**已修**（现 Windows 分支把 `\"` 还原为字面 `"` 并保留，只有未转义 `"` 才是结构引号，
+  `LOCAL(810)` 注释已写明）；**不得简化回"剔除所有双引号"**。
+- **落点**：`qsh-test-gen` §1.9 第 4 条 · `qsh-test-validate` §2（生成期报错归因）。
+
+**173. itest 平铺包的两条声明/语义硬约束：`suite.yaml` 的 `adaptations:` 列表项必须单行（yamlite 不支持续行）；纯服务型包必须提供可枚举的 `ZTEST_SUITE` + `ZTEST`**（G-ITEST-FLAT-PACK-YAML-LIST，2026-11-12 实测）
+- **① YAML 续行**：`adaptations:` 列表项写成多行（plain scalar 续写）时，`cli.py --check-all`
+  报 `suite.yaml 无法读取：<file>:<line>: 多余的内容 …（缩进不一致？）`。这是**解析器限制**，
+  不是 schema 字段错误 —— 排错别先怀疑字段名/取值。yamlite 是受控子集（只用标准库），
+  明确不支持列表项跨行续写。
+- **② 可枚举用例**：新框架的 semantic 层要求每个声明套件都有编入的 `ZTEST_SUITE`，且每个套件
+  都能枚举出用例（逐 case 生成稳定 case_id）。纯服务型包（如 `perf_peer`）若直接搬旧的
+  `test_main` 会报 `套件 '<x>' 在源码里没有可枚举的 ZTEST(<x>, <case>)`；入口须改成
+  `ZTEST(<suite>, <measurement>)` 包装原有 `run_*`。宏生成用例（`#define TGT_ZTEST(item) ZTEST(item, item)`）
+  可枚举，不算违规。实测：cpu2 `perf_peer` 10 例、cpu1 `perf_crypto` 11 例。
+- **判据（双向，已自测）**：① `adaptations:` 块内除空行、`- ` 新项、顶格键外的更深缩进行 ⇒ 命中；
+  全库 `apps/itest/*/*/src/test_*/suite.yaml` **0 命中**；人为加续行 ⇒ `yamlite.loads` 抛 `YamlError`。
+  ② 包内 `ZTEST_SUITE(` 计数 = 0，或（`ZTEST(` 计数 = 0 且无转发宏）⇒ 命中；现树 27 个包全部通过
+  （`i3c_target` 的 34 项由 `TGT_ZTEST` 宏生成，仍能枚举）。
+- **落点**：`qsh-test-gen` §1.9 第 1–2 条 · `qsh-test-validate` §1.11 第 2–3 条。
+
+**175. itest 双核组是「对核整组跑完 → 本核套件才启动」，且套件内用例顺序不保证 ⇒ 充当 target 的包必须 boot 期常驻收帧并「按 case 锁存快照」，否则开头整段帧丢失、跨 case 串账**（G-ITEST-PEER-BATCH-BEFORE-LOCAL，2026-11-12 适配实测）
+- **机制**：`apps/itest/framework/core/itest_run.c` 的 `run_group_impl()` 先走对核派发
+  （`itest_peer_wait_ready` → `itest_rsync_hello` → `itest_rsync_start(selector, flags, wait_ms, …)`），
+  **START_ACK 是整组跑完之后才回**（`itest_rsync.h` 明写「对核要先把整组跑完才回 START_ACK」，
+  等待上限取 catalog 里该父组的 `budget_ms`）；该调用返回**之后**才进入本核的套件循环。
+  ⇒ 对核开始发帧时，本核的 ztest 套件**还没启动**。
+- **另一条独立约束**：ztest 不保证同一套件内用例的执行顺序；多条用例共用同一组物理通道时谁先跑不定，
+  所以状态不能是「当前累计计数」，必须按 case 隔离。
+- **正确结构**（实例：`apps/itest/driver_test/cpu1/src/test_mbox/mbox_target_resident.c`）：
+  ① 回调注册 + `set_enabled` 放 `SYS_INIT(<init>, APPLICATION, 90)` —— 必须早于框架拉起对核的
+  `SYS_INIT(itest_stage_init, APPLICATION, 99)`（`framework/core/itest_stage.c`；`framework/port/port.h`
+  记 `prio 99 = itest_port_boot_peer()`）。
+  ② 常驻线程只做三件事：屏蔽/恢复序列、case 完成瞬间锁存快照、回 ACK；ztest 只读自己 case 的快照。
+  ③ 每条 case 由 controller 先发一帧 `V2 RESET(seq=<case 标记>)`（`mbox_test_protocol.h` 的
+  `MBOX_V2_OP_RESET` / `MBOX_V2_CASE_*`），target 收到即清零上轮工作计数与快照 ⇒ 与执行顺序无关。
+- **形貌判据（归因用，双向）**：① target 侧「**开头**若干帧全丢、之后正常」或「本核用例读到上一轮的计数」
+  ⇒ 先查注册点是不是在套件开始之后（`grep -n "SYS_INIT\|register_callback" <target 包>`）。
+  **反例（防误判）**：帧**一条都不来**、对核也没有输出 ⇒ 是通道/装配/连接问题（`callback() is NULL`、
+  枚举序错位），与本条无关；**先跑的那一半**在用例内注册是正常写法，不适用本条。
+- **不做静态门的原因**：`suite.yaml` 的 `core:` 只表示「包在哪个核」（cpu1=primary / cpu2=secondary），
+  **不表示谁是被动接收方**；「被动」取决于本轮从哪个核发命令，静态判不出来 ⇒ 该项只作生成期约束 + 归因，
+  不给 `qsh-test-validate` 加检查（避免把正常写法判成 FAIL）。
+- **残余风险（未消除）**：对核离线、controller 根本没跑时，target 可能保留上一轮快照、本核用例读成 PASS；
+  父组会因「对核结果缺失」判 INCOMPLETE（不是 PASS），但单条逻辑 case 的显示可能误导。
+  彻底消除需把框架的 `run_id` 传进包内，**当前没有该接口**。
+- **落点**：`qsh-test-gen` §1.9 第 6 条。
+
+**176. `apps/itest/driver_test` 的 cpu2 glue `echo_peer.c` 占用了 perf_ch5/perf_ch6：复用这两个通道的包会撞隐藏回环，且 mbox 驱动每通道只存一个 callback（二次注册静默覆盖）**（G-ITEST-PERF-CH-ECHO-OCCUPIED，2026-11-12 适配实测）
+- **占用事实**：`apps/itest/driver_test/cpu2/src/glue/echo_peer.c` 由同目录 `CMakeLists.txt` **无条件编入**
+  （每个 driver_test cpu2 镜像都有）；`glue/peer_ready.c` 的 `peer_ready_early`（`SYS_INIT(APPLICATION,10)`）
+  调 `echo_peer_start()` ⇒ 注册 **cpu2 侧 perf_ch5 的 RX 回调**，把收到的帧原样发到 **cpu2 侧 perf_ch6**。
+  回环只对 `size >= ECHO_FRAME_SIZE (64)` 的帧生效（更短的帧直接 return）。
+- **隐藏回环**：① controller（cpu2）发往 perf_ch5 的帧走 TX，**不触发** cpu2 自己的 RX 回调，对端收到原帧；
+  ② **target 在 perf_ch5 上回的 ACK 会被回环到 perf_ch6**，再由 target 的 perf_ch6 回调收下 ⇒
+  形似「对端又发来一帧」，计入数据契约就是多一帧。
+  **注意服务在「对核」而不是同核**：实例里 target 包在 cpu1、回环服务在 cpu2 glue；查占用时要看对核的
+  `glue/`，只看本核会漏。
+- **驱动面**：`zephyr/drivers/mbox/mbox_linkedsemi.c` 的 `dev_data->cb[MBOX_NCHANNELS]` / `user_data[...]`
+  是**每通道一个**槽，`mbox_linkedsemi_register_callback()` 无条件写 `cb[channel]` 并返回 0
+  ⇒ 同通道二次注册**静默抢走**前一个回调，无告警、无返回码。
+- **规避**（实例 `apps/itest/driver_test/cpu1/src/test_mbox/`）：
+  ① target 锁存快照后把接收开关（`basic_accept`）关掉，迟到回环帧不再计入任何判据，下次 RESET 重新置位；
+  ② 需要握手的 ACK 放 **perf_ch6**（`echo_peer` 只回环 perf_ch5，不经过它）；
+  ③ 填充帧只发 perf_ch5，target 在屏蔽窗口内不处理、恢复后一次性排空。
+- **判据（双向）**：包内出现 `DT_NODELABEL(perf_ch5)` / `perf_ch6` ⇒ 先 `grep -n "perf_ch" <对核 glue>`
+  看有没有回环服务注册同名通道（**服务也可能是一个包**：crypto_test 的回环在
+  `cpu2/src/test_perf_peer/perf_peer_main.c`），有 ⇒ 必须逐条核对上面三条规避。
+  **正例**：`test_mbox`（cpu1，perf_ch5/6）× `echo_peer.c`（cpu2 注册 perf_ch5）—— 已按三条规避实现。
+  **反例（现树真实存在）**：`otbn_deleg` 两包用 `mbox_consumer_otbn_crypto`、其余包不引用
+  `perf_ch*` ⇒ 0 误报。
+- **残余风险**：echo 服务改向/关闭，或别的包在同一通道再注册 ⇒ 上述假设失效，且第二次注册是**静默**覆盖。
+- **落点**：`qsh-test-gen` §1.9 第 7 条 · `qsh-test-validate` §1.11 第 5 条 · `itest-sync` §4。
+
+## 构建缓存 / 工程目录改名（2026-11-13 登记）
+
+**177. 工程目录改名后各 case 的 `CMakeCache.txt` 仍记录旧绝对路径；`west build -p always` 的 pristine 删的是缓存里记录的旧 `APPLICATION_BINARY_DIR`，旧路径随改名消失 ⇒ 什么都没删，配置阶段报 `CMakeCache.txt directory … is different than … where it was created` / `source … does not match`**（G-BUILD-STALE-CACHE-AFTER-RENAME，2026-11-13 实测）
+- **形貌**：工程目录整体改名（实例 `projects/i2c_pure_test` → `projects/i2c`）后，`tests/case_*/build/{controller,target}` 随父目录一起搬走；`west build -p always` 在**配置阶段**失败，报
+  `CMakeCache.txt directory <新路径> is different than <旧路径> where CMakeCache.txt was created` 与
+  `source <新路径> does not match <旧路径>`。期望 `-p always` 视作全新构建，实际没有。
+- **机制**（`zephyr/scripts/west_commands/build.py::_run_pristine()` + `zephyr/cmake/pristine.cmake`）：
+  pristine 先读**旧 `CMakeCache.txt`** 的 `APPLICATION_BINARY_DIR` / `APPLICATION_SOURCE_DIR`，再用
+  `file(GLOB ${BINARY_DIR}/*)` 逐个 `REMOVE_RECURSE`（`pristine.cmake:35-40`）。改名后旧绝对路径不存在
+  ⇒ glob 无匹配 ⇒ **`CMakeCache.txt` 原样保留**；随后 CMake 用 `-B <新路径>` 配置，发现缓存内
+  `CMAKE_CACHEFILE_DIR` 仍是旧路径 ⇒ 报上列错误。**`-p auto` 不是免疫**：脚本总以位置参数传 `<src_dir>`，
+  与缓存 `APP_DIR` 不一致时 `auto` 同样调用 `_run_pristine()`（`build.py:585-586`），一样清不掉。
+- **判据（双向）**：报错同时含 `CMakeCache.txt directory` 与 `where it was created` / `source … does not match`；
+  `grep -rl '<旧工程名>' projects/<p>/tests/case_*/build/*/CMakeCache.txt` 有命中 ⇒ 命中。
+  **反例（防误报）**：正常的 `-p always` 会把 build 目录内容删光、不产生该文案；`No such file or directory` /
+  `failed to preprocess` 属源码/overlay 问题，与本条无关。
+- **处置**：删该 case 的 `build/`（或 `build/controller` + `build/target`）后重建。
+  `scripts/test_common.sh::build_test`（`-p always` 在 `:222`）/ `build_single_test`（`:532`）
+  **救不了这条** —— 不要指望重跑 `test.sh` 自愈。
+- **预防**：改工程目录名 / 整树搬迁后，先
+  `find projects/<p>/tests -path '*/build/*' -name CMakeCache.txt` 核对旧路径（或直接删全部
+  `tests/case_*/build/`）再构建。
+- **落点**：`qsh-test-run` §2（构建口径一行）· `ref-run-faq.md`（构建缓存旧地址行）。
+
+## 回归采集窗口 / 完成标记（2026-11-13 登记）
+
+**178. 双核采集的完成标记是「CTRL/TGT 两侧 OR」；对端每项都出一条 `PROJECT EXECUTION …` 时，本核在项内出现 ≥10 s 间隔就会被判 `done` 提前收窗，尾部各项成 `missing`**（G-I2C-PERITEM-DONE-EARLY，2026-11-13 实测）
+- **形貌**：双核 case（实例 `i2c case_pure_i2c_100k`）报告尾部连续 14 项 `来源=missing`、无失败原因；
+  `serial_CTRL.log` 末条非空行停在 `START - read_32`（项内）；脚本输出 `finished … (done)` 且耗时远小于
+  `case_timeout=90`。同 case 复测跑满 23 项、未复现。
+- **机制**：`common/acquire.py::run_case_dual` 的 `_has_completion_marker()`（`:1536-1540`）是
+  **两侧 OR**：`(ctrl.boot_seen and ctrl.execution) or (tgt.boot_seen and tgt.execution)`。
+  静默判据（`:1658-1661`）只要两侧累计 ≥10 s 无新字节（`IDLE_S`）且该函数为真就 `outcome="done"`。
+  `i2c` 的 TGT 每项为独立 ztest 套件，**每项结束都出一条 `PROJECT EXECUTION …`**
+  （完整轮实测 23 条与 23 项一一对应；故障轮在 `read_32` 之前已出 9 条）⇒ 首项之后标记恒真，
+  此后 CTRL 任何一处 ≥10 s 的项内间隔都会提前收窗。
+- **根因（模块侧，实测代码）**：主核把"发汇总"函数 `i2c_ctrl_after()` 注册在
+  `ZTEST_SUITE(i2c, …, i2c_ctrl_after, …)` 的第 5 参 **`after`**（**每用例**执行一次），
+  本意是"全部项跑完后"（应放第 6 参 `teardown`）⇒ 每项都发一次 `CMD_PRINT_SUMMARY`；
+  从核 `rlog_emit_done()` 的 DONE 文本经 RLOG 中继，被主核打印成 `PROJECT EXECUTION …` 行。
+  标记 verdict 取**累计** `any_fail`，故首项失败后其余项即使 PASS 也打 `FAILED`。
+  注意：这些标记**不是** ztest `end_report()` 打的（该核 `test_main` 不返回，`end_report` 不可达，
+  与 `qsh-test-run` §5「可达性前提」不冲突）。
+- **判据（双向）**：① 报告尾部连续 `missing` 无 reason；② `serial_CTRL.log` 末条非空行是 `START - <item>`；
+  ③ 脚本 `finished … (done)` 且 `elapsed < case_timeout`；④ `serial_TGT.log` 的 `PROJECT EXECUTION` 条数 > 1。
+  四条同时成立即命中。**反例（防误报）**：`outcome=timeout` 且 `elapsed≈case_timeout` 是普通窗口到点；
+  对端只有 1 条标记时不会从首项就恒真，但**对端先结束、本核随后仍有 ≥10 s 项内间隔时仍可能被截断**
+  ⇒ 判据仍以②③为准。
+- **判读**：这类 `missing` 尾部项 = **证据被收窗切断**，不等于固件整轮挂死，不得写成"后半段挂死 / 更不稳"；
+  最直接的区分是复测（跑满全部项）。与 **#164**（末行在项内、三种收尾标记全无 ⇒ 中途挂死）的区别：
+  #164 是窗口**未被提前关闭**的截断；本条是**对端标记**让采集器提前判完成。
+- **处置（本轮只登记，未改代码）**：模块侧把汇总发送从 `after` 移到 `teardown`（单次），
+  见 `projects/i2c/tests/COVERAGE.md`；脚本侧可加"本核末行是 `START -` ⇒ 继续等"，
+  或要求完成标记来自"收尾核 / 最后一项之后"。改动前按上面四条人工识别。
+- **落点**：`qsh-test-run` §4.2 第 25 条（执行侧判据）· `qsh-test-compare` §2 反例三（归因侧）·
+  `projects/i2c/tests/COVERAGE.md` §已知边界与风险（模块侧）。
+
+## itest dispatch 套件状态隔离（2026-11-13 登记）
+
+**179. itest dispatch 套件的计数已按 `'E'` 快照，但失败标志/判词仍是 ISR 与 dispatcher 共享的全局量：下一项 `'S'` 的复位会与正在跑的套件抢写 ⇒ 整套件 FAIL 而判词为空，或旧判词串到后项**（G-ITEST-I2C-CPU2-DISPATCH-CASCADE，2026-11-13 实测）
+- **形貌（build78，修复前）**：`itest run i2c` fresh boot 首轮，cpu1 本地 **23/24**（仅 `multi_msg_4`
+  FAIL）；cpu2 `i2c_pins` PASS，24 个 dispatch 套件 **11 PASS / 13 FAIL**，其中 12 项对应的 cpu1
+  用例为 PASS。首个异常 = `i2c_speed_matrix` FAIL 且 **reason 为空**；其后各套件 reason **逐项累积**
+  （`write_stop_read_32` 行携带 `write_read_32` / `write_stop_read_16` / `write_stop_read_1` 的文本）。
+  `itest summary`: i2c **FAIL 35/49** cpu1=fail cpu2=fail。全程无 `cpu2 results are incomplete` /
+  `peer not ready`。
+- **形貌（build79，复测）**：同一 boot 连跑两次 `itest run i2c`，**两次结果一致**：cpu1
+  `i2c_pure_ctrl` **23/24**（仅 `multi_msg_4` FAIL）；cpu2 `i2c_pins` PASS（1/1），dispatch 组
+  `resync sent 25 case(s) pass=23 fail=2 notrun=0`（25 = `i2c_pins` + 24 个 dispatch 套件；FAIL =
+  `i2c_multi_msg_4` + `i2c_speed_matrix`）；`itest summary`: i2c **FAIL 46/49** cpu1=fail cpu2=fail。
+  **级联已消：13 FAIL → 2 FAIL，reason 不再逐项累积** —— `i2c_multi_msg_4` 只带自己的
+  `frames 1 != 2; write pattern mismatch; read_bytes 16 != 17;`，后续套件无残留文本。
+- **机制（已核对源码，`apps/itest/driver_test/cpu2/src/test_i2c_pure_target/i2c_pure_target.c`）**：
+  ① 计数在 ISR 收到完整 `'E' <id> <result>` 的瞬间打包进事件，dispatcher 只校验快照
+  （`:70-77` 注释、`:229-244` 打包、`:691` `tgt_snap = evt.snap`）⇒ 迟到的校验不会读到下一项
+  已清零的计数。
+  ② **但** `tgt_failed` / `tgt_fail_reason` 仍是共享全局量：dispatcher 在跑套件前置空
+  （`:692-693`）后调 `z_ztest_run_test_suite()`（`:698`）；而 ISR 收到**下一项** `'S'` 时调
+  `reset_item_state()`（`:219-221` → `:140-141`）把两者一起清掉。
+  ③ 主核发完 `'E'` 只等 ~10 ms 就发下一项 `'S'`，一个套件要 15~30 ms（`:72-76`）⇒ 复位可以落在
+  套件校验中途：若落在 `TGT_EXPECT` 的 `snprintf` 追加与 `tgt_failed = true` 之间（`:114-125`），
+  结果就是**FAIL 但判词为空**；若落在置位之后，真失败会被**静默清成 PASS**（同源、方向相反、更危险）。
+  ④ `speed_matrix` 不是执行序最后一项：实测它之后紧接着 `[cpu2] i2c_target_nack_write`，ztest 顺序
+  不按 enum 序 ⇒ 它的下一项 `'S'` 确实存在。`tgt_failed` 还是非 `volatile` 的 `bool`、跨上下文读写，
+  编译器也可把置位重排到 `snprintf` 之前。
+- **残留异常（未结案）**：`i2c_speed_matrix` FAIL 且 reason 为空（build79 两轮相同、build78 亦同），
+  cpu1 对应项 `speed_matrix` PASS。**建议机制（假设，未验证）**：即 ③ 的复位/置位竞争落在本项；
+  静态阅读无法证实，须加探针、或把失败状态并入事件快照后复测。**不得写成已证实结论**。
+- **判据（双向）**：正例 = dispatch 侧某套件 FAIL，原始串口行是
+  `Assertion failed at ...: tgt_finish: (tgt_failed is true)` **且 `)` 之后无文本**；或某套件 reason
+  里出现**别的套件**的上下文前缀（如 `write_stop_read_32` 行带 `write_read_32`）；同一现象里
+  cpu1 对应用例 PASS。**反例（防误报）**：真实校验失败自带上下文前缀
+  （`multi_msg_4 frames 1 != 2; write pattern mismatch; …`），不是空判词；套件**没有**下一项 `'S'`
+  时（执行序末尾）不能按本条归因。
+- **处置（本轮只登记，未改代码）**：把失败标志/判词并入 `'E'` 事件快照（与计数同一份），或复位只由
+  dispatcher 在运行套件前做、ISR 只清计数；`tgt_failed` 至少应为 `volatile` 且不与 ISR 共享。
+  复测判据 = 同一 boot 两轮结果一致，且 `speed_matrix` 不再出现空判词。
+- **落点**：`qsh-test-gen` §1.9 第 9 条（生成期结构约束）· `qsh-test-validate` §1.11 第 7 条
+  （WARN，已正反自测）· `qsh-test-run` `ref-run-faq.md`（dispatch FAIL 无判词行）。
+
+## 并发重建替换被测 bin（2026-11-13 登记）
+
+**180. 并发会话重建同一 build 目录后磁盘上的被测 bin 已被替换 —— 板上 flash 里那份才是本轮真正跑过的镜像，可用 `flash_program.py --dump-out` 回读重建（回读 md5 与烧录前记录逐字节一致后重烧即恢复）**（G-CONCURRENT-SAME-BUILDDIR-MIDRUN 的恢复补充，2026-11-13 实测）
+- **形貌**：跑批中途另一会话回退 `zephyr/drivers/dma/dma_dw_common.c` 并**对同一** build 目录跑
+  `west build -p always` ⇒ 磁盘上 cpu2 bin `254208 → 241920 B`、cpu1 `479232 → 487424 B`；
+  本轮烧进去的镜像只存在于板上 flash（此后未再烧写）。
+- **为什么 flash 里仍是对的**：`west build` / ninja **就地覆盖** build 目录产物，测试会话不复制镜像；
+  而 flash 内容只在**烧录那一刻**被写，之后不随磁盘变化 ⇒ 只要没再烧，板上仍是本轮那一份。
+- **处置（重建；本轮回读 rc=0）**：
+  ```bash
+  python 810_driver_test/scripts/flash_program.py --dump-out cpu1_flashd.bin \
+      --dump-addr 0x08000000 --dump-len 479232     # cpu2 同理：0x08100000 / 254208
+  md5sum cpu1_flashd.bin    # 与烧录前逐核 bin_md5 比对，一致后再重烧
+  ```
+  `--dump-addr` 取**该核烧录地址**（2os：cpu1 `0x08000000` / cpu2 `0x08100000`）；
+  `--dump-len` 只能取**烧录时记下的 bin 长度** —— 读回时没有别的权威来源，所以长度必须与 md5 同时记录。
+- **判据（双向）**：正例 = 磁盘 bin 大小/md5 与本轮 `bin_md5` 记录不一致（或文件已被删），而板上仍运行该轮固件
+  ⇒ 读回应逐字节还原记录值（实测 cpu1 `b7cc68b2…` / 479232 B、cpu2 `75d541d4…` / 254208 B，
+  与烧录前 `image_md5_pre.txt` 完全相同）。**反例（防误报）**：① 磁盘 md5 与记录一致 ⇒ 未被替换，不必读回；
+  ② 替换之后**任一核又烧录过** ⇒ flash 已不是本轮镜像，读回救不回来，只能重建源码后重跑并声明本轮作废。
+- **纪律**：每轮烧录前记录**逐核** bin md5 + 长度（按文件名认核，别按行序）；`--dump-out` 走硬复位连接，
+  读回后板子**停在复位态不运行**（**#130**）—— 继续跑测试前先重烧或 GDB `reset`+`continue`。
+- **落点**：`qsh-test-run` §1（并发重建条）· §8（`--dump-out` 条）。
+
+## itest deadline 锁存（2026-11-13 登记）
+
+**181. `itest` 套件 deadline 超时后进入锁存：后续 `itest run` 全被拒，且 cpu1 shell 也不再处理输入（`kernel uptime` / `kernel reboot cold` 无回显，只剩周期性 `still latched`）⇒ 软件复位不可用，只能硬复位；`itest run all` 又把 `iopmp` 放在整批最后，中途锁存则 iopmp 不会执行**
+- **形貌**：`[itest] TIMEOUT suite '<s>' exceeded <N> ms (runner has not returned)` +
+  `the stuck case cannot be terminated safely; this group stops here` +
+  `[itest] RESET REQUIRED: a suite timed out`；随后任何 `itest run` 只打
+  `REFUSING …: RESET the board, then run tests again`；串口每 ~30 s 一条
+  `still latched: reset the board before running another group`。此时写 `kernel reboot cold`，
+  **无 banner、无 `kernel uptime` 回显**。
+- **机制（已核对源码）**：`apps/itest/framework/core/itest_watchdog.c` 的监督线程
+  （`ITEST_WD_POLL_MS=100`，`:24`）越界即打 TIMEOUT 并调 `itest_gate_latch()`；`itest_gate.c` 的 latch
+  **没有解锁路径**（文件头注释明写），`itest_gate_check()` 恒 `-EBUSY` 并重述原因；
+  提醒节拍 `ITEST_WD_LATCH_REMIND_MS=30000`（`:94`）。**shell 静默的机制未定位**（假设：超时套件线程
+  无法被终止、仍占着测试线程/核）—— 但可确定**不是 `reboot` 失效**：`kernel reboot cold` 是 shell 命令，
+  shell 不处理输入时它根本没被执行。
+- **`iopmp` 为什么没跑**：`apps/itest/framework/core/itest_run.c::run_all_groups()`（`:703-745`）分两轮 ——
+  pass 0 跑除 iopmp 外的全部组，pass 1 只跑 iopmp（`:732-735`）⇒ 它是整批**最后一个组**；
+  循环对 `ITEST_RUN_INCOMPLETE` **不 `break`**，后续每组照常进入、被 gate 拒绝 ⇒ 报告里除已跑组外
+  全缺、iopmp 也"跑"到被拒，是**设计顺序 + 锁存**的结果，不是漏跑 bug。
+- **判据（双向）**：正例 = 串口出现过 `TIMEOUT suite '…'` **且**其后有 `RESET REQUIRED`，且新命令无回显、
+  只剩 `still latched`。**反例（防误报）**：① 普通窗口到点（`outcome=timeout`、`elapsed≈case_timeout`、
+  **无** `RESET REQUIRED`）板子照常响应；② `busy: another run` 是另一组在跑，仍会回显，不是锁存。
+- **处置**：用 flash 工具硬复位（重烧，或带 `--reset-and-run`）后 **fresh boot 重跑**；别再试 `kernel reboot`。
+  已跑部分的结论只覆盖到锁存点之前；锁存之后的组**从未执行**，不得按 FAIL / 缺失归因。
+- **落点**：`qsh-test-run` §4.1（批量总控）· `ref-run-faq.md`（锁存后 shell 静默行）。
+
+## DMA 通道级联失败（2026-11-13 登记）
+
+**182. 一个 DMA 用例失败会留下非 IDLE 的通道 ⇒ 其后每一项都在 `dma_config` 的 "must be inactive" 守卫处失败；组行 `1/7` 读作「1 个真因 + 5 个级联」，不是 6 个独立回归**（G-DMA-CHANNEL-CASCADE，2026-11-13 实测）
+- **形貌**：`itest run all` 的 `dma` 组打 `FAIL 1/7 cpu2=fail`（1 PASS / 7），6 项 FAIL 的 itest reason
+  全是 `assertion failed suite=dma`；原始串口里**首项** `test_dma_channel_config_stop` 报
+  `E: dmac@<addr>: status_intr = 0` + `post-stop transfer did not complete`，其后 5 项报
+  `channel 0 must be inactive to reconfigure, currently 3`。
+- **机制**：`dma_dw_common.c:44` 在 `DW_INTR_STATUS` 为 0 时打 `status_intr = %d`；
+  `:191-197` 的守卫要求 `chan_data->state` 为 `DW_DMA_IDLE` 或 `DW_DMA_PREPARED`，否则 `-EBUSY`；
+  `dma_dw_common.h:263-266` 枚举 `IDLE=0 / PREPARED=1 / SUSPENDED=2 / ACTIVE=3`
+  ⇒ `currently 3` = 通道停在 **ACTIVE**。用例侧 `projects/dma_test/cpu1_dma_test/src/dma_test.c:215`
+  用 `zassert_true(dma_done, "post-stop transfer did not complete")` 判 stop 后重配传输
+  ⇒ 该传输没完成即说明通道没回到可配置态，后续每一项都会撞同一守卫。
+- **判据（双向）**：正例 = **首项**报传输未完成 / `status_intr = 0`，其余失败项 reason 是**同一通道号**的
+  `must be inactive … currently <3>`。**反例（防误报）**：各失败项 reason 互不相同、各自落在数据比对或
+  参数断言 ⇒ 独立失败，不按级联归因；本条也不解释"多个通道各有不同失败"。
+- **归因边界**：`1/7` 里的 6 项只能算**1 个待定因**。build84 该轮 6 FAIL，而同板 build81 为
+  `dma PASS (7/7)`、另一镜像 fresh boot 单跑 `itest run dma` **3/3 PASS**（`progress.jsonl` 三轮
+  `verdict=PASS`）⇒ **不是逐次必现**，不得写成"dma 驱动回归"。定性只能靠 fresh boot 单独
+  `itest run dma` 复测；未复现即登记 flaky 候选，并保留本轮串口原始行。
+- **2026-11-13 补充实测（build91）**：fresh boot（cpu1 `941f6877…` / 393216 B、cpu2 `c97e5d14…` / 323840 B）
+  整套 `itest run all` 里 `dma PASS (7/7)`（`run_all_cpu1.log:970` / `summary2_cpu1.log:18`）。
+  ⇒ 又多一次不复现的 fresh boot，**但仍不据此关闭 flaky 定性**：build84 的真因（首项
+  `status_intr = 0` 后通道停在 ACTIVE）机制未定位，本条维持"未定性 / flaky 候选"。
+- **2026-11-13 真因定位（build85 寄存器诊断 + build91 修复验证）**：DMAC 的中断线与状态寄存器是
+  **控制器全局**的；两个核的镜像只要都初始化了同一 DMAC（DT `status=okay` + 驱动 `irq_enable`），
+  完成事件就会被先跑到的那个核的 ISR 清走，另一个核永远等不到回调 —— 实测 cpu2 的 `dma` 超时同一刻，
+  cpu1 打出 `status_intr = 0 (en=0x1 … dst=0x1)`（cpu1 的 dmac1 ch0 从未配置过，state=IDLE）。
+  build84 之前 cpu1 的 `spi3/4`、`spif1~4` 的 `dmas` 让 cpu1 也初始化了 dmac1/dmac2，两核 ISR 互抢 ⇒
+  首项完成丢失、通道停 ACTIVE、后续全部级联。
+  **处置（不改驱动）**：按 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2026-10-28.md` 重排测试组——
+  `dma`、`spi_spif`（spi3/4 + spif1~4 + dmac）、`pwm` 移到 **cpu2**；cpu1 不使能任何 DMAC/spi3-4/spif；
+  spi1/2 的 ls-spi 套件拆成 `spi` 包留在 cpu1（`spid` 用 spi1 作回环 master）。
+  build91 实测：`dma PASS 7/7`、`spi_flash 11/11`（原先恒 0/11 的 DMA RX timeout 同因消失）、
+  全批 pass=17 fail=1（仅 i2cf 4 项既有失败）⇒ **本条的"flaky"定性关闭，根因是测试场景的跨核共用**。
+- **落点**：`qsh-test-compare` §4.1（级联归因一行）；`apps/itest/TEST-GUIDE.md` §7.1「外设归属」。
+
+## zephyr 模块目录名（2026-11-13 登记）
+
+**183. zephyr 模块的「模块名」就是目录名；`EXTRA_ZEPHYR_MODULES` 指向磁盘上不存在的目录时，`find_package(Zephyr)` 在配置阶段即报 `… is not a valid zephyr module`，整工程一项都跑不到**（G-MODULE-DIR-NAME-IS-MODULE-NAME，2026-11-13 实测）
+- **形貌**：`spi_spif_test` 独立工程在 CMake 配置阶段必失败，报
+  `zephyr_module.cmake:73 … is not a valid zephyr module`（`find_package` 在
+  `cpu1_spi_spif_test/CMakeLists.txt:16`）；同文件当天 12:20 还能构建成功（`DTS_ROOT` 当时记
+  `zephyr_pfr_tpm`）。磁盘真身是 `modules/lib/pfr_tpm`，`modules/lib/zephyr_pfr_tpm` **不存在**
+  ⇒ `run_test.py` 无法构建，全部用例一项都未执行。
+- **机制**：工程在 `find_package(Zephyr)` **之前**用 `set(EXTRA_ZEPHYR_MODULES <dir>)` 就地注册模块
+  （该模块未登记进 `zephyr/west.yml`）；zephyr 用**目录名**作模块名，并校验目录内有 `zephyr/module.yml`。
+  路径失效（改名 / 指向旧名的 junction 被删）⇒ 配置阶段失败、不进构建。当前真身
+  `modules/lib/pfr_tpm/zephyr/module.yml` 存在（`build.cmake` / `kconfig` / `settings.dts_root`）。
+  **删除别名这个动作本身不产生任何构建日志**，只在下一轮配置时炸。
+- **判据（双向）**：正例 = 报错含 `is not a valid zephyr module`，且报错路径 `ls -d <dir>` 不存在
+  （或 `ls <dir>/zephyr/module.yml` 无输出）。**反例（防误报）**：目录与 `zephyr/module.yml` 都在
+  ⇒ 该文案不成立，改查 `west.yml` 登记与 `#include` 的 DT 解析链（**#156**）。
+- **改名待办的口径**：若把目录改成 `zephyr_pfr_tpm`（对齐 upstream 仓库名），**7 处 CMakeLists 与由
+  目录名派生的模块 / CONFIG 名必须同批改**（`ZEPHYR_<MODULE>_MODULE_DIR` / `CONFIG_<MODULE>_MODULE`），
+  **不建兼容别名** —— 旧名别名正是本条坑源。
+- **落点**：`qsh-test-run` §1 第 26 条（`ref-run-preflight-traps.md`）· `ref-run-faq.md`
+  （配置阶段失败行）· `projects/spi_spif_test/tests/COVERAGE.md`（本工程构建前提）。
+
+## itest 命令未进 shell（2026-11-13 登记）
+
+**184. 在干净提示符上发出 `itest summary` 却无命令文本回显、raw 字节数冻结 ⇒ 命令根本没进 shell（不是固件挂死、不需要重烧）；在干净提示符上重发同一条命令即可**（G-ITEST-CMD-NOT-ECHOED-NOOP，机制未定位）
+- **形貌**：build91 `itest run all` → `itest run i3c` 之后，cpu1 最后一条串口输出在 17:38:01
+  （末段为两个 `uart:~$` 提示符），脚本在**静默 5 s 后**（17:38:06）发 `itest summary`；
+  此后 **180 s 内 raw 0 字节增长**（`raw_cpu1.log` 冻结在 67710 B），判 `summary MISSING`。
+  raw 日志里**唯一**的 `itest summary` 文本是开机 banner 的
+  `shell ready: 'itest list' / 'itest run' / 'itest run all' / 'itest summary'`（`:58`）——
+  **不是命令 echo**。3.5 min 后新会话在原位重发**同一条命令**：立即回显并返回完整 summary
+  **1551 B**（`summary2_cpu1.log` 首行即 `itest summary`）。
+- **判据（双向）**：
+  - **正例（本条）**：raw 日志中**没有该命令文本的 echo**（先排除开机 banner 的 `shell ready: …` 行），
+    且 raw 字节数冻结、后续静默 ⇒ 命令未进 shell。**不要**判固件挂死、**不要**重烧、**不要**作废已跑结果。
+  - **反例（防误报）**：① 命令文本**有** echo 而无结果 ⇒ 命令已进 shell，按普通执行/固件路径排查；
+    ② 出现过 `TIMEOUT suite '<s>'` + `RESET REQUIRED` ⇒ 先按 **#181** deadline 锁存处理（那种形态
+    shell 也不回显，但有明确锁存文本）；③ 命令**从未发出**（发送前已静默但日志里也没有该命令）不属本条。
+- **处置**：在**干净提示符**上重发同一条命令（新会话亦可）。重发成功即数据补齐，已跑的
+  `run all` / `i3c` 结果仍然有效；若重发仍无 echo，再核串口端口/会话（`qsh-debug`），仍不应先动固件。
+- **归因边界**：**机制未定位**。发前已静默 5 s，排除"单纯 relay 未排空"；疑与命令收尾窗口 / 串口
+  RX 时序有关，但无证据。本条只沉淀**判据与处置**，不写成已定位根因。
+- **落点**：`qsh-test-run` §4.1（判读条）+ `ref-run-traps.md` + `ref-run-faq.md`（速查行）·
+  `qsh-test-compare` §2（假 MISSING 判读）。证据
+  `integrated/runs/2026-11-13-driver-build91/`（`raw_cpu1.log`、`events.log`、`summary2_cpu1.log`）。
+
+## IOPMP 启用与探针（2026-11-13 登记）
+
+**185. IOPMP 在规则表为空/未装载时被武装（`MD_CFG` 0x0→0x3）⇒ 对端 cpu2 被默认拒绝、控制通道失联，整批后续组全部 FAIL；规则表随启动装载时 `MD_CFG` 启动即为 0x3 且对端正常**（G-ITEST-IOPMP-ARM-KILLS-PEER，build100 实测 / build104 复核）
+- **形貌（build100，故障轮）**：`itest run iopmp_probe` 在 control 阶段前写
+  `IOPMP1 MD_CFG 0x00000000 -> 0x00000003`，随即 cpu2 失联：cpu2 控制读自身 RAM `rc=-116`、
+  `peer not ready (hb=86 冻结, saw_ready=1)`（心跳 100 ms/次，86 ≈ 8.6 s，恰在武装时刻停住）、
+  mbox ch9 `fifo full` ×1223、cpu2 串口 0 字节（发 CR 无回显）、无新 banner；随后 i3c/i2c 全部 FAIL
+  （i3c 0/69、i2c 0/47，`peer session NOT opened`）。未尝试修复，原样保留现场。
+- **形貌（build104，复核轮；`CONFIG_IOPMP_LINKEDSEMI=y` + DT 分区表：新增 qspi1 放行、移除 calc_sha）**：
+  同一镜像 fresh boot，cpu2 正常 banner / `peer ready`；`itest summary` 为 flash 10/10、i2c 47/47、
+  i3c 69/69、i2cf 19/19、iopmp 7/7 全部 PASS；`iopmp_probe` 武装前后 `MD_CFG = 0x3`，
+  cpu2 控制读 `0x10000000` 放行（`0x00064197`），越权读 `0x100c0000` 被拒（`rc=-116`），
+  随后 `cpu2 is back up`、`MD_CFG after = 0x13`（violation latched）。
+- **判据（双向）**：正例 = 武装时刻 `MD_CFG 0x0 -> 0x3` + 对端心跳在此刻冻结 + 对端串口 0 字节 +
+  后续所有依赖对端的组 `peer session NOT opened`。**反例（防误报）**：`MD_CFG` 在**启动时已是 0x3**
+  （build104）而对端正常 ⇒ 不是"武装即死"；本条只在"武装时规则表为空/未装载、硬件按默认拒绝"时成立。
+- **归因边界**：build100 的机制**未定位**（现场保留、未修复）；build104 只证明"规则表已装载时武装是安全的"，
+  与"空表武装 ⇒ 默认拒绝"一致，但不足以断言唯一根因（也可能同时切断了共享控制通道）。不得写成"已在驱动层修复"。
+- **落点**：`qsh-test-run` §5 `ref-run-traps.md`（`iopmp_probe` 预期 FATAL 条目旁）·
+  证据 `tmp/itest_build/build100_verify/`、`tmp/itest_build/driver/session_build104/`。
+
+**186. 打开 `CONFIG_IOPMP_LINKEDSEMI=y` 后启动日志没有任何 `iopmp:` 行；判"启动即使能"要用 `iopmp_probe` 的 `MD_CFG before = 0x00000003` + 实际拒绝**（G-IOPMP-INIT-NO-BOOTLOG，2026-11-13 实测）
+- **形貌**：build104 的 cpu1 启动日志（`cpu1_phaseA.log`）无任何 `iopmp:` 行；同轮 6 份会话日志同样 0 命中。
+- **机制**（只读核对）：`soc/linkedsemi/lsqsh/iopmp.c` 的 init 路径只在出错时 `DEV_ERR`，成功路径无 `LOG_INF`；
+  `CONFIG_IOPMP_DEBUG_INIT_DUMP` 未开启 ⇒ 启动期不打印配置转储。
+- **判据（双向）**：正例 = `grep -a "iopmp:" <boot log>` 无命中，且 `itest run iopmp_probe` 显示
+  `iopmp1 MD_CFG before = 0x00000003`、越权读被拒 ⇒ 已启用。**反例**：出现 `DEV_ERR` 行 ⇒ 初始化出错，
+  按错误处理；把"无日志"当"未启用"是误判。
+- **处置**：不要为找启动证据改日志级别（会改变被测镜像）；用探针的 `MD_CFG before` + 实际拒绝作为启动使能的证据。
+- **落点**：`qsh-test-run` `ref-run-traps.md` iopmp 条目 · `ref-run-faq.md`。
+
+**187. `itest run iopmp_probe` 的组裁决口径分代：双核组时代控制器断言全 PASS 但组行固定 `INCOMPLETE 1/2`（peer target 被拒后 trap + 看门狗复位，回报不了结果）；build106 起改为 cpu1 单核组，实测 `PASS 1/1`**（G-IOPMP-PROBE-TARGET-MISSING-BY-DESIGN / 单核组化，2026-11-13 实测）
+- **形貌（双核组时代，build104）**：cpu1 控制器行全 PASS（`MD_CFG before/armed = 0x00000003`、control 读放行、
+  `cpu2 got no answer (rc=-116)`、`cpu2 is back up`、`IOPMP: cpu2 denied, cpu1 allowed -> PASS`、
+  `TESTSUITE iopmp_probe_peer succeeded`），但组行 `[itest] ===== 'iopmp_probe' done -> INCOMPLETE =====`，
+  `itest summary` 为 `iopmp_probe INCOMPLETE 1/2 cpu1=pass cpu2=missing`，明细
+  `iopmp_probe_target INCOMPLETE reason=cpu2 result transport incomplete`。
+- **build105 尝试（`dispatch=false` 仍 1/2）**：cpu2 的 `iopmp_probe_target::service_anchor` 确在组内跑过并
+  `PASS (1/1)`（cpu2 串口可见），但结果表 `res_tbl` 是 cpu2 的普通 `.bss`，只在 cpu1 本地套件结束后由
+  `itest_rsync_finish` 拉取；本地套件含越权读 ⇒ cpu2 看门狗复位、`.bss` 清零，cpu1 打印
+  `cpu2 results are incomplete (collected=0 transport=0 identity=1 recv=0/0 unknown=0 dup=0 missing=1 reason=0)`
+  ⇒ `done -> INCOMPLETE`。
+  ⇒ 单改锚点调度方式不足以让双核组 PASS。
+- **机制（双核组为何回不来）**：`iopmp_probe_target` 是 peer dispatch 钩子，触发一次被 IOPMP 拒绝的读
+  ⇒ hart 必 trap + 看门狗复位，没有机会在复位前把结果落地；组裁决要求对端有完整结果 ⇒ 该组形态下恒 `INCOMPLETE 1/2`。
+- **2026-11-13 build106 更新（口径变更）**：`iopmp_probe` 已改为 **cpu1 单核组**（cpu2 侧探针服务并入
+  `cpu2/src/glue/iopmp_probe.c`，原 `test_iopmp_probe_target` 包删除）。实测：
+  `itest list` = `iopmp_probe  cpu1  1 logical / 1 endpoint(s)  [manual]`（不再是 2/2）；
+  `itest run iopmp_probe` = `PASS (1/1)` + `===== 'iopmp_probe' done -> PASS =====`（不再是 `INCOMPLETE 1/2`）。
+  探测行完整：`MD_CFG before = 0x00000003`、control `cpu2 read 0x10000000 -> 0x00064197 (allowed, as expected)`、
+  `cpu2 got no answer (rc=-116)`、`cpu2 is back up`、`MD_CFG after  = 0x00000013`（violation latched）、
+  `IOPMP: cpu2 denied, cpu1 allowed -> PASS`。cpu2 行为不变（设计）：`Load access fault mtval=100c0000` +
+  `not Halting system` → `reset_reason=9 (APP_IWDT_HART_RESET, watchdog)` → 重新 `[itest-cpu2] peer ready`；
+  随后 `itest run i3c` 34+35=69/69，`itest summary` = `pass=18 fail=0 incomplete=0 not run=1` -> PASS。
+- **判据（双向，现形貌 = 单核组）**：正例 = `itest list` 为 `iopmp_probe cpu1 1 logical / 1 endpoint(s)`，
+  cpu1 控制器行全 PASS + `cpu2 is back up`，组行 `done -> PASS`。
+  **反例（防误报）**：控制器断言失败 / 无 `cpu2 is back up` ⇒ 真失败，不套本条；若组行仍打
+  `INCOMPLETE 1/2` ⇒ 该工程仍是双核组形态，按上面双核组口径判（不单独当探针失败），但**不要**据此
+  认定当前基线"固定 1/2"；其它组的 `INCOMPLETE` 通常有真实缺项，不按设计豁免。
+- **判读**：判 PASS 看 cpu1 控制器行 + `cpu2 is back up`；cpu2 被复位 + `reset_reason=9` + 重新 `peer ready`
+  是设计内路径，不是故障。**不要**把它当"探针失败"，也不要为双核组补 target 回报。
+- **落点**：`qsh-test-run` `ref-run-traps.md`（`iopmp_probe` 条目）+ `ref-run-faq.md` · `qsh-test-compare` §2 / §4.1 iopmp 判读。
+
+## itest remote-only 组完成标记（2026-11-13 登记）
+
+**188. remote-only 组（如 `i2cf`）在 cpu1 只打 `[itest] ===== cpu2 <组>: PASS =====`，不会打 `===== '<组>' done ->`；采集脚本若等后者会静默等满超时**（G-ITEST-REMOTE-ONLY-DONE-TOKEN，2026-11-13 实测）
+- **形貌**（build104）：`itest run i2cf` 后 cpu1 日志只有 `[itest] ===== cpu2 i2cf: PASS =====`
+  （`cpu1_phaseA.log:577`），没有 `===== 'i2cf' done ->`；cpu2 侧才有
+  `[itest-cpu2] ===== 'i2cf' done -> PASS =====`（`cpu2_phaseA.log:628`）。采集脚本按 `done ->`
+  等待（`session.py` 对 i2cf 的超时设为 240 s），`session.out` 在发出该命令后**没有 RETURN 行**
+  ⇒ 等待未解决，期间该组其实已 PASS。
+- **机制**：remote-only 组整组在对端执行，本核只在中继后打印最终裁决横幅
+  （`===== cpu2 <组>: PASS =====`）；`done ->` 是**本地执行组**的收尾标记，remote-only 组不在本核产生。
+- **判据（双向）**：正例 = 本核有 `===== cpu2 <组>: <PASS|FAIL> =====` 且无 `===== '<组>' done ->`，
+  对端日志有 `[itest-cpu2] ... done ->`。**反例（防误报）**：本地执行组（flash / i2c / i3c / iopmp）
+  **会**打 `done ->`，缺它才是异常。
+- **处置**：采集脚本的完成条件对 remote-only 组改为匹配 `===== cpu2 <组>: (PASS|FAIL) =====`
+  （或同时接受两种 token）；判完成前先确认该组是本地还是 remote-only。
+- **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` 完成判据条目旁。
+
+## itest 组选择与结果聚合（2026-11-13 登记）
+
+**189. `itest run <名>` 只接受父组 `selection_id`；传套件名 / 包名 / 逻辑 case 名一律 `NOT AVAILABLE`、一帧都不发**（G-ITEST-SUITE-NAME-NOT-SELECTOR，2026-11-13 实测）
+- **形貌**：同一镜像上 `itest run ecc` / `itest run rsa` / `itest run mbedtls_thread_safety` 均只回
+  `[itest] <名>: NOT AVAILABLE (not a parent selection_id in this image)`，随即回提示符，
+  **没有任何 `Running TESTSUITE` / `START -` 行**（零帧发送）。这三个名字恰是 `mbedtls` 组内的套件，
+  但 `itest list` 的 selection_id 只有 `mbedtls` / `otbn_deleg` / `perf` / `uart` / `otbn` /
+  `otbn_selftest`（另有 `not enabled in this image: crypto_api`）。
+- **机制**：`apps/itest/framework/core/itest_shell.c:50-88` 的 `cmd_run`：无参 = 本核整批、`all` = 双核整批，
+  其余名字走 `itest_logic_group_by_name()` **精确**匹配父组；未命中按 `itest_logic_name_state()` 打
+  `NOT ENABLED` / `NOT AVAILABLE` 并 `return -ENOENT`。源码注释明写不向对核转发任何尝试，
+  且组内**没有**"只跑某一个套件"的次级入口 —— 命中即整组一起跑。
+- **判据（双向）**：正例 = 回 `NOT AVAILABLE (not a parent selection_id in this image)`（或 `NOT ENABLED`），
+  该名字**不在** `itest list` 的父组行里，且串口无任何套件启动行。**反例（防误报）**：名字在 `itest list`
+  里且确实开跑 ⇒ 不是本条；`group '<x>' done: suites=0 pass=0 fail=0 -> PASS` 是"名在但没编进镜像"的
+  **零覆盖假 PASS**（G-ITEST-GROUP-VACUOUS-PASS / `qsh-test-run` §5），也不是本条。
+- **处置**：要验证组内某套件，跑父组（如 `itest run mbedtls`），再从两核的逐项 `START -` /
+  `PASS -` / `[itest] <suite> PASS (n/n)` 行取该套件结果；任务书按套件名给命令时，先按 `itest list`
+  核 selection_id 清单。**`NOT AVAILABLE` 是命令被拒，不是用例失败**，不得计入 fail 或"未覆盖"。
+- **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` · `apps/itest/TEST-GUIDE.md` §4。
+
+**190. 双核组两侧套件逐项全 PASS，cpu1 `itest summary` 仍把大量 logical 标 `INCOMPLETE reason=missing result`（`cpu1=pass cpu2=pass`）；组判定不可当逐项证据**（G-ITEST-PEER-RESULT-NOT-AGGREGATED，2026-11-13 实测，根因未定位）
+- **形貌**（`itest run mbedtls`）：cpu1 六个套件全 PASS（`cipher 19/19`、`ecc 3/3`、`hash 7/7`、
+  `mbedtls_thread_safety 1/1`、`robustness 12/12`、`rsa 4/4`）；cpu2 八个套件中七个 succeeded、
+  `rsa` 4/5（`rsa4096_modexp` FAIL），收尾 `resync sent 53 case(s) pass=52 fail=1`。
+  随后 `itest summary` = `mbedtls FAIL 52/99 cpu1=pass cpu2=fail`：除 `rsa/rsa4096_modexp` 判 FAIL
+  （assertion failed）外，**其余 46 项全 `INCOMPLETE reason=missing result`**（含 `hash` / `cipher` /
+  `ecc` / `robustness` 与 `mbedtls_thread_safety`），只有 52 项落了结果。
+  `itest run otbn_deleg` 同形：两核各 `PASS (25/25)`、cpu2 `resync sent 25 case(s) pass=25`，
+  summary 仍是 `INCOMPLETE 25/50 cpu1=pass cpu2=pass`，25 项 missing。
+- **机制（未定位）**：组裁决按 logical catalog 逐项对账，`missing result` 表示本地 casecap / 结果表里
+  **没有该 logical 的记录**。两侧套件逐项全 PASS 只证明 ztest 层跑了并通过，**不证明回传表的每一项都落了记录**。
+  可疑点是 catalog→logical 映射或 cpu2 casecap 只回传了部分项（未证实），登记为 itest 框架侧待查，**不是驱动问题**。
+- **判据（双向）**：正例 = 同一组**两侧**都有逐项 `START/PASS`（或 `[itest] <suite> PASS (n/n)`）且无 FAIL，
+  而 summary 出现成片的 `INCOMPLETE reason=missing result`，组比率明显低于两侧实际项数（52/99、25/50），
+  组行写 `cpu1=pass cpu2=pass`。**反例（防误报）**：缺项在**任一侧**没有逐项证据 ⇒ 真缺结果；
+  summary 给的是 FAIL 或具体 reason ⇒ 真失败；`cpu2=missing` / `peer session NOT opened` ⇒ 对端无会话
+  （**#188** / **#150**），都不按本条归因。
+- **判读纪律**：组判定（FAIL / INCOMPLETE 及比率）**不能当逐项证据**。报告必须**同时**给"逐项行"与
+  "summary"两栏，并逐条标注哪些 INCOMPLETE 属聚合缺口、哪些是真实缺项。不得因 summary INCOMPLETE
+  把已 PASS 的项写成失败，也不得因两侧逐项全 PASS 把组判成 PASS —— 两个口径并列，不互相顶替。
+- **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` · `qsh-test-compare` §2 ·
+  `apps/itest/TEST-GUIDE.md` §4「判定口径」。证据 `tmp/itest_build/crypto/session_merged_20261113/`
+  （`run3_mbedtls_cpu*.log`、`run3_summary_after_mbedtls.log`、`run3_otbn_deleg_cpu*.log`、
+  `run3_summary_after_otbn_deleg.log`）。
+
+## TRNG 熵源 pipe 阻塞（2026-11-13 登记）
+
+**191. `perf_trng::trng1_throughput` 静默永久阻塞在 `k_pipe_get(..., K_FOREVER)`（不是 fatal）⇒ 240 s 套件 deadline 锁存**（G-ITEST-TRNG1-PIPE-HANG-SILENT，2026-11-13 实测）
+- **形貌**：`itest run perf` 跑到 `perf_trng` 的 `trng1_throughput` 后**无断言、无异常转储**，
+  240 s 后打 `TIMEOUT suite 'perf_trng' exceeded 240000 ms` + `RESET REQUIRED`（锁存处置见 **#181**）。
+  GDB 停机态：`pc = arch_cpu_idle+12`、`mcause = 0x8000000b`（bit31=1 = **M 外部中断，不是异常**）、
+  `mtval = 0`、current = `idle`；线程 `trng1_throughput` `state=0x2`（K_PENDING）、
+  `pended_on = trng_ls_data0+24`（即 `data->pool` 的 pipe 等待队列），栈回溯
+  `pipe_get_internal+650 → z_sched_wait+12 → z_swap`。上一轮同 case 的 `z_riscv_fatal_error_csf` 本轮**未复现**。
+- **机制（只读核对）**：`zephyr/drivers/entropy/entropy_ls_trng.c:149` 的 `ls_trng_get_entropy()`
+  在 `while (copied < len)` 里 `k_pipe_get(&data->pool, ..., 1, K_FOREVER)`（配套 `trng_irq_enable()`）；
+  ISR 只在产生数据时补 pipe。pipe 无新数据且 ISR 不再补充 ⇒ 线程永久 pending、不 panic。
+- **判据（双向）**：正例 = 无 FATAL / 无断言、cpu1 静默，GDB 显示 PC 在 idle 路径、目标线程 K_PENDING、
+  `pended_on` 指向该驱动 data 偏移、栈回溯落在 `pipe_get_internal`。**反例（防误报）**：有
+  `ZEPHYR FATAL ERROR` / `mcause` 无 bit31（真异常）/ 线程 state 非 pending ⇒ 按真异常排查，不套本条。
+  另与 **#181** 区分：`TIMEOUT suite` + `RESET REQUIRED` 是 deadline 锁存**该怎么处置**；本条解释的是
+  **为什么会等满 240 s** —— 阻塞点在驱动 pipe，不在 itest 监督线程。
+- **处置**：本轮只登记、不改驱动。复现时先 GDB 取 `pended_on` + 栈再定性；**不要把 deadline 调大当解法**
+  （只会更久锁存）。判"TRNG 挂了"看线程态，不要看串口最后一条 perf 数值。
+- **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` · `projects/perf_test/tests/COVERAGE.md`
+  （驱动/模块细节）。证据 `tmp/itest_build/crypto/session_merged_20261113/`
+  （`run3_perf_cpu1.log`、`gdb_hang_capture2..5.txt`）。
+
+## 平铺包 conf 覆盖平台配置（2026-11-16 登记）
+
+**192. 搬核后的平铺包 `conf/` 在 `prj.conf` 之后加载：包内遗留的 `..._OTBN_DELEGATION_SERVER=n` / `_CLIENT=n` 静默关掉平台 `=y`，依赖它的 `..._OTBN_RSA_MBOX` 在 `.config` 里连行都不出现**（G-ITEST-PACK-CONF-OVERRIDES-PLATFORM，2026-11-16 审计）
+- **形貌**：`apps/itest/crypto_test/cpu1/src/test_otbn/conf/otbn_cpu1_otbn_test.conf` 从旧单核工程原样搬入，
+  仍写死 `CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER=n` 与 `_CLIENT=n`；同核 `prj.conf` 在 OTBN
+  归属调整后写 `..._DELEGATION_SERVER=y`（2026-11-16：OTBN 归 cpu1、cpu2 走代理）。构建 rc=0、无该符号
+  相关告警，但生成的 `.config` 里该键为 `n`；`CONFIG_MBEDTLS_LINKEDSEMI_OTBN_RSA_MBOX`
+  （`zephyr/soc/linkedsemi/lsqsh/otbn/Kconfig.mbedtls:141` 依赖
+  `LS_OTBN_DELEGATION_CLIENT || LS_OTBN_DELEGATION_SERVER`）**整行不出现**。后果：delegation 的
+  RSA/ECDSA 通路静默不编入，只有上板跑 crypto/otbn_deleg 才暴露。
+- **机制**：`apps/itest/framework/cmake/itest_app.cmake` 把包声明的 conf 接到 `EXTRA_CONF_FILE`，平台
+  `prj.conf` 是 `CONF_FILE`；Zephyr 加载序 `CONF_FILE → EXTRA_CONF_FILE`，冲突键**后者覆盖前者**
+  （该文件 197-200 行注释即写明"平台基线 + 包追加"），且把已定义 bool 从 y 改 n **不产生告警**。
+  搬包时只审源码/overlay、不审 `conf/`，旧核的 role 设定就被带进新核。
+- **判据（双向）**：正例 = 同一个 `CONFIG_*` 同时出现在包 `conf/*.conf` 与**目标核** `cpuN/prj.conf`，
+  包值 `n`（含 `# CONFIG_X is not set`）、prj 值 `y` ⇒ `.config` 为 n。**反例（防误报）**：包 conf 只给
+  prj 未声明的键赋值（通常为追加；若值是 `=n`，本条静态判据看不到，需另查构建 `.config`）、或两处
+  不同键 ⇒ 不是本条；数值型覆盖（如 `CONFIG_ZTEST_STACK_SIZE` 8192→16384）属有意覆盖，只作复核提示、
+  不判 FAIL。
+- **处置**：2026-11-16 已删除该包的两条 role 开关，改由目标核 `prj.conf` 决定。同批核 `suite.yaml`
+  头部与 `description` 的旧核叙述（`# otbn（crypto_test / cpu2）`、"全部使用都在 cpu2"，与实际
+  `core: primary` = cpu1 不符）。**搬核 checklist**：`suite.yaml` 的 `conf:`/`overlay:` 逐文件看 +
+  包 conf 里每个与目标核 `prj.conf` **同键**的行逐条对值。
+- **落点**：`qsh-test-gen` §1.9 第 10 条 · `qsh-test-validate` §1.11 第 8 条（正反自测：现树 0 FAIL /
+  1 WARN；恢复旧行 ⇒ 2 FAIL，`# ... is not set` 写法同样命中）。
+
+## 采集端 reader 中断（2026-11-16 登记）
+
+**193. 采集脚本的 reader 线程在读异常时 `break` 静默退出 ⇒ 长窗口只采到命令回显与组横幅，形似"板子无输出"，实际固件仍在跑**（G-ITEST-CAPTURE-READER-DIES-MIDRUN，2026-11-16）
+- **形貌**：mbedtls 高输出组跑满 600 s 采集窗，切片仅 **54 B**（命令回显 + 组横幅），raw 长度
+  数分钟不增长，主线程照常等满超时并把 54 B 当"本轮全部输出"落盘；而**另开一个只读串口探针**
+  立即读到 `START - sm4_ecb` ⇒ 板子一直在输出。
+- **机制**：reader 循环以 `except Exception: break` 收尾，任一瞬态读异常（USB 重新枚举、
+  驱动 overrun）都让线程**无声退出**；主线程只看到 `text()`/`raw` 冻结，没有错误信号。
+  与 **#97**（gdb stdout 未排空）的区别：那条是 gdb 管道被写满、RAM 结果仍对、只丢尾部；
+  本条是串口 reader 中途死亡、**切片从断点起整段缺失**，且新开探针能读到后续数据。
+- **判据（双向）**：正例 = 切片只有回显 + 组横幅、raw 字节数冻结，但新开的只读探针能读到
+  **更多**字节 ⇒ reader 已死。反例 = 新探针同样 0 字节（再按 `qsh-debug` 查固件/连接）；
+  或切片里已有 PASS/FAIL/收尾行、只是尾部缺几行 ⇒ 先按 #97 查 gdb 管道。
+- **处置**：reader 读异常必须 `close + reopen` 重连并**打印错误**后继续，禁止静默 `break`；
+  报告只能写"该段证据丢失"，不得写成"板子无输出/固件挂死"。模板要求见 `qsh-test-gen` §1.5。
+- **落点**：`qsh-test-run` §3 第 13 条 + `ref-run-traps.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
+  （`ref-gen-build-load.md`）。
+
+## 双核共享加密计算引擎（2026-11-16 登记）
+
+**194. 两核同时开 mbedtls 硬件 SM4/AES ALT ⇒ 抢同一个 calc 引擎，一核 `HAL_SM4_KeyExpansion` 轮询 `INTR_RAW.KEY_END` 永不置位，整组 600 s 静默卡死**（G-ITEST-DUAL-CORE-SHARED-SM4-HANG，2026-11-16）
+- **形貌**：crypto_test 双核 `mbedtls` 组同跑，cpu1 侧由 `test_perf/conf/perf.conf`（包 conf 全局生效）
+  也带入了 `CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT=y`；卡死现场 GDB `PC=HAL_SM4_KeyExpansion+18`、
+  `mcause=0x88000007`，无 FATAL、无超时日志。
+- **机制**：AES/SM4 calc 引擎是**单一物理块**，硬件归属 = cpu2；两核同时使能硬件 ALT 时，
+  非 owner 核的 key expansion 等不到完成位而永久轮询（硬件不上报"被另一核占用"）。
+  属 `debug-knowledge` mcu `cross-core-shared-peripheral-single-owner.md` 的第三种形貌
+  （DT 节点可以两核都 okay，开关是 mbedtls ALT，不是 DT `status`）。
+- **判据（双向）**：正例 = 同一 app 两个核的生效配置里 `MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT`
+  或 `MBEDTLS_CIPHER_AES_LINKEDSEMI` 同时为 `y`，且卡在有硬件 SM4/AES 的组。反例 = 仅
+  owner 核（cpu2）为 `y`、另一核为 `n`（现树 cpu1 `prj.conf` 与 `perf.conf` 均 `n`）⇒ 不命中；
+  纯软件 AES/SM4 组卡死不是本条。
+- **处置**：硬件 AES/SM4 只归 cpu2；cpu1 侧所有会加载的 conf（`prj.conf`、`test_perf/conf/perf.conf`、
+  `test_otbn/conf/otbn_*_test.conf`）都不得出现 `=y`（包 `conf/` 在平台 `prj.conf` 之后加载）。
+  现状：cpu1 `prj.conf` 两键 `n`、`perf.conf` 两键 `n`、`otbn_cpu1_otbn_test.conf` 的 AES `=n`
+  （SM4 未显式写 ⇒ 继承平台的 `n`）。静态检查见 `qsh-test-validate` §1.3。
+- **落点**：`qsh-test-validate` §1.3（硬件引擎单核归属）· `apps/itest/crypto_test/OTBN-DISTRIBUTION.md`
+  §5 第 5 条（本模块归属/数据）· `debug-knowledge` mcu `cross-core-shared-peripheral-single-owner.md`。
+
+## CMake 宏的 ARGC（2026-11-16 登记）
+
+**195. CMake **宏**内 `if(ARGC GREATER N)` 不可靠 ⇒ 旧写法下 `itest_app.cmake` 的 `--packs` 从未被传入，生成器回退读 `packs.cmake` 文本；应用目录一改名就静默丢 `_dual` 栏**（G-CMAKE-MACRO-ARGC-FALSE + G-ITEST-APPID-COUPLING-DROPS-DUAL，2026-11-16 合并登记）
+- **形貌**：把 `driver_test` 复制成别名目录（如 `_var_trim`）后构建/`--check`，`_dual` 栏里的
+  i2c / i3c / mbox 两半全丢；表现为某包 conf 未进、`PINCTRL_DT_DEV_CONFIG_DECLARE` 未定义等到
+  编译错误，但 configure 阶段不报缺包。
+- **机制**：`itest_app_configure` 等三处是 **CMake macro**，其 `if(ARGC GREATER 2)` 在宏内
+  不成立（`message("${ARGC}")` 打印 5，同一宏内条件判假；`${ARGN}` 正常）。⇒ 旧写法下
+  `--packs` 从未传给生成器；`_packs_from_cmake()` 回退按 `<APPID>_PACKS` 前缀读文本，别名目录下
+  前缀不存在，旧实现退回"第一个 `*_PACKS`"，而 `_dual` 是按 `want+"_dual"` 取的 ⇒ 静默只剩单核栏。
+  **现状态**：三处已改 `${ARGN}` 判空、生成器前缀不匹配即明确报错；搬迁/复制时勿回退到 `ARGC`
+  或"退回第一个 `*_PACKS`"。
+- **判据（双向）**：正例 = 同一函数体分别写成 function / macro，在 `configure` 里传 3 个参数，
+  function 判真、macro 判假（隔离实测）；或 `message("${ARGC}")` 打印值 > N 而条件为假。
+  反例 = 真的未给参数（`${ARGN}` 为空）⇒ 两者都判假，属正常。修后复验 = 生成计划里
+  `_dual` 的 selection_id 两半都在（`--check`/table 可见），不再靠"编译报错才暴露"。
+- **处置**：宏内一律用 `if(NOT "${ARGN}" STREQUAL "")`，禁用 `ARGC`；生成器在前缀不匹配时
+  **明确报错**，不退回其它 `*_PACKS`；复制 app 目录改名时 `packs.cmake` 的变量前缀必须同步改
+  （`<APP 大写+下划线>_PACKS`），`_dual` 行写**字面** selection_id（文本回读不展开 `${...}`）。
+- **落点**：`debug-knowledge` common `cmake-macro-argc-unreliable.md`（通用招式）·
+  `qsh-test-gen` §1.9 第 11 条 · `qsh-test-validate` §1.11 第 9 条。
+
+## itest 选择面语义（2026-11-16 登记）
+
+**196. `selection_id` 是"全有或全无"的逻辑组：把共享该 id 的包拆到两核单核栏 ⇒ 构建期权威表 FATAL；双核不对称启用当前不受支持**（G-ITEST-SELECTION-ID-ALL-OR-NOTHING，2026-11-16）
+- **形貌**：把 `i2c` 从 `_dual` 删掉、只在 cpu1 单核栏加 `i2c_pure_controller`（cpu2 不加），
+  生成器仍按 selection_id 把 `i2c_pure_target` 装进 cpu2 计划（`tests[i2c]=true`），而 cpu2 的
+  CMakeLists 只编本核列表 ⇒ 构建期权威表 FATAL「声明里的源码没有编译条目：
+  `.../test_i2c_pure_target/i2c_pure_target.c`（它没有真正参与编译，权威表不能凭声明生成）」。
+  只建 cpu1 时，对核 i2c 的 24 行又按候选（0x10）静态枚举进 cpu1 catalog。
+- **机制**：`tests` 的键是 **selection_id**（逻辑测试），一个 selection_id 由 controller/target/
+  helper 多个包组成、布尔值对两核同时生效；`_dual` 展开要求"恰好命中 cpu1/cpu2 各一个包"。
+  单核栏的包本是另一类语义，混入共享 id 的某一半即破坏该不变量。
+- **判据（双向）**：正例 = 同一 selection_id 的包两侧 `suite.yaml` 都有、但只有一侧进了该核
+  编译清单 ⇒ 构建/权威表 FATAL。反例 = 一个只在本核存在、且有自己的 selection_id 的包
+  （如 `uart`、`iopmp_probe`）⇒ 不命中；`_dual` 行两半齐全 ⇒ 不命中。
+- **处置**：要"只在一核跑某半"，不要拆 `_dual`：要么保留两半（另一侧 `skip()` 占位），
+  要么**整组移出** `_dual` 并为单核测试新建独立 `selection_id`/`core`。真不对称需改框架。
+- **落点**：`qsh-test-gen` §1.9 第 12 条 · `qsh-test-validate` §1.11（注明静态门不覆盖此项）。
+
+## 烧录产物按核选择（2026-11-16 登记）
+
+**197. 2os 烧录 cpu2 误用 `zephyr_flash_bram_xip_*_cpu2.bin` ⇒ 装载 stub 落在 cpu1 XIP SRAM 内，覆盖 cpu1 RAM，表现为两段 bootrom 序列 + `boot_cpu2: address:` 打印中途截断 + cpu2 串口 0 字节**（G-ITEST-CPU2-WRONG-ARTIFACT-BRAM-XIP，2026-11-16 人制止并纠正）
+- **形貌**：cpu1 控制台出现**两段 BOOTROM 序列**，`boot_cpu2: address:` 在打印中途被截断，
+  第二次启动停在 `[itest] cpu1 image` 之后，无 `boot_peer` / `peer READY`，cpu2 串口 **0 字节**。
+- **机制**：同目录下并存 `zephyr_flash_*.bin` 与 `zephyr_flash_bram_xip_*.bin`；后者带装载 stub，
+  `exe_addr = 0x10124000`，落在 cpu1 XIP 的 SRAM 区 `0x10100000–0x10140000` 内；
+  `boot_cpu2()` 拷贝 cpu2 镜像时**覆盖 cpu1 自己的 RAM**。属 #162/#164 同族，
+  但根因不是构建选项而是**按产物名选镜像**这一步没进烧录前检查。
+- **判据（双向）**：正例 = cpu2 产物为 `*_bram_xip_*`、读出的 stub `exe_addr` 与
+  `0x10100000–0x10140000` **相交** ⇒ 命中；反例 = 非 bram 的 `zephyr_flash_*_cpu2.bin`
+  （入口 `0x10000000`）在窗口外 ⇒ 同一引导流程正常。**区间相交**是判据，文件名只是线索。
+- **处置**：**2os 标准/XIP 组合** = cpu1 用 `zephyr_flash_bram_xip_*.bin@0x08000000`、
+  cpu2 用**非 bram** `zephyr_flash_*.bin@0x08100000`，两 bin **一次会话**擦/写/校验/复位启动
+  （`apps/itest/TEST-GUIDE.md` §3 为权威）。烧录前逐核核对产物名；修复轮 = erase 0 +
+  verify + reset-and-run，实测启动一次通过（banner + peer READY + inventory 76）。
+- **落点**：`qsh-test-run` §8 + `ref-xip-flash.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
+  （烧录命令按核核产物名）。

@@ -1,0 +1,5 @@
+
+[1;32muart:~$ [mitest run app_iwdg
+[itest] ===== run 'app_iwdg' =====
+[itest] ===== cpu2 app_iwdg: PASS =====
+[1;32muart:~$ [m

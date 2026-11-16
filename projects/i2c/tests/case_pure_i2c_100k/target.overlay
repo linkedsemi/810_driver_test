@@ -1,0 +1,7 @@
+#include "../../cpu1_i2c_slave/app.overlay"
+
+/* 纯 I2C 100K case：i2c6 标注同档速率（slave 时序在驱动内固定，
+ * 不受 bus-frequency 影响；此处与 master 保持一致便于阅读）。 */
+&i2c6 {
+    bus-frequency = <100000>;
+};

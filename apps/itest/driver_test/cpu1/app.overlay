@@ -1,0 +1,378 @@
+#include "lsqsh_pinctrl_pfr_tpm.dtsi"
+
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * driver_test / cpu1 平台层 DT（不是测试包）。
+ *
+ * 正式布局只能由平台声明：chosen / aliases / flash 分区 / IOPMP 策略 /
+ * MBOX 消费者 / 共享内存。测试包的 overlay 被 dtsguard 限制为“只能追加
+ * 非受保护的 &label 片段”（framework/tools/itest_pkg/dtsguard.py）。
+ *
+ * 内容来源：integrated/sets/itest_all/cpu1/app.overlay（已上板验证）+
+ * 各测试工程 app.overlay 里被拆出的平台片段。
+ *
+ * MBOX 布局（两核必须一致；首格 = 节点在 &mbox 下的枚举序，板级占 0..4）：
+ *   5 = rlog_channel / 6 = perf_ch5 / 7 = perf_ch6 / 8 = perf_ch9 / 9 = mode_ch
+ * TODO(B6)：新框架的 port 控制面/结果面通道定下来后，与上面 5..9 对齐或重排。
+ */
+
+/ {
+	aliases {
+		/* spid 包：TPM SPI slave 两个实例 + 用 spi1 当 master 自环 */
+		spid = &tpm_spis1;
+		spid2 = &tpm_spis2;
+		spidmaster = &spi1;
+	};
+
+	chosen {
+		/* 熵源固定为 trng1（trng0 是 APB RO，速度 ~0.5 KB/s，不适合作系统熵源） */
+		zephyr,entropy = &trng1;
+
+		/* Console 在 uart3，不是 uart1：uart1@0x400A1000 落在 iopmp2 的
+		 * per2 禁窗内，uart3@0x40087800 不在。两者同一组焊盘（PN04/PN03）。 */
+		zephyr,console = &uart3;
+		zephyr,shell-uart = &uart3;
+	};
+};
+
+/* uart1 与 console 共用焊盘，本镜像不用。 */
+&uart1 {
+	status = "disabled";
+};
+
+&uart3 {
+	status = "okay";
+	current-speed = <115200>;
+};
+
+/* ---- TRNG：两个实例都测试，chosen 只指向 trng1 ---- */
+&trng0 {
+	status = "okay";
+};
+
+&trng1 {
+	status = "okay";
+};
+
+/* ---- GPIO toggle 线程（cpu1/src/glue/gpio_toggle.c）---- */
+&gpioa {
+	status = "okay";
+};
+
+/* ---- flash1（内置 QSPI NOR）：平台布局与 test_scratch 分区 ----
+ *
+ * 实测 4 MiB 器件上的真实布局（两核镜像分别烧录）：
+ *   0x000000..0x051000  cpu1 XIP 镜像（331776 B）
+ *   0x100000..0x13f100  cpu2 镜像（258304 B，烧在 0x08100000）
+ * 分区表是从 32 MiB 器件抄来的陈旧信息，a_sec_image 声明到 0x100000；
+ * 这里把它缩到 0x80000，并在 cpu1 与 cpu2 镜像之间的空档划出测试区：
+ *   0x080000..0x100000  512 KB，末端正好止于 cpu2 镜像起点 0x08100000。
+ * 上方距 cpu1 镜像末尾（0x51000）还有 ~188 KB 余量，镜像增长不会撞进来；
+ * 512 KB 同时满足 flash_test 的 `fa_size >= 512 KB` 断言。
+ */
+&flash1 {
+	status = "okay";
+};
+
+&a_sec_image_partition {
+	reg = <0x00010000 0x00070000>;
+};
+
+&flash1_partitions {
+	test_scratch_partition: partition@80000 {
+		label = "test_scratch";
+		reg = <0x00080000 0x00080000>;
+		attr = <(PMP_R | PMP_W)>;
+	};
+};
+
+/* ---- I3C5 controller / I2C5 master，一对引脚，两个 pinmux 状态 ---- */
+
+&i3c5_scl_pj10 {
+	drive-strength = <1>;
+	bias-pull-up2;
+};
+
+&i3c5_sda_pj11 {
+	drive-strength = <1>;
+	bias-pull-up2;
+};
+
+&i3c5 {
+	status = "okay";
+	/* 不在驱动 init 里跑 i3c_bus_init()（RSTDAA/SETDASA/DAA 会发 I3C 波形）。
+	 * 套件按需显式调 i3c_do_daa()/i3c_bus_init()，这样同一镜像里 I2C 用例
+	 * 也能先占住焊盘。 */
+	no-bus-init;
+	i3c-scl-hz = <12500000>;
+	interrupts = <I3C5_IRQN 6>;
+
+	tgt-pid = <0x5 0x55>;
+	dcr = <0x4>;
+	bcr = <0x42>;
+
+	pinctrl-0 = <
+		&i3c5_scl_pj10
+		&i3c5_sda_pj11
+	>;
+	pinctrl-1 = <
+		&I2C5_scl_PJ10
+		&I2C5_sda_PJ11
+	>;
+	pinctrl-names = "default", "pinmux_i2c";
+
+	i3ctarget6: i3ctarget@20813811000 {
+		compatible = "vnd,i3c-device";
+		reg = <0 0x0208 0x13811000>;
+		assigned-address = <0x32>;
+		status = "okay";
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	pinctrl-noinit;
+	bus-frequency = <400000>;
+};
+
+/* ---- MBOX 消费者（保留旧套件布局，B6 与新框架 port 对齐）---- */
+&mbox {
+	/* Pointer transport: the frame carries a slot index, the text lives in
+	 * shared SRAM - 8x64 = 1048 B instead of 128x8 = 2072 B.  Depth 64 (not
+	 * 16) because a burst suite such as i2cf emits ~110 lines back to back
+	 * and 16 dropped 8 of them silently. */
+	rlog_channel: rlog_channel {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 8 64 8 64>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch5: perf_ch5 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 6 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch6: perf_ch6 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 7 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch9: perf_ch9 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 8 128 2 128 2>;
+		mbox-names = "mbox";
+	};
+
+	/* Control channel for the I3C <-> I2C mode switch (32 B frame). */
+	mode_ch: mode_ch {
+		compatible = "vnd,mbox-consumer";
+		/* 深度 1 是有意的：控制/结果面是停等协议，一次最多在途一帧。
+		 * 加深（试过 8/16）会让对核读到上一组的残留帧，表现为
+		 * identity=0 / collected=0；而且 4 KB 的 MBOX 区已用 0xC00，
+		 * 放不下更深的缓冲。批量丢帧改为"逐组跑 all"解决（见
+		 * framework/core/itest_run.c 的 run_all_groups）。 */
+		mboxes = <&mbox 9 32 1 32 1>;
+		mbox-names = "mbox";
+	};
+};
+
+/* spi_spif（spif3 -> spi4 -> flash4_0）已按 prot 模块归属表移到 cpu2，
+ * 相关引脚/NOR 节点由 cpu2 平台层与包 overlay 声明。 */
+
+/*
+ * ---- IOPMP：保护安全核（开机常驻）----
+ *
+ * 结构照 prot 的正式固件（fixed-partitions + #size-cells=2 + PMP_* 宏），规则见
+ * 记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2026-10-28.md §4。
+ * prot 的节点还带 clocks/resets（宏 IOPMP_CLOCK/IOPMP_RESET），本树的 lsqsh.dtsi
+ * 没有这两个宏，而 iopmp.c 也只是 include 了 clock_control 并未使用，故此处省略。
+ *
+ * 两处按本镜像实际情况调整：
+ *  1) SRAM 范围：prot 是 0x10102000+248KB，本镜像是 0x100C0000 + 512KB
+ *     （reclaim_sram_512k.overlay），拒绝窗口按本镜像写。
+ *  2) console 从 uart1 挪到 uart3（同一组引脚 PN04/PN03）：uart1@0x400A1000
+ *     落在 iopmp2 的 per2 禁窗内。改用 uart3@0x40087800 后，即使后续把
+ *     uart1 重新启用也不受该禁窗影响。
+ *  3) iopmp2 在 prot 表的基础上多一条 qspi1(0x40000000+4KB) 放行：本镜像在
+ *     cpu1 上仍初始化 flash 主控，per1 会把它一起拒掉。
+ *
+ * 规则顺序：从前往后优先级递减，冲突时前面的生效（驱动按子节点顺序编程）。
+ */
+
+/ {
+	/* 非安全核 master（cpu2 的 CPU 口 + DMA/ETH/USB）可见的区域。
+	 *
+	 * compatible stays "fixed-partitions" because that binding's child-binding
+	 * is what declares the per-region "attr" property the driver reads.  The
+	 * container itself must be status = "disabled": this image has
+	 * CONFIG_FLASH_MAP=y, and flash_map_default.c walks every status-okay
+	 * fixed-partitions instance, taking DEVICE_DT_GET_OR_NULL(DT_GPARENT(part))
+	 * as its MTD.  For these partitions that grandparent is the root node,
+	 * which has no device -> undefined reference to __device_dts_ord_<root>.
+	 * iopmp.c enumerates the phandle target's children without checking its
+	 * status, so disabling the container only keeps flash_map away from it.
+	 */
+	iopmp_peer_partitions: iopmp_peer_partitions {
+		compatible = "fixed-partitions";
+		status = "disabled";
+		#address-cells = <1>;
+		#size-cells = <2>;
+
+		/* 安全核 SRAM：拒绝 */
+		b_cpu1_sram: iopmp_peer_partitions@100c0000 {
+			label = "cpu1_sram";
+			reg = <0x100c0000 0x0 DT_SIZE_K(512)>;
+			attr = <0>;
+		};
+
+		/* 其余全放行（16 GB 覆盖） */
+		all_peer: iopmp_peer_partitions@0 {
+			/* Unique across the tree: the gen_defines LABEL macro is
+			 * DT_COMPAT_fixed_partitions_LABEL_<label>, so two "all"
+			 * labels in different containers collide and redefine it. */
+			label = "all_peer";
+			reg = <0x0 0x4 0x0>;
+			attr = <(PMP_R | PMP_W | PMP_X)>;
+		};
+	};
+
+	/* APP_CPUS（业务核的 CPU 侧）：prot §4 的 iopmp2 表，原样照搬
+	 *
+	 * 8 条区域，每条都是 2 的幂且自然对齐 → 各占 1 个 PMP 槽，正好等于硬件
+	 * 上限 8（HAL 只暴露 ADDR0..ADDR7，prot 的 iopmp2 也恰好 8 条）。
+	 *
+	 * 语义：cpu2 只能访问 sha/trng/sec_cpu 中断/aes/i2c1 这几个窗口，以及
+	 * 两个禁窗之外的全部空间；安全核（cpu1）不经此实例，不受限制。
+	 * cpu2 自己的时钟控制器是 cctl_sysc_app_*（0x40062000/0x4008fc00/
+	 * 0x4006f000），不在任何禁窗内，所以它的外设初始化不受影响。
+	 */
+	iopmp_self_partitions: iopmp_self_partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <2>;
+		status = "disabled";
+
+		/* calc_sha（0x40002800）在本镜像的 cpu1 上不使用，槽位让给 qspi1：
+		 * 硬件只有 8 个槽（CONFIG_IOPMP_SLOTS=8），加 qspi1 后必须减一条。 */
+
+		nist_trng_self: iopmp_self_partitions@40004000 {
+			label = "nist_trng";
+			reg = <0x40004000 0x0 DT_SIZE_K(16)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		sec_cpu_intr_self: iopmp_self_partitions@40022028 {
+			label = "sec_cpu_intr";
+			reg = <(0x40022000 + 0x28) 0x0 8>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		calc_aes_self: iopmp_self_partitions@40029000 {
+			label = "calc_aes";
+			reg = <0x40029000 0x0 DT_SIZE_K(2)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		i2c1_self: iopmp_self_partitions@400a0000 {
+			label = "i2c1";
+			reg = <0x400a0000 0x0 DT_SIZE_K(4)>;
+			attr = <(PMP_R | PMP_W)>;
+		};
+
+		/* qspi1（flash 主控，0x40000000+4KB）必须放行：本镜像在 cpu1 上
+		 * 仍初始化 flash 主控，下面的 per1 禁窗会把它一起拒掉。规则顺序
+		 * 从前往后优先，故这条必须排在 per1_self 之前。 */
+		qspi1_self: iopmp_self_qspi1@40000000 {
+			label = "qspi1_self";
+			reg = <0x40000000 0x0 DT_SIZE_K(4)>;
+			attr = <(PMP_R | PMP_W | PMP_X)>;
+		};
+
+		per1_self: iopmp_self_partitions@40000000 {
+			label = "per1";
+			reg = <0x40000000 0x0 DT_SIZE_K(256)>;
+			attr = <0>;
+		};
+
+		per2_self: iopmp_self_per2@400a0000 {
+			label = "per2";
+			reg = <0x400a0000 0x0 DT_SIZE_K(32)>;
+			attr = <0>;
+		};
+
+		all_self: iopmp_self_partitions@0 {
+			label = "all_self";
+			reg = <0x0 0x4 0x0>;
+			attr = <(PMP_R | PMP_W | PMP_X)>;
+		};
+	};
+
+	/* APP_CPUI/APP_CPUD */
+	iopmp1: iopmp@40001000 {
+		compatible = "linkedsemi,iopmp";
+		reg = <0x40001000 DT_SIZE_K(1)>;
+		partitions = <&iopmp_peer_partitions>;
+	};
+
+	/* APP_CPUS */
+	iopmp2: iopmp@40001400 {
+		compatible = "linkedsemi,iopmp";
+		reg = <0x40001400 DT_SIZE_K(1)>;
+		partitions = <&iopmp_self_partitions>;
+	};
+
+	/* DMAC1/ETH1/EMMC1 */
+	iopmp3: iopmp@40001800 {
+		compatible = "linkedsemi,iopmp";
+		reg = <0x40001800 DT_SIZE_K(1)>;
+		partitions = <&iopmp_peer_partitions>;
+	};
+
+	/* DMAC2/ETH2/EMMC2 */
+	iopmp4: iopmp@40001c00 {
+		compatible = "linkedsemi,iopmp";
+		reg = <0x40001c00 DT_SIZE_K(1)>;
+		partitions = <&iopmp_peer_partitions>;
+	};
+
+	/* USB2/SHA512/LTPI */
+	iopmp5: iopmp@40002000 {
+		compatible = "linkedsemi,iopmp";
+		reg = <0x40002000 DT_SIZE_K(1)>;
+		partitions = <&iopmp_peer_partitions>;
+	};
+};
+
+/* ---- 看门狗实例 ----
+ *
+ * pmu_iwdg 是全片复位源，standalone wdt 工程只为破坏性构建使能它；
+ * 本镜像保持使能但上电不武装（CONFIG_WDT_DISABLE_AT_BOOT）。
+ */
+&sec_iwdg {
+	status = "okay";
+};
+
+&pmu_iwdg {
+	status = "okay";
+};
+
+/* ---- cpu1 RAM：本地验证版扩到 512 KB ----
+ *
+ * 2os_cpu1_xip 板型把 cpu1 的 0x100C0000..0x10100000 划成 sram_ro（"代码区"），
+ * 但 XIP 镜像的代码/只读数据都在 flash（zephyr,flash = flash_xip_partition），
+ * 这段 RAM 在链接里根本没人用。这里把 sram_ro 关掉、sram 从 0x100C0000 起
+ * 给满 512 KB（物理 SRAM 到 0x10140000 为止）。
+ *
+ * ⚠️ 这是 810 本地验证用的放宽；移植到 prot（或板级 SRAM 更小）时必须按
+ * 实际容量裁剪测试项，见 apps/itest/810-MIGRATION.md。
+ */
+&sram_ro {
+	status = "disabled";
+};
+
+&sram {
+	reg = <0x100c0000 DT_SIZE_K(512)>;
+};

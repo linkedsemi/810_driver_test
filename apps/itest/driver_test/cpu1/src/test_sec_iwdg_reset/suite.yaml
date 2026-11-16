@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# sec_iwdg_reset —— 两个看门狗复位（sec_iwdg HART reset + pmu 全片复位）。
+#
+# 测试体在 Phase 0 装狗且不喂，等硬件复位；复位后同一固件的 SYS_INIT 续跑
+# Phase 1 判卷并在串口打印 PASS/FAIL。execution.class: destructive，
+# 批量运行不会自动触发，只能显式 `itest run sec_iwdg_reset`。
+
+schema: itest-suite/1
+id: sec_iwdg_reset
+selection_id: sec_iwdg_reset
+name: sec_iwdg_reset
+command: sec_iwdg_reset
+description: |
+  sec_iwdg 触发 HART 复位（SEC_IWDT_HART_RESET）与 pmu_iwdg 触发全片复位
+  （SYS_IWDT_FULL_RESET）两条破坏性状态机；复位原因在下次启动时判定。
+core: primary
+sources:
+  - wdt_destructive_test.c
+  - wdt_pmu_reset_test.c
+  - wdt_reset_suites.c
+includes:
+  - .
+conf:
+  - conf/sec_iwdg_reset.conf
+overlay: []
+defines: []
+capabilities: []
+suites:
+  - name: sec_iwdg_sec_reset
+    display: alone
+    class: destructive
+  - name: sec_iwdg_pmu_reset
+    display: alone
+    class: destructive
+execution:
+  class: destructive
+  dispatch: false
+  # 包内两条状态机分别触发 HART 复位与全片复位，两个级别都声明。
+  reset: hart
+  reset_after: chip
+  timeout_ms: 300000
+status: blocked
+blocked_reason: |
+  迁移中：编译闭合已保证；复位后的 PASS/FAIL 为串口裁决，需上板确认。
+unblock_conditions:
+  - 上板 `itest run sec_iwdg_reset`：两次复位后串口分别出现 SEC_IWDT_HART_RESET / SYS_IWDT_FULL_RESET 的 PASS。
+dependencies: []
+resources: []
+budget:
+  rom_kb: 8
+  ram_kb: 2
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+adaptations:
+  - 去掉旧 shell 触发（itest hwreset）；改为 ztest 触发 Phase 0 + SYS_INIT 续跑 Phase 1。
+  - 两个状态机同包，但各自独立 suite，避免一次复位吞掉另一条。

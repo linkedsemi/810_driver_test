@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# trng（driver_test / cpu1）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: trng
+selection_id: trng
+name: trng
+command: trng
+description: |
+  TRNG 双实例（trng1 系统熵源 / trng0 APB RO）随机质量与
+  并发/中断路径。trng0 与 trng1 是两个外设，各自成套件。
+core: primary
+sources:
+  - trng_test.c
+includes:
+  - .
+conf:
+  - conf/trng.conf
+overlay:
+  - overlay/trng.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: trng0
+    display: alone
+  - name: trng1
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 180000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run trng` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 原 main.c 只提供 trng_dev/trng0_dev 与 LOG_MODULE_REGISTER：设备改为包内定义，日志模块在包内注册（否则 cpu1 deferred 日志模式链接期缺 log_dynamic 符号）。
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

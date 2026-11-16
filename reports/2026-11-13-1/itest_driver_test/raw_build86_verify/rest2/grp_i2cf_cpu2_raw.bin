@@ -1,0 +1,105 @@
+[itest-cpu2] resync start 'i2cf' (selector 0x1e5c, run 5a17deff)
+[itest-cpu2] ===== run 'i2cf' =====
+[itest-cpu2] [cpu2] i2cf
+Running TESTSUITE i2cf
+===================================================================
+START - addr_7bit_field
+INFO addr_7bit_field: max_ok=0x7f,ovf_readback=0
+ PASS - addr_7bit_field in 0.005 seconds
+===================================================================
+START - callback_register
+ PASS - callback_register in 0.001 seconds
+===================================================================
+START - cold_reset_state
+INFO cold_reset_state: reg_enable=0x1,intr_msk=0x3,scl_hold=0x155
+ PASS - cold_reset_state in 0.006 seconds
+===================================================================
+START - concurrent_fill
+INFO concurrent_fill: threads=2,rounds=4,channels=16
+ PASS - concurrent_fill in 0.006 seconds
+===================================================================
+START - device_ready
+ PASS - device_ready in 0.001 seconds
+===================================================================
+START - duplicate_addr_rejected
+E: i2cf@40091800: operation fail: addr[0x50] is duplicated with channel 1
+ PASS - duplicate_addr_rejected in 0.007 seconds
+===================================================================
+START - en_clears_table
+ PASS - en_clears_table in 0.001 seconds
+===================================================================
+START - enable_channel_boundary
+E: i2cf@40091800: i2c filter index invalid
+E: i2cf@40091800: i2c filter index invalid
+ PASS - enable_channel_boundary in 0.008 seconds
+===================================================================
+START - enum_matrix
+I: EM_PRESCAN downstream_count=1 addrs=50 
+I: EM_P0 addr=0x33 pat=a55a1122 wr=-5 rd=-5 chk=00000000
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_i2cf/i2cf_enum.c:305: em_p0_check: (wr is non-zero)
+P0 bypass write to 0x33 failed (-5)
+ FAIL - enum_matrix in 0.070 seconds
+===================================================================
+START - fill_dump_roundtrip
+ PASS - fill_dump_roundtrip in 0.001 seconds
+===================================================================
+START - filter_blocks_nonwhitelist
+E: i2cf@40091800: address beyond whitelist: i2c@0x50
+
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_i2cf/i2cf_test.c:942: i2cf_filter_blocks_nonwhitelist: (ret_blocked < 0 is false)
+non-whitelisted 0x50 must be blocked (whitelist=0x2a), got 0
+ FAIL - filter_blocks_nonwhitelist in 0.041 seconds
+===================================================================
+START - filter_passthrough_whitelist
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_i2cf/i2cf_test.c:1069: i2cf_filter_passthrough_whitelist: (readback not equal to pattern)
+passthrough data mismatch: got 00 00 00 00 00 00 00 00
+ FAIL - filter_passthrough_whitelist in 0.059 seconds
+===================================================================
+START - filter_set_bits
+ PASS - filter_set_bits in 0.001 seconds
+===================================================================
+START - invalid_args
+E: i2cf@40091800: i2c filter index invalid
+E: i2cf@40091800: i2c filter index invalid
+E: i2cf@40091800: i2c filter bitmap is NULL
+E: i2cf@40091800: i2c filter bitmap is NULL
+ PASS - invalid_args in 0.016 seconds
+===================================================================
+START - isr_addr_beyond_whitelist
+E: i2cf@40091800: address beyond whitelist: i2c@0x33
+
+INFO isr_addr_beyond_whitelist: target=0x33,blocked_ret=-5,isr_count=1,nw=0x3300,nw_addr=0x33,nw_cmd=0
+ PASS - isr_addr_beyond_whitelist in 0.015 seconds
+===================================================================
+START - master_eeprom_rw
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_i2cf/i2cf_test.c:669: i2cf_master_eeprom_rw: (i2c_burst_read(master, slave, 0x00, readback, sizeof(readback)) is non-zero)
+eeprom read
+ FAIL - master_eeprom_rw in 0.039 seconds
+===================================================================
+START - scl_hold_time_roundtrip
+ PASS - scl_hold_time_roundtrip in 0.001 seconds
+===================================================================
+START - slave_addr_scan
+INFO slave_addr_scan: range=08..77,count=1,addrs=50 
+ PASS - slave_addr_scan in 0.020 seconds
+===================================================================
+START - switch_master_filter
+INFO switch_master_filter: PE02_func_i2c4=0,PE02_func_i2cf4=1
+ PASS - switch_master_filter in 0.006 seconds
+===================================================================
+TESTSUITE i2cf failed.
+[itest-cpu2] i2cf                         FAIL (15/19)
+[itest-cpu2] casecap FAIL i2cf/enum_matrix run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/filter_blocks_nonwhitelist run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/filter_passthrough_whitelist run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/master_eeprom_rw run=1 pass=0 skip=0
+[itest-cpu2] ===== 'i2cf' done -> FAIL =====
+[itest-cpu2] casecap FAIL i2cf/enum_matrix run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/filter_blocks_nonwhitelist run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/filter_passthrough_whitelist run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL i2cf/master_eeprom_rw run=1 pass=0 skip=0
+[itest-cpu2] resync sent 19 case(s) pass=15 fail=4 skip=0 notrun=0

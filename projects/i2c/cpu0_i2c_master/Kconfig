@@ -1,0 +1,21 @@
+# Application Kconfig for cpu0_i2c_master (i2c controller/master).
+#
+# 同一份 master 固件供全部 case 共用，总线基础速率由 case 的
+# controller.overlay 里 i2c5.bus-frequency 决定（固件按 DT 映射到
+# I2C_SPEED_* 档）；本符号只控制 i2c_wave 是否逐轮交替 100K/400K：
+#   - 默认 (n)：固定按 DT 速率；
+#   - =y：case_pure_i2c_alt_100k_400k —— 逐轮交替 100K/400K 并分组计时上报。
+#
+# 本文件成为本核的 KCONFIG_ROOT（zephyr/cmake/modules/kconfig.cmake 在
+# APPLICATION_SOURCE_DIR/Kconfig 存在时即选用它）；末尾 source "Kconfig.zephyr"
+# 拉入完整内核配置树。
+config I2C_TEST_WAVE_ALT_RATE
+	bool "Alternate 100K/400K I2C bus rate across i2c_wave rounds"
+	default n
+	help
+	  When enabled, the i2c_wave test alternates the I2C bus speed between
+	  standard (100K) and fast (400K) on every round, and measures the
+	  write+read transfer time per rate group to prove the runtime rate
+	  switch took effect.
+
+source "Kconfig.zephyr"

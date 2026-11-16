@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# i3c_controller —— 双核 I3C 协议的 cpu1 半边（controller / 主机，i3c5）。
+#
+# 与 i3c_target 共用 selection_id `i3c`。本侧一个套件 `i3c`，用例逐项驱动
+# target，等待对方的 ready IBI，再在总线上做写/读/IBI/CCC 判定。
+
+schema: itest-suite/1
+id: i3c_controller
+selection_id: i3c
+name: i3c_controller
+command: i3c
+description: |
+  cpu1 侧（controller）：i3c5 带内控制器对 cpu2 的 i3c6 target 跑 30+ 项协议
+  用例（写/读/写读/IBI/hot-join/CCC/异常路径）。每项开始前等 target 的
+  ready IBI，超时即判该项失败。
+core: primary
+sources:
+  - i3c_controller_test.c
+  - i3c_ctrl_main.c
+includes:
+  - .
+conf:
+  - conf/i3c_controller.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: i3c
+    display: alone
+    class: peer
+
+execution:
+  class: peer
+  # 本包是驱动方，自己不被派发。
+  dispatch: false
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：编译与声明闭合已保证，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run i3c`：本侧 i3c 套件全部 PASS，且 cpu2 的 34 个套件同步 PASS。
+
+dependencies: []
+resources:
+  - id: i3c5
+    mode: exclusive
+
+budget:
+  rom_kb: 32
+  ram_kb: 16
+  stack_bytes: 8192
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 入口与总线辅助沿用旧套件自有文件 i3c_ctrl_main.c（原工程 main.c 的重构）。
+  - i3c5 节点与 pinmux 在平台层 app.overlay，包 overlay 为空。

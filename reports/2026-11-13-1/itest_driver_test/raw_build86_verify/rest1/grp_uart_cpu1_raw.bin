@@ -1,0 +1,15 @@
+
+[1;32muart:~$ [mitest run uart
+[itest] ===== run 'uart' =====
+[itest] cpu2: 0 case expected for 'uart'; no peer session
+[itest] [cpu1] uart
+Running TESTSUITE uart
+===================================================================
+START - skeleton_alive
+INFO skeleton_alive: catalog / case / result path ok
+ PASS - skeleton_alive in 0.006 seconds
+===================================================================
+TESTSUITE uart succeeded
+[itest] uart                         PASS (1/1)
+[itest] ===== 'uart' done -> PASS =====
+[1;32muart:~$ [m

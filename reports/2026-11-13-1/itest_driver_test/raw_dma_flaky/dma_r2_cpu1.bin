@@ -1,0 +1,7 @@
+
+[1;32muart:~$ [mitest run dma
+[itest] ===== run 'dma' =====
+[00:00:13.989,000] [1;31m<err> dma_dw_common: dmac@40042000: status_intr = 0[0m
+[itest] ===== cpu2 dma: FAIL =====
+[1;32muart:~$ [m[8D[J[00:00:13.989,000] [1;31m<err> dma_dw_common: dmac@40042000: status_intr = 0[0m
+[1;32muart:~$ [m[8D[J[1;32muart:~$ [m

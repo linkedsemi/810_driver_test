@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * 从 projects/qspi_flash_test/cpu1_qspi_flash_test/app.overlay 拆出：只保留非平台节点的片段。
+ * chosen / aliases / 分区 / 受保护节点已移到 app.overlay。
+ */
+
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * QSPI flash 单核测试 overlay（cpu1，lsqsh_evb@1os/lsqsh/cpu1）。
+ *
+ * 硬件：qspi2@40040000 + 板载 32 MiB Puya NOR（JEDEC ID 85 23 19）。
+ *       pinmux 走板载默认（PC05=CSN / PC06-09=DAT0-3 / PC10=SCK，FUNC4），
+ *       零外部接线。
+ *
+ * 配置与 linkedsemi_zephyr_project/samples/spi_ls_flash_nor/ 一致
+ * （该 sample 已实测跑通，是本工程的配置基准）。
+ */
+
+
+&qspi2 {
+	status = "okay";
+	auto-wait-ready;
+	auto-wait-interval = <1000>;
+
+};
+
+/* GPIO toggle 使能块统一走公共层（SPEC_REFERENCE §6.1.9 复用收敛）。
+ * GPIO toggle 仅 cpu1 使用，cpu2 侧固件不编入 gpio_toggle.c、不 include 本片段。 */

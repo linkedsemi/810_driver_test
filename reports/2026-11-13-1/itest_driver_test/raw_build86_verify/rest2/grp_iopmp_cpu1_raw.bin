@@ -1,0 +1,33 @@
+
+[1;32muart:~$ [mitest run iopmp
+[itest] ===== run 'iopmp' =====
+[itest] cpu2: 0 case expected for 'iopmp'; no peer session
+[itest] [cpu1] iopmp
+Running TESTSUITE iopmp
+===================================================================
+START - test_iopmp_idempotent_init
+ PASS - test_iopmp_idempotent_init in 0.001 seconds
+===================================================================
+START - test_iopmp_is_enable_after_init
+ PASS - test_iopmp_is_enable_after_init in 0.001 seconds
+===================================================================
+START - test_iopmp_multi_region
+INFO test_iopmp_multi_region: cfg1=0x1b,cfg2=0x19,cfg3=0x0b
+ PASS - test_iopmp_multi_region in 0.006 seconds
+===================================================================
+START - test_iopmp_napot_boundary
+ PASS - test_iopmp_napot_boundary in 0.001 seconds
+===================================================================
+START - test_iopmp_napot_encode_decode
+ PASS - test_iopmp_napot_encode_decode in 0.001 seconds
+===================================================================
+START - test_iopmp_napot_invalid_params
+ PASS - test_iopmp_napot_invalid_params in 0.001 seconds
+===================================================================
+START - test_iopmp_register_readback
+ PASS - test_iopmp_register_readback in 0.001 seconds
+===================================================================
+TESTSUITE iopmp succeeded
+[itest] iopmp                        PASS (7/7)
+[itest] ===== 'iopmp' done -> PASS =====
+[1;32muart:~$ [m

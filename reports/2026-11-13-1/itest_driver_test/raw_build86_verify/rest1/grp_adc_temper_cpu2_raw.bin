@@ -1,0 +1,53 @@
+[itest-cpu2] resync start 'adc_temper' (selector 0xae3c, run 5a171463)
+[itest-cpu2] ===== run 'adc_temper' =====
+[itest-cpu2] [cpu2] adc_temper
+Running TESTSUITE adc_temper
+===================================================================
+START - test_adc_channel_setup_invalid
+ PASS - test_adc_channel_setup_invalid in 0.001 seconds
+===================================================================
+START - test_adc_full_scale_bound
+INFO test_adc_full_scale_bound: raw=2221,t_deg=23,fs_max=4095
+ PASS - test_adc_full_scale_bound in 0.006 seconds
+===================================================================
+START - test_adc_rank_guard
+E: Regular Channel Mode Illegal rank
+E: Sampling error
+
+ PASS - test_adc_rank_guard in 0.006 seconds
+===================================================================
+START - test_adc_raw_not_boundary
+ PASS - test_adc_raw_not_boundary in 0.001 seconds
+===================================================================
+START - test_adc_read_returns_ok
+ PASS - test_adc_read_returns_ok in 0.001 seconds
+===================================================================
+START - test_adc_setup_variants
+E: Sampling error
+
+E: Sampling error
+
+E: Sampling error
+
+INFO test_adc_setup_variants: raw=2221,tries=1,t_deg=23
+ PASS - test_adc_setup_variants in 0.021 seconds
+===================================================================
+START - test_dual_sensor_agree
+E: Sampling error
+
+INFO test_dual_sensor_agree: raw1=2221,t1=23,raw2=2224,t2=23,diff=0,range=[0,50],max_diff=5
+ PASS - test_dual_sensor_agree in 0.020 seconds
+===================================================================
+START - test_multiple_adc_reads
+ PASS - test_multiple_adc_reads in 0.051 seconds
+===================================================================
+START - test_sampling_stability
+ PASS - test_sampling_stability in 0.203 seconds
+===================================================================
+START - test_temperature_in_range
+ PASS - test_temperature_in_range in 0.001 seconds
+===================================================================
+TESTSUITE adc_temper succeeded
+[itest-cpu2] adc_temper                   PASS (10/10)
+[itest-cpu2] ===== 'adc_temper' done -> PASS =====
+[itest-cpu2] resync sent 10 case(s) pass=10 fail=0 skip=0 notrun=0

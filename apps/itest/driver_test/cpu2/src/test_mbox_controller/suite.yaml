@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# mbox_controller（cpu2）—— 双核 MBOX 测试的 controller 半边。
+#
+# 来源：projects/mbox_test/cpu2_controller_mbox_test/src/{mbox_test_controller.c,mbox_cases.c}
+# 与 cpu1 的 mbox 包共用 selection_id `mbox`。
+#
+# 通道复用平台已有的 perf_ch5 / perf_ch6（原工程的 mbox_test_ch4/ch5）。
+
+schema: itest-suite/1
+id: mbox_controller
+selection_id: mbox
+name: mbox_controller
+command: mbox
+description: |
+  cpu2 controller：perf_ch5 发 5 条、perf_ch6 发 3 条 basic 帧并校验发送与
+  整 MTU 满帧；invalid 校验非法参数返回值；fifo_full 以 PREP/ACK 握手让
+  target 先屏蔽 IRQ，再突发 depth+2 帧验证 -ENOSPC 精确出现在第 depth+1 条。
+core: secondary
+sources:
+  - mbox_controller_test.c
+headers:
+  - mbox_test_protocol.h
+includes:
+  - .
+conf:
+  - conf/mbox_controller.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: mbox_ctrl
+    display: alone
+    class: peer
+
+execution:
+  class: peer
+  dispatch: false
+  reset: none
+  reset_after: none
+  timeout_ms: 60000
+
+status: blocked
+blocked_reason: |
+  迁移中：静态适配已完成，按任务要求只产出到 tmp/pack_staging，尚未编译与上板验证。
+unblock_conditions:
+  - 上板 `itest run mbox` 通过：cpu2 mbox_ctrl 三条用例 PASS，且 cpu1 mbox_target 三条用例 PASS。
+dependencies: []
+resources: []
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - DT 节点由 mbox_test_ch4/mbox_test_ch5 改为平台已有的 perf_ch5/perf_ch6（复用平台 consumer，不新增通道）。
+  - 去掉旧 report/test_results：每条检查改为 zassert（invalid 的 7 项非法参数返回值全部断言）。
+  - basic 开头先发 V2 RESET（seq=case 标记）清零 target 记账，使 ztest 用例顺序不影响结果。
+  - basic 的 MTU 满帧探针改用 V2 magic，避免被 target 计入 perf_ch5 的 5 条契约帧。
+  - fifo_full 以 target 的 mask ACK 与 drain DONE ACK 双握手，替代旧工程固定 500/800 ms 的盲等。
+  - invalid 的 size=0 与 mtu_get 观察项不再判负；size=0 不再实发，只保留只读日志。
+  - 不定义 test_main：本 app 的 cpu2/src/glue/peer_ready.c 已提供 k_sleep(K_FOREVER) 停泊入口，重复定义会链接冲突。

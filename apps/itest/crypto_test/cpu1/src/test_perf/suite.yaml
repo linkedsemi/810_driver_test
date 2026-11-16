@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# perf（crypto_test / cpu1）—— 硬件加密引擎吞吐 + 性能服务端。
+#
+# 对应旧整合套件 integrated/sets/itest_crypto 的 ITEST_SLOT(perf) 段
+# （cpu1 源码清单）与 projects/perf_test/cpu1_perf_test。
+
+schema: itest-suite/1
+id: perf
+selection_id: perf
+name: perf
+command: perf
+description: |
+  cpu1 硬件加密引擎吞吐：SHA256 / SHA512 / SM3 / AES-128 / SM4，每个算法
+  测 1/4/16/32 KB，并额外覆盖 SHA/SM3 的非对齐输入。另有本机侧的
+  flash 代理服务端与 perf_ch9 遥测中继，供 cpu2 的 perf_peer 使用。
+core: primary
+sources:
+  - perf_buf.c
+  - perf_crypto.c
+  - perf_dma.c
+  - perf_flash.c
+  - perf_flash_lock.c
+  - perf_mbox.c
+  - perf_proxy.c
+  - perf_services.c
+  - perf_telemetry.c
+  - perf_trng.c
+includes:
+  - .
+conf:
+  - conf/perf.conf
+  - conf/perf_drv.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: perf_crypto
+    display: alone
+  # 驱动侧吞吐：TRNG / 内存 DMA / NOR flash / mbox 回环。与加密吞吐同组，
+  # 因为 perf_test 原始工程就是一个镜像；cpu2 的 perf_peer 提供回环服务。
+  - name: perf_trng
+    display: alone
+    class: safe
+  - name: perf_dma
+    display: alone
+    class: safe
+  - name: perf_flash
+    display: alone
+    class: safe
+  - name: perf_mbox
+    display: alone
+    class: safe
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 120000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run perf` 通过，PERF 行与旧 integrated/ 套件一致。
+
+dependencies:
+  - mbedtls
+resources: []
+
+budget:
+  rom_kb: 32
+  ram_kb: 64
+  stack_bytes: 16384
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 源码与 projects/perf_test/cpu1_perf_test/src 下同名文件逐字节一致；未拷贝 main.c。
+  - 新增 perf_services.c：框架镜像没有包自有的 test_main()，旧 main.c 里的 perf_proxy_server_init()/perf_telemetry_init() 改为 APPLICATION SYS_INIT(60)，保证 shell 可用与 cpu2 派发之前两个服务已就绪。
+  - 平铺布局要求私有头在包根：perf_common.h、perf_proxy.h 从 projects/perf_test/include 拷入包根，内容不变。
+  - 包 conf 打开旧 perf_test prj.conf 里的 AES/SM4 硬件 ALT 与四个 CLOCK_RESET；平台基线只打开了 SHA/SM3 的硬件 ALT。
+  - overlay 为空：flash2 与 perf_ch5..perf_ch9 已是平台层节点（cpu1/app.overlay）。
+  - 未迁移 perf_dma/perf_flash/perf_mbox/perf_trng：旧 crypto 套件的 perf 槽位也未包含它们。

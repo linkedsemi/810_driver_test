@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# pwm（driver_test / cpu2）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: pwm
+selection_id: pwm
+name: pwm
+command: pwm
+description: |
+  片内 PWM（linkedsemi,ls-pwm）通道设置、周期/占空比与启停。
+  引脚沿用板级注释里给出的同一组，不作波形判据。
+core: secondary
+sources:
+  - pwm_test.c
+includes:
+  - .
+conf:
+  - conf/pwm.conf
+overlay:
+  - overlay/pwm.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: pwm
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 60000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run pwm` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

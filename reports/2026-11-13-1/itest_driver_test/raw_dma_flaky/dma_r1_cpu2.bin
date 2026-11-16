@@ -1,0 +1,41 @@
+[itest-cpu2] resync start 'dma' (selector 0x8d48, run 5a17de57)
+[itest-cpu2] ===== run 'dma' =====
+[itest-cpu2] [cpu2] dma
+Running TESTSUITE dma
+===================================================================
+START - test_dma_channel_config_stop
+ PASS - test_dma_channel_config_stop in 0.003 seconds
+===================================================================
+START - test_dma_dmac2_transfer
+INFO test_dma_dmac2_transfer: bytes=256,status=1
+ PASS - test_dma_dmac2_transfer in 0.006 seconds
+===================================================================
+START - test_dma_invalid_channel
+E: dmac@40041000: invalid dma channel 99
+INFO test_dma_invalid_channel: dma_config(99) ret=-22
+ PASS - test_dma_invalid_channel in 0.009 seconds
+===================================================================
+START - test_dma_lli_chain
+INFO test_dma_lli_chain: blocks=2,block_size=64,status=1
+ PASS - test_dma_lli_chain in 0.007 seconds
+===================================================================
+START - test_dma_loop_transfer
+ PASS - test_dma_loop_transfer in 0.005 seconds
+===================================================================
+START - test_dma_multi_channel_concurrent
+INFO test_dma_multi_channel_concurrent: done0=1,done1=1,st0=1,st1=1
+ PASS - test_dma_multi_channel_concurrent in 0.007 seconds
+===================================================================
+START - test_dma_transfer_ones_zeros
+E: dmac@40041000: status_intr = 0
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu2/src/test_dma/dma_test.c:151: dma_test_dma_transfer_ones_zeros: (dma_done is false)
+timeout (ones)
+ FAIL - test_dma_transfer_ones_zeros in 0.130 seconds
+===================================================================
+TESTSUITE dma failed.
+[itest-cpu2] dma                          FAIL (6/7)
+[itest-cpu2] casecap FAIL dma/test_dma_transfer_ones_zeros run=1 pass=0 skip=0
+[itest-cpu2] ===== 'dma' done -> FAIL =====
+[itest-cpu2] casecap FAIL dma/test_dma_transfer_ones_zeros run=1 pass=0 skip=0
+[itest-cpu2] resync sent 7 case(s) pass=6 fail=1 skip=0 notrun=0

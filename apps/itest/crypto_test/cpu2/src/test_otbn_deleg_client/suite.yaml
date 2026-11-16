@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# otbn_deleg_client —— OTBN ECDSA delegation 的 cpu2 半边（CLIENT / secondary）。
+#
+# 与 otbn_deleg_server 共用 selection_id `otbn_deleg`：`itest run otbn_deleg`
+# 一次覆盖两核。本核的 mbedtls_ls_otbn_ecdsa_* 入口是 delegation stub，每次
+# genkey/sign/verify 都是经 otbn_crypto mbox 到 cpu1 的真实 round-trip。
+#
+# 迁移来源：projects/otbn_delegation_test（case_default 主矩阵）
+#   tests/src/otbn_delegation_test.c + tests/include/otbn_delegation_test_protocol.h
+
+schema: itest-suite/1
+id: otbn_deleg_client
+selection_id: otbn_deleg
+name: otbn_deleg_client
+command: otbn_deleg_client
+description: |
+  cpu2 侧（client）：把 {P256,P384,SM2} x {genkey,sign,verify} 与越白名单曲线
+  拒绝矩阵全部代理到 cpu1；verify 用例同时验证被篡改的签名必须被拒绝，
+  用来识破"代理空转但总报成功"的假 PASS。
+core: secondary
+sources:
+  - otbn_deleg_init.c
+  - otbn_delegation_test.c
+includes:
+  - .
+conf: []
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: otbn_deleg
+    display: alone
+
+execution:
+  class: peer
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run otbn_deleg`：本核代理矩阵全部 PASS，且 cpu1 侧本地矩阵同步 PASS。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 96
+  ram_kb: 64
+  stack_bytes: 24576
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 只迁 case_default 主矩阵：TU 取 tests/src/otbn_delegation_test.c（协议头平铺），bench/soak/rsa/slot/iso 等编译期变体未迁。
+  - 原 cpu2_controller_otbn_delegation_test/src/main.c 删除：ls_otbn_delegation_client_init() 移入 otbn_deleg_init.c 的 SYS_INIT(APPLICATION,10)，zt_init/zt_run_all 由 itest 框架结果面与 START_GROUP 派发取代。
+  - otbn_deleg_init.c 另提供 test_main() = k_sleep(K_FOREVER)，拦住 ztest 上电自跑全部套件；并在此完成 itest_rsync_init_secondary() 与 READY/心跳上报。
+  - prj.conf 前半段是 itest cpu2 基线（ZTEST_SHELL=n / TC_UTIL_USER_OVERRIDE / LOG_MODE_MINIMAL），mbedtls/OTBN 段与 projects/otbn_delegation_test/cpu2_controller_otbn_delegation_test/prj.conf 一致（DELEGATION_CLIENT，不选本地 OTBN ALT）。
+  - app.overlay 只迁 uart5/sram/mbox 平台段，不使能 trng1（同一物理熵源由 cpu1 独占）。

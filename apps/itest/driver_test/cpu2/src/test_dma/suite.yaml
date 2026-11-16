@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# dma（driver_test / cpu2）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: dma
+selection_id: dma
+name: dma
+command: dma
+description: |
+  DMAC1/DMAC2 内存到内存搬运：通道、块长、中断与错误路径。
+  破坏性用例（dma_destructive_test.c）不进本包，等 `itest hwreset` 落地。
+core: secondary
+sources:
+  - dma_test.c
+includes:
+  - .
+conf:
+  - conf/dma.conf
+overlay:
+  - overlay/dma.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: dma
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 120000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run dma` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

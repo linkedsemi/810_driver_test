@@ -1,0 +1,199 @@
+#include "lsqsh_pinctrl_pfr_tpm.dtsi"
+#include <zephyr/dt-bindings/adc/ls-adc.h>
+
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * driver_test / cpu2 平台层 DT（不是测试包）。
+ *
+ * 内容来源：common/cpu2_console_uart5.overlay + integrated/sets/itest_all/cpu2/
+ * app.overlay（已上板验证）+ 各测试工程 app.overlay 里被拆出的平台片段。
+ *
+ * 内存布局（sram_ro/sram）由板级 lsqsh_evb_cpu2_2os.overlay 给，这里不重复。
+ * MBOX 布局与 cpu1 完全一致（5..9）；两核不一致会静默串道。
+ */
+
+/ {
+	aliases {
+		/* adc_temper 包：两个片内温度通道 */
+		testadc = &adc1;
+		testadc2 = &adc2;
+
+		/* i2cf 包：被测滤波器 / 旁路 master / 上游 master / 片内 target */
+		i2cfilter = &i2cf4;
+		i2cmaster = &i2c4;
+		i2cfupstream = &i2c2;
+		i2ctargeteeprom = &target_eeprom;
+
+		/* spi_spif 包（2026-11-13 按 prot 模块归属表从 cpu1 移来）：
+		 * spif3 同时用于 spif 套件（filter 实例）与 spi_flash 套件（master）；
+		 * flash4_0 是 spif3->spi4 通路上的 NOR。 */
+		spif = &spif3;
+		spifilter = &spif3;
+		spifiltermaster = &spif1;
+		spifmaster = &spif1;
+		spiflash = &flash4_0;
+	};
+
+	chosen {
+		/* 810 所有 cpu2 测试工程共用 uart5（TX=PN14 / RX=PN13，115200） */
+		zephyr,console = &uart5;
+		zephyr,shell-uart = &uart5;
+	};
+};
+
+/* ---- 控制台：uart5，PN14/PN13 ---- */
+&pinctrl {
+	uart5_tx_pn14: uart5_tx_pn14 {
+		pinmux = <UART5_TXD_FUNC4_PN14_PINMUX>;
+	};
+
+	uart5_rx_pn13: uart5_rx_pn13 {
+		pinmux = <UART5_RXD_FUNC4_PN13_PINMUX>;
+		input-enable;
+	};
+};
+
+&uart4 {
+	status = "disabled";
+};
+
+&uart5 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart5_tx_pn14 &uart5_rx_pn13>;
+	pinctrl-names = "default";
+};
+
+/* prot 的 cpu2 不启用 trng1；同一物理 DWTRNG 由 cpu1 独占。 */
+&trng1 {
+	status = "disabled";
+};
+
+/* DMAC 归 cpu2（prot 模块归属表），但使能不放在平台层：由真正用它的
+ * 测试包（dma、spi_spif）在自己的 overlay 里声明，屏蔽这些包后 DMAC
+ * 不会白白常驻。cpu1 侧不使能 dmac1/dmac2（一个 DMAC 只能一个核使能中断）。 */
+
+/* ---- spif3 -> spi4 -> flash4_0 通路的 NOR 节点 ----
+ * 只有 nodemap/驱动身份，引脚与 cs-gpios 由 spi_spif 包声明。
+ */
+&spi4 {
+	flash4_0: flash4@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(50)>;
+		spi-max-buswidth = <4>;
+		re-init-support;
+		status = "okay";
+	};
+};
+
+/* ---- I3C6 target / I2C6 slave（cpu2 承担 target 角色）---- */
+
+&i3c6_scl_pj08 {
+	drive-push-pull;
+};
+
+&i3c6_sda_pj09 {
+	drive-push-pull;
+};
+
+&i3c6 {
+	status = "okay";
+	is-secondary;
+	/* Priority 1 vs 7 made no difference back when this core still ran
+	 * deferred logging (27/35 and 29/35 against a 28/35 baseline), so the
+	 * target's refill is not being preempted by other IRQs.  The real cause
+	 * of those numbers was the log thread; with CONFIG_LOG_MODE_MINIMAL the
+	 * controller side measures 35/35.  Priority 7 stays as the A/B winner of
+	 * that series. */
+	interrupts = <I3C6_IRQN 7>;
+	tgt-pid = <0x0208 0x13811000>;
+	dcr = <0x4>;
+	bcr = <0x06>;
+	static-address = <0x5a>;
+
+	pinctrl-0 = <
+		&i3c6_scl_pj08
+		&i3c6_sda_pj09
+	>;
+	pinctrl-1 = <
+		&I2C6_scl_PJ08
+		&I2C6_sda_PJ09
+	>;
+	pinctrl-names = "default", "pinmux_i2c";
+};
+
+&i2c6 {
+	status = "okay";
+	pinctrl-noinit;
+	bus-frequency = <400000>;
+};
+
+/* ---- i2cf 链路：i2c2 = 上游 master，i2c3 = 纯从机 ----
+ *
+ * pfr_tpm 模块给 i2c1..i2c4 一律标了 `pinctrl-noinit`（它们是各 i2cfN 的
+ * 配对控制器，引脚默认归滤波器）。i2c_ls 驱动只在 !pinctrl_noinit 时于 init
+ * 挂 pinctrl（zephyr/drivers/i2c/i2c_ls.c:901），所以这两处必须去掉该标记，
+ * 否则引脚停在模拟态，症状会伪装成"接线错/器件不在位"。
+ * 属于平台层的引脚归属，故不留在测试包里。
+ */
+&i2c2 {
+	/delete-property/ pinctrl-noinit;
+};
+
+&i2c3 {
+	/delete-property/ pinctrl-noinit;
+};
+
+/* ---- MBOX 消费者（与 cpu1 完全一致；B6 与新框架 port 对齐）---- */
+&mbox {
+	rlog_channel: rlog_channel {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 8 64 8 64>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch5: perf_ch5 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 6 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch6: perf_ch6 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 7 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch9: perf_ch9 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 8 128 2 128 2>;
+		mbox-names = "mbox";
+	};
+
+	mode_ch: mode_ch {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 9 32 1 32 1>;
+		mbox-names = "mbox";
+	};
+};
+
+/* 本核自己的看门狗（app_iwdg 套件用；破坏性 HART 复位的 quick 用例
+ * 需要互斥 DT 配置，留在 standalone 工程里）。 */
+&app_iwdg {
+	status = "okay";
+};
+
+/* ---- qspi2 上的 NOR：flash2 ----
+ * 节点身份与地址归平台，引脚/cs 由 qspi_flash 包声明。
+ */
+&qspi2 {
+	flash2: flash2@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(50)>;
+		spi-max-buswidth = <4>;
+		status = "okay";
+	};
+};

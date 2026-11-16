@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * 从 projects/sec_iwdg_cpu1_test/cpu1_sec_iwdg_test/app.overlay 拆出：只保留非平台节点的片段。
+ * chosen / aliases / 分区 / 受保护节点已移到 app.overlay。
+ */
+
+/*
+ * WDT test overlay (cpu1, lsqsh_evb)
+ * 使能 sec_iwdg 看门狗实例。
+ */
+
+
+&sec_iwdg {
+	status = "okay";
+};

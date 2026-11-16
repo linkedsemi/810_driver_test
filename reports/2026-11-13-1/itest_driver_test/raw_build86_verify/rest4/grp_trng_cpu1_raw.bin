@@ -1,0 +1,103 @@
+
+[1;32muart:~$ [mitest run trng
+[itest] ===== run 'trng' =====
+[itest] cpu2: 0 case expected for 'trng'; no peer session
+[itest] [cpu1] trng0
+Running TESTSUITE trng0
+===================================================================
+START - apb_basic_16
+ PASS - apb_basic_16 in 0.001 seconds
+===================================================================
+START - apb_distinct_32
+ PASS - apb_distinct_32 in 4.591 seconds
+===================================================================
+START - apb_invalid_args
+ PASS - apb_invalid_args in 0.001 seconds
+===================================================================
+START - apb_isr_busywait
+ PASS - apb_isr_busywait in 0.041 seconds
+===================================================================
+START - apb_large_1024
+ PASS - apb_large_1024 in 2.395 seconds
+===================================================================
+START - apb_monobit_8k
+INFO apb_monobit_8k: ones=32417,percent=49.46
+ PASS - apb_monobit_8k in 2.376 seconds
+===================================================================
+START - apb_not_all_ff
+ PASS - apb_not_all_ff in 0.500 seconds
+===================================================================
+START - apb_not_all_zero
+ PASS - apb_not_all_zero in 0.502 seconds
+===================================================================
+START - apb_throughput
+INFO apb_throughput: bytes=4096,us=1288590,mb_s=0.0032,kb_s=3.18,mbps=0.03
+[00:00:40.809,000] [0m<inf> trng_test: trng0 throughput: 4096 bytes in 1288590 us (0.0032 MB/s, 3.18 KB/s, 0.03 Mbps)[0m
+ PASS - apb_throughput in 1.296 seconds
+===================================================================
+TESTSUITE trng0 succeeded
+[itest] trng0                        PASS (9/9)
+[itest] [cpu1] trng1
+Running TESTSUITE trng1
+===================================================================
+START - autocorr_8k
+INFO autocorr_8k: max_abs_r=0.01077,lag=4,gate=0.02344
+ PASS - autocorr_8k in 0.066 seconds
+===================================================================
+START - basic_16
+ PASS - basic_16 in 0.001 seconds
+===================================================================
+START - block_freq_8k
+INFO block_freq_8k: blocks=128,chi_square=152.20,lo=32.0,hi=224.0
+ PASS - block_freq_8k in 0.014 seconds
+===================================================================
+START - concurrent_get
+INFO concurrent_get: ret0=0,ret1=0
+ PASS - concurrent_get in 0.008 seconds
+===================================================================
+START - distinct_32
+ PASS - distinct_32 in 0.003 seconds
+===================================================================
+START - invalid_args
+ PASS - invalid_args in 0.001 seconds
+===================================================================
+START - isr_busywait
+ PASS - isr_busywait in 0.001 seconds
+===================================================================
+START - isr_nonblock
+INFO isr_nonblock: first_got=0,len=64
+INFO isr_nonblock: second_got=64,len=64
+ PASS - isr_nonblock in 0.028 seconds
+===================================================================
+START - large_1024
+ PASS - large_1024 in 0.001 seconds
+===================================================================
+START - long_seq_1m
+INFO long_seq_1m: bytes=1048576,us=793837,ones_pct=50.042
+ PASS - long_seq_1m in 0.800 seconds
+===================================================================
+START - monobit_8k
+INFO monobit_8k: ones=32661,percent=49.84
+ PASS - monobit_8k in 0.011 seconds
+===================================================================
+START - not_all_ff
+ PASS - not_all_ff in 0.001 seconds
+===================================================================
+START - not_all_zero
+ PASS - not_all_zero in 0.001 seconds
+===================================================================
+START - runs_8k
+INFO runs_8k: runs=32904,pi=0.50031,z=0.751
+ PASS - runs_8k in 0.015 seconds
+===================================================================
+START - throughput_64k
+INFO throughput_64k: bytes=65536,us=29075,mbps=18.03
+[00:00:42.073,000] [0m<inf> trng_test: throughput: 65536 bytes in 29075 us (18.03 Mbps)[0m
+ PASS - throughput_64k in 0.035 seconds
+===================================================================
+TESTSUITE trng1 succeeded
+[itest] trng1                        PASS (15/15)
+[itest] ===== 'trng' done -> PASS =====
+[1;32muart:~$ [m[8D[J[00:00:40.809,000] [0m<inf> trng_test: trng0 throughput: 4096 bytes in 1288590 us (0.0032 MB/s, 3.18 KB/s, 0.03 Mbps)[0m
+[1;32muart:~$ [m[8D[J[00:00:42.073,000] [0m<inf> trng_test: throughput: 65536 bytes in 29075 us (18.03 Mbps)[0m
+[1;32muart:~$ [m[8D[J[1;32muart:~$ [m

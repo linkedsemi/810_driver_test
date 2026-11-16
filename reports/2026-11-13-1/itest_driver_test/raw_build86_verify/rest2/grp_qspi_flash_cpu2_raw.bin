@@ -1,0 +1,242 @@
+[itest-cpu2] resync start 'qspi_flash' (selector 0x919c, run 5a17f436)
+[itest-cpu2] ===== run 'qspi_flash' =====
+[itest-cpu2] [cpu2] qspi_flash_calib
+Running TESTSUITE qspi_flash_calib
+===================================================================
+START - calib_status_expected
+INFO calib_status_expected: status=1,calib_disabled=0
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=1 cap_dly=2 (calib_combo=0x05)
+ PASS - calib_status_expected in 0.041 seconds
+===================================================================
+START - calib_status_null
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=1 cap_dly=2 (calib_combo=0x05)
+ PASS - calib_status_null in 0.037 seconds
+===================================================================
+START - set_freq_above_max_rejected
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+E: qspi2@40040000: SPI freq 200000001 > bus 200000000
+INFO set_freq_above_max_rejected: set=0,reinit=-19
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=1 cap_dly=2 (calib_combo=0x05)
+ PASS - set_freq_above_max_rejected in 0.074 seconds
+===================================================================
+START - set_freq_below_min_rejected
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+E: qspi2@40040000: clk_cyc 32 out of range
+INFO set_freq_below_min_rejected: set=0,reinit=-19
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=0 cap_dly=0 (calib_combo=0x02)
+ PASS - set_freq_below_min_rejected in 0.069 seconds
+===================================================================
+START - set_freq_boundary_6m25_accepted
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: hw config: spi=6250000 Hz cap_neg=0 cap_dly=0 (calib_combo=0x02)
+INFO set_freq_boundary_6m25_accepted: set=0,reinit=0
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=0 cap_dly=0 (calib_combo=0x02)
+ PASS - set_freq_boundary_6m25_accepted in 0.073 seconds
+===================================================================
+START - set_freq_zero_silent
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: hw config: spi=0 Hz cap_neg=0 cap_dly=0 (calib_combo=0x02)
+INFO set_freq_zero_silent: set=0,reinit=0
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: Already executed calibration.
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=0 cap_dly=0 (calib_combo=0x02)
+ PASS - set_freq_zero_silent in 0.071 seconds
+===================================================================
+TESTSUITE qspi_flash_calib succeeded
+[itest-cpu2] qspi_flash_calib             PASS (6/6)
+[itest-cpu2] [cpu2] qspi_flash_id
+Running TESTSUITE qspi_flash_id
+===================================================================
+START - four_byte_mode_unknown_mfr
+E: flash2@0 jedec id:0x20 unkown
+INFO four_byte_mode_unknown_mfr: mfr=20,ret=-6,en4b=0
+ PASS - four_byte_mode_unknown_mfr in 0.008 seconds
+===================================================================
+START - get_parameters
+INFO get_parameters: write_block_size=4096,erase_value=0xff
+ PASS - get_parameters in 0.006 seconds
+===================================================================
+START - jedec_id_cached
+INFO jedec_id_cached: live=204020,cached=204020,ret=0
+ PASS - jedec_id_cached in 0.005 seconds
+===================================================================
+START - jedec_id_match
+INFO jedec_id_match: id=204020,ret=0
+ PASS - jedec_id_match in 0.004 seconds
+===================================================================
+START - jedec_id_null_arg
+ PASS - jedec_id_null_arg in 0.001 seconds
+===================================================================
+START - line_width_set
+INFO line_width_set: bad=-22,ok=0
+ PASS - line_width_set in 0.004 seconds
+===================================================================
+START - sfdp_header
+INFO sfdp_header: sfdp=53464450,ret=0
+ PASS - sfdp_header in 0.004 seconds
+===================================================================
+START - size_runtime
+INFO size_runtime: flash_size=67108864
+INFO size_runtime: last_byte_ret=0,over_end_ret=-22
+ PASS - size_runtime in 0.009 seconds
+===================================================================
+TESTSUITE qspi_flash_id succeeded
+[itest-cpu2] qspi_flash_id                PASS (8/8)
+[itest-cpu2] [cpu2] qspi_flash_rw
+Running TESTSUITE qspi_flash_rw
+===================================================================
+START - erase_non_sector_multiple_rejected
+ PASS - erase_non_sector_multiple_rejected in 0.001 seconds
+===================================================================
+START - erase_sector_all_ff
+ PASS - erase_sector_all_ff in 0.015 seconds
+===================================================================
+START - erase_unaligned_addr_rejected
+ PASS - erase_unaligned_addr_rejected in 0.001 seconds
+===================================================================
+START - read_past_end_rejected
+INFO read_past_end_rejected: flash_size=67108864,ret=-22
+ PASS - read_past_end_rejected in 0.006 seconds
+===================================================================
+START - write_past_end_rejected
+INFO write_past_end_rejected: flash_size=67108864,ret=-22
+ PASS - write_past_end_rejected in 0.006 seconds
+===================================================================
+START - write_read_len1
+ PASS - write_read_len1 in 0.003 seconds
+===================================================================
+START - write_read_len255
+ PASS - write_read_len255 in 0.016 seconds
+===================================================================
+START - write_read_len256
+ PASS - write_read_len256 in 0.016 seconds
+===================================================================
+START - write_read_len4096
+ PASS - write_read_len4096 in 0.019 seconds
+===================================================================
+START - write_read_len8192
+INFO write_read_len8192: len=8192,diff=0
+ PASS - write_read_len8192 in 0.041 seconds
+===================================================================
+TESTSUITE qspi_flash_rw succeeded
+[itest-cpu2] qspi_flash_rw                PASS (10/10)
+[itest-cpu2] [cpu2] qspi_flash_stg
+Running TESTSUITE qspi_flash_stg
+===================================================================
+START - mode_222_rejected
+E: qspi2@40040000: unknown mode 0x00000222
+INFO mode_222_rejected: ret=-22
+ PASS - mode_222_rejected in 0.007 seconds
+===================================================================
+START - raw_read_1_1_1_ok
+INFO raw_read_1_1_1_ok: len=256,addr_len=4,diff=0
+ PASS - raw_read_1_1_1_ok in 0.019 seconds
+===================================================================
+START - raw_read_1_1_4_ok
+INFO raw_read_1_1_4_ok: ret=0
+ PASS - raw_read_1_1_4_ok in 0.003 seconds
+===================================================================
+START - raw_read_1_4_4_ok
+INFO raw_read_1_4_4_ok: ret=0
+ PASS - raw_read_1_4_4_ok in 0.003 seconds
+===================================================================
+START - spi_transceive_notsup
+INFO spi_transceive_notsup: ret=-134
+ PASS - spi_transceive_notsup in 0.004 seconds
+===================================================================
+START - stg_cmd_wren_ok
+ PASS - stg_cmd_wren_ok in 0.001 seconds
+===================================================================
+START - stg_read_chunked_over_4096
+INFO stg_read_chunked_over_4096: len=8192,addr_len=4,diff=0
+ PASS - stg_read_chunked_over_4096 in 0.044 seconds
+===================================================================
+START - stg_reg_read_len_4097_rejected
+E: qspi2@40040000: data len 4097 exceeds STG max 4096
+INFO stg_reg_read_len_4097_rejected: ret=-22
+ PASS - stg_reg_read_len_4097_rejected in 0.009 seconds
+===================================================================
+START - stg_write_len_4096_accepted
+INFO stg_write_len_4096_accepted: len=4096,ret=0
+ PASS - stg_write_len_4096_accepted in 0.006 seconds
+===================================================================
+START - stg_write_len_4097_rejected
+E: qspi2@40040000: data len 4097 exceeds STG max 4096
+INFO stg_write_len_4097_rejected: len=4097,ret=-22
+ PASS - stg_write_len_4097_rejected in 0.010 seconds
+===================================================================
+TESTSUITE qspi_flash_stg succeeded
+[itest-cpu2] qspi_flash_stg               PASS (10/10)
+[itest-cpu2] ===== 'qspi_flash' done -> PASS =====
+[itest-cpu2] resync sent 34 case(s) pass=34 fail=0 skip=0 notrun=0

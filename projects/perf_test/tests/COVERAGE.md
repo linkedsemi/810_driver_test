@@ -105,3 +105,8 @@ OTBN 加密（mbedtls OTBN ALT，1/4/16/32 KB，含对齐/非对齐 digest 比�
   `samples/mbedtls_throughput/test_info/qsh_crypto_throughput_0915.md`。
 - 加密引擎选择：SHA/SM3 走硬件 ALT（`*_HARDWARE_ALT`），AES/SM4 走硬件 ALT；
   OTBN 引擎的吞吐见 `projects/otbn_test` 的 `perf_*` 项。
+- **`trng1_throughput` 有过静默永久阻塞（2026-11-13 实测，非本工程的断言失败）**：无断言、无 FATAL，
+  240 s 后 `TIMEOUT suite 'perf_trng'` + `RESET REQUIRED`；GDB 线程 `trng1_throughput` K_PENDING、
+  `pended_on=trng_ls_data0+24`、栈 `pipe_get_internal → z_sched_wait` ⇒ 卡在熵源驱动
+  `k_pipe_get(..., K_FOREVER)` 等 ISR 补数据。复现先取线程态，调大 deadline 无用；
+  形态与判据 `KNOWN_ISSUES` **#191**。`trng0_throughput` 同轮正常（`bytes=4096 us=8223035`）。

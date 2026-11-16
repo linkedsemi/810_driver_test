@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# otbn（crypto_test / cpu1）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: otbn
+selection_id: otbn
+name: otbn
+command: otbn
+description: |
+  OTBN 加速器：API、混合算法、吞吐、RSA keygen 与模幂 KAT。
+  OTBN 是单实例独占加速器，本包是唯一本地使用者，运行在 cpu1；
+  cpu2 的 OTBN 操作一律经 otbn_deleg 代理到本核（2026-11-16 搬核）。
+core: primary
+sources:
+  - mix_test.c
+  - otbn_api_test.c
+  - otbn_test.c
+  - otbn_bench.c
+  - otbn_keygen_test.c
+  - otbn_modexp_kat.c
+  - trial_div_bench.c
+includes:
+  - .
+conf:
+  - conf/otbn_cpu1_otbn_test.conf
+  - conf/otbn_cpu1_otbn_keygen_test.conf
+overlay:
+  - overlay/otbn.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: mix
+    display: alone
+  - name: api
+    display: alone
+  - name: perf
+    display: alone
+  - name: z_keygen
+    display: alone
+  - name: keygen
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run otbn` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 64
+  ram_kb: 48
+  stack_bytes: 16384
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_ZTEST, CONFIG_ZTEST_STACK_SIZE。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

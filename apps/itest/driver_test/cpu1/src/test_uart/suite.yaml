@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# uart —— 骨架自带的链路自检包（不是真 UART 测试）。
+#
+# 作用：让 810 在还没有迁移任何真包时，就能把整条链路跑通一次：
+#   --check-all 有 1 个包 / 1 个套件 / 1 条 case
+#   构建后 “1 套件 / 1 用例 == ELF” 逐名一致
+#   上板 `itest list` 能看到 uart，`itest run uart` 能 PASS
+#
+# 迁移第一个真包时把它整个目录删掉，并从 packs.cmake 的 _cpu1 栏移除 `uart`。
+
+schema: itest-suite/1
+id: uart
+selection_id: uart
+name: uart
+command: uart
+description: 骨架链路自检：catalog 可见、case 可枚举、判定与 ZT_INFO 回传通路正常
+core: primary
+
+sources:
+  - uart_test.c
+includes:
+  - .
+headers: []
+conf: []
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: uart
+    display: alone
+    class: safe
+
+execution:
+  class: safe
+  dispatch: false
+  reset: none
+  reset_after: none
+  timeout_ms: 60000
+
+status: ready
+dependencies: []
+
+# 本包不碰任何硬件，所以不申报资源。
+resources: []
+
+budget:
+  rom_kb: 2
+  ram_kb: 1
+  stack_bytes: 1024
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 骨架自检包：故意不引用任何驱动，只验证“声明→计划→权威表→ELF→上板”这条链路本身。

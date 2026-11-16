@@ -1,0 +1,127 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * crypto_test / cpu1 平台层 DT（不是测试包）。
+ *
+ * cpu1 = 硬件加密引擎（*_HARDWARE_ALT）。OTBN 的 ALT 与硬件 ALT 在同一
+ * 编译单元里是并列 #if，一个 ELF 只能选一个后端，所以 OTBN 全在 cpu2。
+ *
+ * 来源：integrated/sets/itest_crypto/cpu1/app.overlay（已上板验证）。
+ * MBOX 消费者 label 必须是 perf_ch5..perf_ch9（perf_test 用 DT_NODELABEL 取）；
+ * 首格是节点在 &mbox 下的枚举序，板级的 5 个消费者占 0..4。
+ */
+
+/ {
+	chosen {
+		/* trng0（APB TRNG）约 0.5 KB/s；RSA/ECDSA genkey 需要更快的真随机源。 */
+		zephyr,entropy = &trng1;
+	};
+};
+
+&trng0 {
+	status = "okay";
+};
+
+&trng1 {
+	status = "okay";
+};
+
+/* dmac2 归 cpu2（它的硬件 SHA 引擎需要 DMA）；cpu1 的硬件 SHA ALT 已关，
+ * 本条改 disabled，避免两核同时使能同一 DMAC 的中断。 */
+&dmac2 {
+	status = "disabled";
+};
+
+/* qspi2 板载 NOR（32 MiB），供 flash 代理吞吐用例。 */
+&qspi2 {
+	status = "okay";
+	auto-wait-ready;
+	auto-wait-interval = <1000>;
+
+	flash2: flash2@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(50)>;
+		spi-max-buswidth = <4>;
+		status = "okay";
+	};
+};
+
+&mbox {
+	perf_ch5: perf_ch5 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 5 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch6: perf_ch6 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 6 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch7: perf_ch7 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 7 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch8: perf_ch8 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 8 64 4 64 4>;
+		mbox-names = "mbox";
+	};
+
+	perf_ch9: perf_ch9 {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 9 128 2 128 2>;
+		mbox-names = "mbox";
+	};
+
+	/* 框架控制面：32 B 帧的专用 mbox consumer。序号 = 本节点在 &mbox
+	 * 子节点中的枚举序（板级 0..4，perf 5..9，本节点 = 10），
+	 * 与 cpuN/src/itest/CMakeLists.txt 的 ITEST_CTRL_CHANNEL_INDEX 成对。 */
+	itest_ctrl: itest_ctrl {
+		compatible = "vnd,mbox-consumer";
+		mboxes = <&mbox 10 32 1 32 1>;
+		mbox-names = "mbox";
+	};
+};
+
+/* ---- cpu1 RAM：本地验证版扩到 512 KB（同 driver_test，理由见那里）---- */
+&sram_ro {
+	status = "disabled";
+};
+
+&sram {
+	reg = <0x100c0000 DT_SIZE_K(512)>;
+};
+
+/* ---- 驱动侧 perf 套件（perf_dma / perf_flash）所需的平台资源 ----
+ *
+ * dmac1 做内存到内存的 DMA 吞吐；flash1 上划一段 scratch 分区给 NOR 读写
+ * 擦除用例。注意：crypto cpu1 的 XIP 镜像在 OTBN 搬核后已经到 0x88000
+ * （557 KB），旧位置 0x80000..0x100000 会**覆盖正在执行的镜像尾部**
+ * （perf_flash/flash1_erase 一擦就死在 spinlock 断言）。这里挪到
+ * 0x200000..0x280000（cpu2 镜像止于 0x151000，a_rofs/rwfs/b_* 都在 4 MiB
+ * 器件范围外），与 cpu1 镜像无重叠。分区名仍为 test_scratch。
+ */
+&dmac1 {
+	status = "okay";
+};
+
+&flash1 {
+	status = "okay";
+};
+
+&a_sec_image_partition {
+	reg = <0x00010000 0x00070000>;
+};
+
+&flash1_partitions {
+	test_scratch_partition: partition@200000 {
+		label = "test_scratch";
+		reg = <0x00200000 0x00080000>;
+		attr = <(PMP_R | PMP_W)>;
+	};
+};

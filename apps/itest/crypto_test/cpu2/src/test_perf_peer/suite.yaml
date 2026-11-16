@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# perf_peer（crypto_test / cpu2）—— 性能代理服务端与 OTBN 吞吐。
+#
+# 对应旧整合套件 integrated/sets/itest_crypto 的 ITEST_SLOT(perf) 段
+# （cpu2 源码 perf_peer_main.c）与 projects/perf_test/cpu2_perf_peer。
+# 与 cpu1 的 perf 包共用 selection_id：`itest run perf` 一次覆盖两核。
+
+schema: itest-suite/1
+id: perf_peer
+selection_id: perf
+name: perf_peer
+command: perf_peer
+description: |
+  cpu2 侧性能面（2026-11-16 起 OTBN 归 cpu1）：**硬件引擎**的 SHA256 / SHA512 /
+  SM3 吞吐（对齐与非对齐）、经 delegation 代理的 RSA-2048 模幂，以及通过 perf_ch7/perf_ch8 驱动 cpu1 flash 代理的
+  erase / read / write 端到端吞吐。每条测量经 perf_ch9 送到 cpu1 打印。
+core: secondary
+sources:
+  - perf_peer_main.c
+includes:
+  - .
+conf: []
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: perf_peer
+    display: alone
+
+execution:
+  class: peer
+  reset: none
+  reset_after: none
+  timeout_ms: 120000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run perf` 通过，OTBN/代理 PERF 行与旧 integrated/ 套件一致。
+
+dependencies:
+  - mbedtls
+  - otbn
+resources: []
+
+budget:
+  rom_kb: 16
+  ram_kb: 64
+  stack_bytes: 16384
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 源码取自 projects/perf_test/cpu2_perf_peer/src/main.c；去掉 test_main() 与 report()，改为 ZTEST(perf_peer, <measurement>) 包装原有 run_* 函数；itest 镜像没有包自有的 main，cpu2 套件由 cpu1 派发，判定走框架结果面，PERF 数值行仍经 perf_ch9 中继到 cpu1。
+  - perf_ch5/ch6 的 64 B 回环由本包提供（SYS_INIT 起线程），供 cpu1 的 perf_mbox 使用；不要再加 ITEST_PEER_NO_ECHO。
+  - rsa_test_key.h 从 cpu2/src/test_otbn/ 平铺拷入本包：包边界不允许跨包 include，内容与 test_otbn 的同一份头逐字节一致。
+  - conf 为空：OTBN ALT、mbedtls heap、栈大小与 PRINTK_SYNC 均属平台基线（cpu2/prj.conf）。
+  - 未迁移 peer_alive：它只在 standalone（ITEST_PEER_STANDALONE）下有定义，整合镜像里 cpu1 不会预先灌 500 帧，保留只会制造假失败。

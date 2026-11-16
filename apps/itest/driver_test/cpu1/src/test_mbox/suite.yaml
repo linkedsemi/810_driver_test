@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# mbox target（cpu1）—— 双核 MBOX 测试的 target 半边。
+#
+# 来源：projects/mbox_test/cpu1_target_mbox_test/src/{mbox_test_target.c,mbox_cases.c}
+# 与 cpu2 的 mbox_controller 共用 selection_id `mbox`。
+#
+# 通道复用平台已有的 perf_ch5 / perf_ch6（原工程的 mbox_test_ch4/ch5），
+# 不新增任何 mbox consumer。
+
+schema: itest-suite/1
+id: mbox
+selection_id: mbox
+name: mbox
+command: mbox
+description: |
+  cpu1 target：perf_ch5/perf_ch6 上常驻接收，逐帧校验 magic/channel/payload
+  pattern 与序号连续性并回 ACK；本地 ztest 只读取 case 完成瞬间锁存的快照，
+  断言条数（5/3）、pattern、序号、校验错四项。fifo_full 由常驻线程响应
+  controller 的 PREP 帧后屏蔽/恢复 ch4 IRQ，套件断言补排帧数 = FIFO 深度。
+core: primary
+sources:
+  - mbox_target_resident.c
+  - mbox_target_test.c
+headers:
+  - mbox_test_protocol.h
+  - mbox_target_state.h
+includes:
+  - .
+conf:
+  - conf/mbox.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  - name: mbox_target
+    display: alone
+    class: peer
+
+execution:
+  class: peer
+  dispatch: false
+  reset: none
+  reset_after: none
+  timeout_ms: 60000
+
+status: blocked
+blocked_reason: |
+  迁移中：静态适配已完成，按任务要求只产出到 tmp/pack_staging，尚未编译与上板验证。
+unblock_conditions:
+  - 上板 `itest run mbox` 通过：cpu1 mbox_target 三条用例 PASS，且 cpu2 mbox_ctrl 三条用例 PASS。
+dependencies: []
+resources: []
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - DT 节点由 mbox_test_ch4/mbox_test_ch5 改为平台已有的 perf_ch5/perf_ch6（复用平台 consumer，不新增通道）。
+  - 去掉 test_main / test_results / rlog：接收、校验与 ACK 移入 SYS_INIT(APPLICATION,90) 常驻线程，ztest 只等快照并断言。
+  - basic 的 MTU 满帧探针改用 V2 magic 发送，避免被 target 计入 perf_ch5 的 5 条契约帧（旧工程靠评估早于探针到达的时序侥幸避开）。
+  - 每个 case 由 controller 先发 V2 RESET 帧（seq=case 标记）清零记账，使 ztest 用例执行顺序不影响判据。
+  - fifo_full 的 controller 突发以 target 的 V2 ACK 为握手点，替代旧工程固定 500/800 ms 的盲等。
+  - invalid 的 size=0 观察项不再实际发送（会复用 FIFO 陈旧槽位、可被误计为 basic 帧），只保留只读的 mtu_get 观察日志。

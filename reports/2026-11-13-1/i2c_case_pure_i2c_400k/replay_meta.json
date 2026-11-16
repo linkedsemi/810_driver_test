@@ -1,0 +1,21 @@
+{
+  "archive_version": 2,
+  "case": "case_pure_i2c_400k",
+  "board": "lsqsh_evb@2os",
+  "cores": {
+    "TGT": {
+      "port": "COM16",
+      "lines": 223
+    },
+    "CTRL": {
+      "port": "COM18",
+      "lines": 83
+    }
+  },
+  "timeout": 90,
+  "script": "D:\\zephyr4_0\\810_driver_test\\projects\\i2c\\tests\\run_test.py",
+  "script_md5": "d735e80ce5a934dd20d7561c4ed2cf29",
+  "timestamp": "2026-11-13T14:37:56",
+  "split_from_primary": true,
+  "relay_envelope_stripped": true
+}

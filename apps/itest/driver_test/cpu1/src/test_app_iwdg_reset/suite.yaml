@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# app_iwdg_reset —— app_iwdg 到期复位 cpu2（destructive，只能手动）。
+#
+# cpu1 经控制面发 ITEST_CTRL_HWRESET(APP_IWDG)：cpu2 装 1 s 看门狗后不再喂狗，
+# 被 APP_IWDT 复位（对请求自然无应答）。cpu1 等对核重新 READY 后发
+# ITEST_CTRL_RESET_INFO，核对复位原因 == APP_IWDT_HART_RESET 判 PASS。
+#
+# 为什么不在 cpu2 自证：cpu2 的 APP_IWDT 是 HART 复位，会清 SRAM，__noinit
+# 状态跨不过去（KNOWN_ISSUES #150）。
+#
+# 观测：`itest run app_iwdg_reset` 后在 cpu1（COM16）看
+#   `[itest] cpu2 reset reason = 9 (APP_IWDT_HART_RESET)` 与 PASS 行。
+
+schema: itest-suite/1
+id: app_iwdg_reset
+selection_id: app_iwdg_reset
+name: app_iwdg_reset
+command: app_iwdg_reset
+description: |
+  经控制面让 cpu2 的 app_iwdg 到期复位本核，再用 RESET_INFO 核对复位原因，
+  验证 APP_IWDT_HART_RESET 真实生效。cpu1 单核组，destructive、不进 run all。
+core: primary
+sources:
+  - app_iwdg_reset_test.c
+includes:
+  - .
+conf:
+  - conf/app_iwdg_reset.conf
+overlay: []
+defines: []
+capabilities: []
+suites:
+  - name: app_iwdg_reset
+    display: alone
+    class: destructive
+execution:
+  class: destructive
+  dispatch: false
+  reset: hart
+  reset_after: none
+  timeout_ms: 120000
+status: blocked
+blocked_reason: |
+  新增（2026-11-13），待上板手动验证。
+unblock_conditions:
+  - '上板 itest run app_iwdg_reset：cpu1 打印 cpu2 reset reason = 9 (APP_IWDT_HART_RESET) 且组 PASS'
+dependencies: []
+resources: []
+budget:
+  rom_kb: 4
+  ram_kb: 2
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+adaptations:
+  - 自证改为 cpu1 仲裁：HWRESET 无应答 + RESET_INFO 回报复位原因（#150）。

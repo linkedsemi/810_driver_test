@@ -1,0 +1,5 @@
+
+[1;32muart:~$ [mitest run dma
+[itest] ===== run 'dma' =====
+[itest] ===== cpu2 dma: FAIL =====
+[1;32muart:~$ [m

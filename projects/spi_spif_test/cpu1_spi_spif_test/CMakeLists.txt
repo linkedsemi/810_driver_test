@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.20.0)
 # 路径相对本文件推算（上溯 4 级 = 工作区根）。
 # ---------------------------------------------------------------------------
 get_filename_component(PFR_TPM_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/zephyr_pfr_tpm" ABSOLUTE)
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/pfr_tpm" ABSOLUTE)
 set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_DIR})
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})

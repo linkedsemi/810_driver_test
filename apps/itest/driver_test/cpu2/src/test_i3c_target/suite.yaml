@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# i3c_target —— 双核 I3C 协议的 cpu2 半边（target / 从机，i3c6）。
+#
+# 与 i3c_controller 共用 selection_id `i3c`：cpu1 的控制器用总线命令逐项驱动，
+# 本侧 34 个单用例套件由 evt.test_id 在运行期按名字启动（dispatch）。每个套件
+# 只注册一个用例，框架把它的 case token 归一成 "*"。
+#
+# 迁移改动（相对 projects/i3c_dualcore_test/cpu1_i3c_target）：
+#   - 去掉 rlog/test_results：逐项输出走本核 UART5，结构化结果走框架结果面；
+#   - 原 main.c 的 test_main() 改为 SYS_INIT 起线程：注册 target 后进入 dispatcher；
+#   - 设备与发送缓冲（i3c_tgt_dev / tgt_tx_buf）在包内定义。
+
+schema: itest-suite/1
+id: i3c_target
+selection_id: i3c
+name: i3c_target
+command: i3c
+description: |
+  cpu2 侧（target）：i3c6 注册为 target，逐字节响应 controller 的写/读/IBI/
+  hot-join/CCC 命令，并在每项结束时按事件里的 test_id 运行对应 ztest 套件做判定。
+core: secondary
+sources:
+  - i3c_target_test.c
+includes:
+  - .
+conf:
+  - conf/i3c_target.conf
+overlay: []
+defines: []
+capabilities: []
+
+suites:
+  # 引脚模式：本组开始前把共享引脚切回 I3C（非 dispatch，随组一起跑）
+  - name: i3c_pins
+    display: alone
+    class: safe
+    # 明确不派发：包级 execution.dispatch=true 是给下面 34 个 target 套件的，
+    # 这一条必须随组一起真跑（切引脚）。
+    dispatch: false
+  - name: daa_discovery
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_100
+    display: alone
+    class: peer
+    dispatch: true
+  - name: read_32_direct
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_read_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_read_15
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_read_17
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_read_32
+    display: alone
+    class: peer
+    dispatch: true
+  - name: ibi
+    display: alone
+    class: peer
+    dispatch: true
+  - name: hot_join
+    display: alone
+    class: peer
+    dispatch: true
+  - name: ccc_basic
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_stop_read_1
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_stop_read_15
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_stop_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_stop_read_17
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_stop_read_32
+    display: alone
+    class: peer
+    dispatch: true
+  - name: read_underrun_8_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: read_underrun_16_32
+    display: alone
+    class: peer
+    dispatch: true
+  - name: nack_bad_addr
+    display: alone
+    class: peer
+    dispatch: true
+  - name: back_to_back_8x8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: big_256
+    display: alone
+    class: peer
+    dispatch: true
+  - name: ccc_rapid_8
+    display: alone
+    class: peer
+    dispatch: true
+  - name: read_master_abort
+    display: alone
+    class: peer
+    dispatch: true
+  - name: ibi_neg_paths
+    display: alone
+    class: peer
+    dispatch: true
+  - name: api_neg_paths
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_indexed_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_dummy_read_16
+    display: alone
+    class: peer
+    dispatch: true
+  - name: write_dummy_read_len
+    display: alone
+    class: peer
+    dispatch: true
+  - name: read_underrun_stress
+    display: alone
+    class: peer
+    dispatch: true
+  - name: short_read_then_nack
+    display: alone
+    class: peer
+    dispatch: true
+  - name: setaasa
+    display: alone
+    class: peer
+    dispatch: true
+  - name: setdasa
+    display: alone
+    class: peer
+    dispatch: true
+
+execution:
+  class: peer
+  # 被动半边：等 controller 的总线命令，批量直启会空等到超时。
+  dispatch: true
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: blocked
+blocked_reason: |
+  迁移中：编译与声明闭合已保证，尚未上板验证；rlog 已换成框架结果面，
+  需要实板确认 cpu1 侧能看到本核的逐项 PASS/FAIL。
+unblock_conditions:
+  - 上板 `itest run i3c`：cpu1 的 i3c 套件与 cpu2 的 34 个 dispatch 套件全部 PASS。
+
+dependencies: []
+resources:
+  - id: i3c6
+    mode: exclusive
+
+budget:
+  rom_kb: 32
+  ram_kb: 16
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉 rlog/test_results 记账；逐项输出走本核 UART5，结果由框架结果面回传。
+  - test_main() 改为 SYS_INIT(APPLICATION,90) 起线程：target_test_init + dispatcher。
+  - i3c_tgt_dev / tgt_tx_buf 由包内定义（原 main.c 提供）。

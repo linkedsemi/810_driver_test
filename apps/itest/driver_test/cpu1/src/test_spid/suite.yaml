@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# spid 测试包 —— TPM SPI slave（tpm_spis1/2，PFR spi_filter 的 slave 模式）。
+# 来源：810_driver_test/projects/spid_test/cpu1_spid_test。
+schema: itest-suite/1
+id: spid
+selection_id: spid
+name: spid
+command: spid
+description: |
+  TPM SPI slave 接口契约：两个实例就绪、slave 收发与主机 spi1 自环。
+core: primary
+
+sources:
+  - spid_test.c
+  - spi_test.c
+includes:
+  - .
+conf:
+  - conf/spid.conf
+overlay:
+  - overlay/spid.overlay
+defines: []
+
+capabilities: []
+
+suites:
+  - name: spid
+    display: alone
+  # spi1/spi2 的 ls-spi 用例（原独立 spi 包，2026-11-13 并入；与 spid 共用 spi1）
+  - name: spi
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 60000
+
+dependencies: []
+
+resources:
+  - id: tpm_spis1
+    mode: exclusive
+  - id: tpm_spis2
+    mode: exclusive
+
+budget:
+  rom_kb: 8
+  ram_kb: 4
+  stack_bytes: 2048
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 不拷 src/main.c（只有 LOG_MODULE_REGISTER 与 test_main，入口由框架提供）。
+  - overlay 去掉 "lsqsh_pinctrl_pfr_tpm.dtsi" include（pfr_tpm 模块由平台注册）与 chosen/console 覆盖（平台面）。
+  - conf 只留 SPI 与 SPID_LINKEDSEMI；GPIO 若基线未含，本包用例不依赖 gpio_toggle。

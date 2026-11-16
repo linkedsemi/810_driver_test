@@ -1,0 +1,5 @@
+
+[1;32muart:~$ [mitest run i2cf
+[itest] ===== run 'i2cf' =====
+[itest] ===== cpu2 i2cf: FAIL =====
+[1;32muart:~$ [m

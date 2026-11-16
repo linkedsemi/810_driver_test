@@ -1,0 +1,1962 @@
+I/NO_TAG:OTP CFG_DATA:
+I/NO_TAG:0x00:	0x796ff141	0x07d5a93f	0x81b5e799	0xa9b00a72
+I/NO_TAG:0x10:	0x918126d0	0xff0a480d	0xffffffff	0xffffffff
+I/NO_TAG:0x20:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x30:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x40:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x50:	0xffffffff	0xffffffff	0xffffffff	0x50155015
+I/NO_TAG:0x60:	0xe0c7caf3	0xe0c7ca73	0xffffffff	0xffffffff
+I/NO_TAG:0x70:	0x01040202	0x00000006	0xa0199210	0xa1099300
+I/NO_TAG:0x80:	0x00011300	0xffff028b	0x103fcfde	0xffffffff
+I/NO_TAG:0x90:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xa0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xb0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:flash reset...
+0x40000000: jedec-id=[85 60 16]: size=4194304
+status_reg_1: 02, status_reg_0: 00
+flashChipErase
+flashProgram: dst:0x8000000 src:0x100027e4 size:0x75000
+flashChecksum pos:0x8000000 size:0x75000
+flashRead: dst:0x100027e4 src:0x8000000 size:0x75000
+flashChecksum sum:0x2388ca8 == checksum:0x2388ca8
+flashChecksum pos:0x8000000 size:0x75000
+flashRead: dst:0x100027e4 src:0x8000000 size:0x75000
+flashChecksum sum:0x2388ca8 == checksum:0x2388ca8
+flashProgram: dst:0x8100000 src:0x100027e4 size:0x3e100
+flashChecksum pos:0x8100000 size:0x3e100
+flashRead: dst:0x100027e4 src:0x8100000 size:0x3e100
+flashChecksum sum:0x15660c0 == checksum:0x15660c0
+flashChecksum pos:0x8100000 size:0x3e100
+flashRead: dst:0x100027e4 src:0x8100000 size:0x3e100
+flashChecksum sum:0x15660c0 == checksum:0x15660c0
+flashUnInit
+I/NO_TAG:OTP CFG_DATA:
+I/NO_TAG:0x00:	0x796ff141	0x07d5a93f	0x81b5e799	0xa9b00a72
+I/NO_TAG:0x10:	0x918126d0	0xff0a480d	0xffffffff	0xffffffff
+I/NO_TAG:0x20:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x30:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x40:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x50:	0xffffffff	0xffffffff	0xffffffff	0x50155015
+I/NO_TAG:0x60:	0xe0c7caf3	0xe0c7ca73	0xffffffff	0xffffffff
+I/NO_TAG:0x70:	0x01040202	0x00000006	0xa0199210	0xa1099300
+I/NO_TAG:0x80:	0x00011300	0xffff028b	0x103fcfde	0xffffffff
+I/NO_TAG:0x90:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xa0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xb0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:flash reset...
+I/NO_TAG:Current life cycle : 0xff
+I/NO_TAG:Flash Boot...
+I/NO_TAG:BOOT -flow:0 -normal_mode:1 -secure_mode:0
+I/NO_TAG:flash_image --exe_addr:0x10124000
+I/NO_TAG:SEC_IWDG Open, time : 32
+I/NO_TAG:GoTo Next Add��I/bootram:Xip started...
+I/bootram:GoTo Next Addr : 0x8010100
+*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-1049-g11bb675b71e6 ***
+[itest] cpu1 boot: reset_reason=3 (CPU_FULL_RESET)
+[itest] cpu1 image: driver_test/cpu1
+[itest] boot_peer rc=0
+[itest] shell ready: 'itest list' / 'itest run' / 'itest run all' / 'itest summary'
+
+uart:~$ [00:00:00.000,000] <inf> dma_dw: Device dmac@40041000 initialized
+[0[00:00:00.000,000] [0:00:00.0m<inf> dma_dw: Device dmac@40042000 initialized
+000,000][00:00:00.017,000] <inf> mbox_tgt: [TGT] resi <indent receiver started (perf_ch5/perf_ch6)
+f> dma_d[00:00:00.017w: Devic,000] <inf> gpio_toggle: [GPIO] e dmac@4Auto toggle threads initialized
+0041000 [00:00:00.017,000] <inf> gpio_toggle:   - PA05: priority=8 (hiinitialigh), period=500ms
+zed[00:00:00.017,000] <inf> gpio_toggle:   - PA07: prior
+ity=12 (low),  uart:~$ period=500ms
+[00:00:00.023,000] <inf> soc: boot_cpu2: address: 0x10000000
+[J[00:00[00:00:00:00.000,.034,000] <inf> gpio_toggle: [GPIO] PA05 toggle thread started (500ms period)
+000] [0[00:00:00m<inf> d.ma_dw: D[itest] peer READY (rc=0)
+034,000] <inf> gpio_toggle: [GPIO] PA07 toggle thread started (500ms period)
+evice dmac@40042000 initialized
+uart:~$ [00:00:00.017,000] <inf> mbox_tgt: [TGT] resident receiver started (perf_ch5/perf_ch6)
+uart:~$ [00:00:00.017,000] <inf> gpio_toggle: [GPIO] Auto toggle threads initialized
+uart:~$ [00:00:00.017,000] <inf> gpio_toggle:   - PA05: priority=8 (high), period=500ms
+uart:~$ [00:00:00.017,000] <inf> gpio_toggle:   - PA07: priority=12 (low),  period=500ms
+uart:~$ [00:00:00.023,000] <inf> soc: boot_cpu2: address: 0x10000000
+uart:~$ [00:00:00.034,000] <inf> gpio_toggle: [GPIO] PA05 toggle thread started (500ms period)
+uart:~$ [00:00:00.034,000] <inf> gpio_toggle: [GPIO] PA07 toggle thread started (500ms period)
+uart:~$ uart:~$ uart:~$ 
+uart:~$ itest list
+[itest] image: driver_test/cpu1 (19 local suites)
+[itest] tests (itest run <selection_id>):
+[itest]   flash                      cpu1           10 logical / 10 endpoint(s)
+[itest]   i2c                        cpu1 <-> cpu2  47 logical / 47 endpoint(s)
+[itest]   i3c                        cpu1 <-> cpu2  69 logical / 69 endpoint(s)
+[itest]   iopmp                      cpu1           7 logical / 7 endpoint(s)
+[itest]   iopmp_probe                cpu1 <-> cpu2  2 logical / 2 endpoint(s)
+[itest]   mbox                       cpu1 <-> cpu2  6 logical / 6 endpoint(s)
+[itest]   pwm                        cpu1           12 logical / 12 endpoint(s)
+[itest]   rtc_timer                  cpu1           15 logical / 15 endpoint(s)
+[itest]   sec_iwdg                   cpu1           24 logical / 24 endpoint(s)
+[itest]   sec_iwdg_reset             cpu1           2 logical / 2 endpoint(s)
+[itest]   spi_spif                   cpu1           54 logical / 54 endpoint(s)
+[itest]   spid                       cpu1           10 logical / 10 endpoint(s)
+[itest]   trng                       cpu1           24 logical / 24 endpoint(s)
+[itest]   uart                       cpu1           1 logical / 1 endpoint(s)
+[itest]   adc_temper                 cpu2           10 logical / 10 endpoint(s)
+[itest]   app_iwdg                   cpu2           16 logical / 16 endpoint(s)
+[itest]   dma                        cpu2           7 logical / 7 endpoint(s)
+[itest]   i2cf                       cpu2           19 logical / 19 endpoint(s)
+[itest]   qspi_flash                 cpu2           34 logical / 34 endpoint(s)
+[itest] not enabled in this selection: i3c_switch
+[itest] not enabled in this selection: rtc
+uart:~$ 
+uart:~$ itest run all
+[itest] ===== run all: 19 groups, one at a time =====
+[itest] ===== run 'flash' =====
+[itest] cpu2: 0 case expected for 'flash'; no peer session
+[itest] [cpu1] flash
+Running TESTSUITE flash
+===================================================================
+START - test_flash_area_info
+ PASS - test_flash_area_info in 0.001 seconds
+===================================================================
+START - test_flash_device_bounds
+INFO test_flash_device_bounds: page_size=4096,last_page_end=4194304
+ PASS - test_flash_device_bounds in 0.007 seconds
+===================================================================
+START - test_flash_erase_all_ff
+ PASS - test_flash_erase_all_ff in 0.023 seconds
+===================================================================
+START - test_flash_erase_size_boundary
+[00:00:07.364,000] <err> linkedsemi_ls_flash_controller: Erase address 0x00080000 is not aligned to sector size
+ PASS - test_flash_erase_size_boundary in 0.001 seconds
+===================================================================
+START - test_flash_jedec_id
+INFO test_flash_jedec_id: id=85 60 16,cap_byte=0x16
+INFO test_flash_jedec_id: sfdp=53 46 44 50
+ PASS - test_flash_jedec_id in 0.009 seconds
+===================================================================
+START - test_flash_page_boundary
+ PASS - test_flash_page_boundary in 0.041 seconds
+===================================================================
+START - test_flash_partition_bounds
+INFO test_flash_partition_bounds: sbl:off=0x0,size=57344,head0=3c,tail0=00
+INFO test_flash_partition_bounds: sbl_env:off=0xe000,size=8192,head0=00,tail0=00
+INFO test_flash_partition_bounds: a_sec_image:off=0x10000,size=458752,head0=3c,tail0=ff
+ PASS - test_flash_partition_bounds in 0.022 seconds
+===================================================================
+START - test_flash_read_write_basic
+ PASS - test_flash_read_write_basic in 0.003 seconds
+===================================================================
+START - test_flash_write_out_of_bounds
+ PASS - test_flash_write_out_of_bounds in 0.001 seconds
+===================================================================
+START - test_flash_write_read_multiple_patterns
+ PASS - test_flash_write_read_multiple_patterns in 0.097 seconds
+===================================================================
+TESTSUITE flash succeeded
+[itest] flash                        PASS (10/10)
+[itest] ===== 'flash' done -> PASS =====
+[itest] ===== run 'i2c' =====
+[itest] [cpu1] i2c_pure_ctrl
+Running TESTSUITE i2c_pure_ctrl
+===================================================================
+START - back_to_back_8x8
+ PASS - back_to_back_8x8 in 0.022 seconds
+===================================================================
+START - burst_rw
+ PASS - burst_rw in 0.018 seconds
+===================================================================
+START - i2c_wave
+INFO i2c_wave: rounds=100,delay_ms=100,rate_khz=400
+ PASS - i2c_wave in 2.984 seconds
+===================================================================
+START - nack_bad_addr
+ PASS - nack_bad_addr in 0.022 seconds
+===================================================================
+START - quick_command
+ PASS - quick_command in 0.017 seconds
+===================================================================
+START - read_16
+ PASS - read_16 in 0.017 seconds
+===================================================================
+START - read_1
+ PASS - read_1 in 0.017 seconds
+===================================================================
+START - read_256
+ PASS - read_256 in 0.024 seconds
+===================================================================
+START - read_32
+ PASS - read_32 in 0.018 seconds
+===================================================================
+START - read_8
+ PASS - read_8 in 0.017 seconds
+===================================================================
+START - speed_matrix
+INFO speed_matrix: cyc_100k=2049584,cyc_400k=680888
+ PASS - speed_matrix in 0.033 seconds
+===================================================================
+START - target_nack_write
+ PASS - target_nack_write in 0.022 seconds
+===================================================================
+START - write_100
+ PASS - write_100 in 0.020 seconds
+===================================================================
+START - write_1
+ PASS - write_1 in 0.017 seconds
+===================================================================
+START - write_256
+ PASS - write_256 in 0.023 seconds
+===================================================================
+START - write_8
+ PASS - write_8 in 0.017 seconds
+===================================================================
+START - write_9
+ PASS - write_9 in 0.017 seconds
+===================================================================
+START - write_read_16
+ PASS - write_read_16 in 0.018 seconds
+===================================================================
+START - write_read_1
+ PASS - write_read_1 in 0.017 seconds
+===================================================================
+START - write_read_32
+ PASS - write_read_32 in 0.019 seconds
+===================================================================
+START - write_stop_read_16
+ PASS - write_stop_read_16 in 0.018 seconds
+===================================================================
+START - write_stop_read_1
+ PASS - write_stop_read_1 in 0.017 seconds
+===================================================================
+START - write_stop_read_32
+ PASS - write_stop_read_32 in 0.019 seconds
+===================================================================
+TESTSUITE i2c_pure_ctrl succeeded
+[itest] i2c_pure_ctrl                PASS (23/23)
+[itest] ===== 'i2c' done -> PASS =====
+[itest] ===== run 'i3c' =====
+[itest] [cpu1] i3c
+Running TESTSUITE i3c
+===================================================================
+[00:00:18.886,000] <inf> i3c_master_test: [CPU2 MASTER] I3C controller test started
+START - api_neg_paths
+CTRL_STEP: S sent @4794304
+CTRL_STEP: IBI enter @4796727
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @4801327
+CTRL_STEP: IBI ok @4804041
+CTRL_STEP: E sent @4806793
+[00:00:18.917,000] <err> i3c: i3c@40094000: CCC[0x8c] target 0x32 amount mismatch, remaining 1
+[00:00:18.917,000] <err> i3c: i3c@40094000: Illegally formatted CCC detected
+[00:00:18.923,000] <inf> i3c_master_test: explicit i3c_bus_init OK
+[00:00:18.925,000] <inf> i3c_master_test: IBI enabled for target 0x32
+[00:00:18.942,000] <err> i3c: i3c@40094000: i3c_transfer to 0x32: HDR mode not supported
+ PASS - api_neg_paths in 0.026 seconds
+===================================================================
+START - back_to_back_8x8
+CTRL_STEP: S sent @4931812
+CTRL_STEP: IBI enter @4934289
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @4938861
+CTRL_STEP: IBI ok @4941568
+CTRL_STEP: E sent @4945276
+ PASS - back_to_back_8x8 in 0.027 seconds
+===================================================================
+START - big_256
+CTRL_STEP: S sent @4969464
+CTRL_STEP: IBI enter @4992032
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @4996603
+CTRL_STEP: IBI ok @4999309
+CTRL_STEP: E sent @5003938
+ PASS - big_256 in 0.048 seconds
+===================================================================
+START - ccc_basic
+CTRL_STEP: S sent @5027532
+CTRL_STEP: IBI enter @5046755
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5051328
+CTRL_STEP: IBI ok @5054039
+CTRL_STEP: E sent @5066834
+ PASS - ccc_basic in 0.053 seconds
+===================================================================
+START - ccc_rapid_8
+CTRL_STEP: S sent @5090788
+CTRL_STEP: IBI enter @5110513
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5115085
+CTRL_STEP: IBI ok @5117791
+CTRL_STEP: E sent @5136710
+ PASS - ccc_rapid_8 in 0.059 seconds
+===================================================================
+START - daa_discovery
+CTRL_STEP: S sent @5160898
+CTRL_STEP: IBI enter @5181255
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5185832
+CTRL_STEP: IBI ok @5188537
+CTRL_STEP: E sent @5191059
+ PASS - daa_discovery in 0.044 seconds
+===================================================================
+START - hot_join
+CTRL_STEP: S sent @5215037
+CTRL_STEP: IBI enter @5236509
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5241082
+CTRL_STEP: IBI ok @5243833
+CTRL_STEP: E sent @5281145
+ PASS - hot_join in 0.080 seconds
+===================================================================
+START - ibi
+CTRL_STEP: S sent @5304298
+CTRL_STEP: IBI enter @5324370
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5328944
+CTRL_STEP: IBI ok @5331645
+CTRL_STEP: IBI enter @5336423
+IBI received, 4 bytes
+CTRL_STEP: IBI exit @5340995
+CTRL_STEP: E sent @5366650
+ PASS - ibi in 0.076 seconds
+===================================================================
+START - ibi_neg_paths
+CTRL_STEP: S sent @5390166
+CTRL_STEP: IBI enter @5407758
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5412333
+CTRL_STEP: IBI ok @5415035
+CTRL_STEP: E sent @5472012
+ PASS - ibi_neg_paths in 0.095 seconds
+===================================================================
+START - multi_msg_short_read
+CTRL_STEP: S sent @5497101
+CTRL_STEP: IBI enter @5517509
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5522085
+CTRL_STEP: IBI ok @5524786
+CTRL_STEP: msg3 short read num_xfer=1
+CTRL_STEP: E sent @5531218
+ PASS - multi_msg_short_read in 0.048 seconds
+===================================================================
+START - nack_bad_addr
+CTRL_STEP: S sent @5556308
+CTRL_STEP: IBI enter @5579732
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5584303
+CTRL_STEP: IBI ok @5587008
+NACK probe: write ret=-5 actual=0
+NACK probe: read ret=-5 actual=0
+CTRL_STEP: E sent @5598000
+[00:00:19.725,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:00:19.729,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+ PASS - nack_bad_addr in 0.055 seconds
+===================================================================
+START - read_32_direct
+CTRL_STEP: S sent @5722809
+CTRL_STEP: IBI enter @5725223
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5729831
+CTRL_STEP: IBI ok @5732535
+CTRL_STEP: E sent @5735368
+ PASS - read_32_direct in 0.026 seconds
+===================================================================
+START - read_master_abort
+CTRL_STEP: S sent @5760230
+CTRL_STEP: IBI enter @5781281
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5785857
+CTRL_STEP: IBI ok @5788556
+CTRL_STEP: E sent @5791511
+ PASS - read_master_abort in 0.045 seconds
+===================================================================
+START - read_underrun_16_32
+CTRL_STEP: S sent @5816859
+CTRL_STEP: IBI enter @5838704
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5843275
+CTRL_STEP: IBI ok @5845977
+CTRL_STEP: E sent @5849014
+ PASS - read_underrun_16_32 in 0.046 seconds
+===================================================================
+START - read_underrun_8_16
+CTRL_STEP: S sent @5874460
+CTRL_STEP: IBI enter @5897057
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5901626
+CTRL_STEP: IBI ok @5904336
+CTRL_STEP: E sent @5907332
+ PASS - read_underrun_8_16 in 0.046 seconds
+===================================================================
+START - read_underrun_stress
+CTRL_STEP: S sent @5932824
+CTRL_STEP: IBI enter @5954985
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @5959560
+CTRL_STEP: IBI ok @5962257
+CTRL_STEP: E sent @5966753
+ PASS - read_underrun_stress in 0.047 seconds
+===================================================================
+START - setaasa
+CTRL_STEP: S sent @5991256
+CTRL_STEP: IBI enter @6015333
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6019907
+CTRL_STEP: IBI ok @6022604
+CTRL_STEP: E sent @6043471
+[00:00:20.166,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+[00:00:20.166,000] <err> i3c: i3c@40094000: Address NACK
+[00:00:20.178,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x5a amount mismatch, remaining 6
+[00:00:20.178,000] <err> i3c: i3c@40094000: Address NACK
+ PASS - setaasa in 0.066 seconds
+===================================================================
+START - setdasa
+CTRL_STEP: S sent @6167266
+CTRL_STEP: IBI enter @6169677
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6174287
+CTRL_STEP: IBI ok @6176984
+CTRL_STEP: E sent @6198948
+[00:00:20.320,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+[00:00:20.321,000] <err> i3c: i3c@40094000: Address NACK
+[00:00:20.333,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x45 amount mismatch, remaining 6
+[00:00:20.333,000] <err> i3c: i3c@40094000: Address NACK
+ PASS - setdasa in 0.045 seconds
+===================================================================
+START - short_read_then_nack
+CTRL_STEP: S sent @6423905
+CTRL_STEP: IBI enter @6426316
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6430928
+CTRL_STEP: IBI ok @6433635
+round 0 NACK write ret=-5 actual=0
+round 1 NACK write ret=-5 actual=0
+round 2 NACK write ret=-5 actual=0
+round 3 NACK write ret=-5 actual=0
+CTRL_STEP: E sent @6455361
+[00:00:20.572,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:00:20.577,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:00:20.582,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:00:20.586,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+ PASS - short_read_then_nack in 0.045 seconds
+===================================================================
+START - write_100
+CTRL_STEP: S sent @6880697
+CTRL_STEP: IBI enter @6883089
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6887720
+CTRL_STEP: IBI ok @6890429
+CTRL_STEP: E sent @6893208
+ PASS - write_100 in 0.026 seconds
+===================================================================
+START - write_8
+CTRL_STEP: S sent @6916719
+CTRL_STEP: IBI enter @6936909
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6941481
+CTRL_STEP: IBI ok @6944187
+CTRL_STEP: E sent @6946866
+ PASS - write_8 in 0.044 seconds
+===================================================================
+START - write_dummy_read_16
+CTRL_STEP: S sent @6971286
+CTRL_STEP: IBI enter @6989657
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6994228
+CTRL_STEP: IBI ok @6996937
+INFO write_dummy_read_16: dummy_max_ok=128
+CTRL_STEP: E sent @7004333
+ PASS - write_dummy_read_16 in 0.047 seconds
+===================================================================
+START - write_dummy_read_len
+CTRL_STEP: S sent @7029934
+CTRL_STEP: IBI enter @7052462
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @7057036
+CTRL_STEP: IBI ok @7059742
+INFO write_dummy_read_len: max_len_ok=64
+CTRL_STEP: E sent @7068108
+ PASS - write_dummy_read_len in 0.052 seconds
+===================================================================
+START - write_indexed_read_16
+CTRL_STEP: S sent @7093807
+CTRL_STEP: IBI enter @7116535
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @7121110
+CTRL_STEP: IBI ok @7123816
+CTRL_STEP: E sent @7126847
+ PASS - write_indexed_read_16 in 0.047 seconds
+===================================================================
+START - write_read_15
+CTRL_STEP: S sent @7152002
+CTRL_STEP: IBI enter @17531
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @21931
+CTRL_STEP: IBI ok @24465
+CTRL_STEP: E sent @27082
+ PASS - write_read_15 in 0.047 seconds
+===================================================================
+START - write_read_16
+CTRL_STEP: S sent @51325
+CTRL_STEP: IBI enter @72530
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @76927
+CTRL_STEP: IBI ok @79454
+CTRL_STEP: E sent @82085
+ PASS - write_read_16 in 0.044 seconds
+===================================================================
+START - write_read_17
+CTRL_STEP: S sent @106319
+CTRL_STEP: IBI enter @127524
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @132009
+CTRL_STEP: IBI ok @134624
+CTRL_STEP: E sent @137322
+ PASS - write_read_17 in 0.044 seconds
+===================================================================
+START - write_read_1
+CTRL_STEP: S sent @161634
+CTRL_STEP: IBI enter @182830
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @187316
+CTRL_STEP: IBI ok @189930
+CTRL_STEP: E sent @192620
+ PASS - write_read_1 in 0.044 seconds
+===================================================================
+START - write_read_32
+CTRL_STEP: S sent @216928
+CTRL_STEP: IBI enter @237654
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @242138
+CTRL_STEP: IBI ok @244747
+CTRL_STEP: E sent @247471
+ PASS - write_read_32 in 0.044 seconds
+===================================================================
+START - write_stop_read_15
+CTRL_STEP: S sent @272263
+CTRL_STEP: IBI enter @292928
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @297411
+CTRL_STEP: IBI ok @300030
+CTRL_STEP: L sent @302459
+CTRL_STEP: A5 sent @304847
+CTRL_STEP: RD done @308534
+CTRL_STEP: E sent @310944
+ PASS - write_stop_read_15 in 0.052 seconds
+===================================================================
+START - write_stop_read_16
+CTRL_STEP: S sent @336198
+CTRL_STEP: IBI enter @358606
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @363092
+CTRL_STEP: IBI ok @365707
+CTRL_STEP: L sent @368149
+CTRL_STEP: A5 sent @370446
+CTRL_STEP: RD done @374153
+CTRL_STEP: E sent @376569
+ PASS - write_stop_read_16 in 0.054 seconds
+===================================================================
+START - write_stop_read_17
+CTRL_STEP: S sent @401753
+CTRL_STEP: IBI enter @424208
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @428693
+CTRL_STEP: IBI ok @431309
+CTRL_STEP: L sent @433743
+CTRL_STEP: A5 sent @436036
+CTRL_STEP: RD done @439710
+CTRL_STEP: E sent @442129
+ PASS - write_stop_read_17 in 0.054 seconds
+===================================================================
+START - write_stop_read_1
+CTRL_STEP: S sent @467285
+CTRL_STEP: IBI enter @489799
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @494285
+CTRL_STEP: IBI ok @496902
+CTRL_STEP: L sent @499336
+CTRL_STEP: A5 sent @501629
+CTRL_STEP: RD done @505264
+CTRL_STEP: E sent @507667
+ PASS - write_stop_read_1 in 0.054 seconds
+===================================================================
+START - write_stop_read_32
+CTRL_STEP: S sent @532779
+CTRL_STEP: IBI enter @554962
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @559448
+CTRL_STEP: IBI ok @562058
+CTRL_STEP: L sent @564500
+CTRL_STEP: A5 sent @566789
+CTRL_STEP: RD done @570546
+CTRL_STEP: E sent @572962
+ PASS - write_stop_read_32 in 0.054 seconds
+===================================================================
+TESTSUITE i3c succeeded
+[itest] i3c                          PASS (34/34)
+[itest] ===== 'i3c' done -> PASS =====
+[itest] SKIP iopmp_probe              (no safe/peer suite: destructive/manual/blocked)
+[itest] ===== run 'mbox' =====
+[00:00:22.822,000] <inf> mbox_tgt: [TGT] basic ack: ch4=5 ch5=3
+[00:00:24.030,000] <inf> mbox_tgt: [TGT] fifo_full: IRQ masked, waiting controller burst
+[00:00:25.130,000] <inf> mbox_tgt: [TGT] fifo_full: drained=4 drop=0 rc=0
+[itest] [cpu1] mbox_target
+Running TESTSUITE mbox_target
+===================================================================
+START - basic
+[00:00:25.212,000] <inf> mbox_tgt_test: [TGT] basic: ch4=5 ch5=3 verify=0/0 seq=0/0
+ PASS - basic in 0.001 seconds
+===================================================================
+START - fifo_full
+[00:00:25.323,000] <inf> mbox_tgt_test: [TGT] fifo_full: drained=4 drop=0
+ PASS - fifo_full in 0.001 seconds
+===================================================================
+START - invalid
+[00:00:25.434,000] <inf> mbox_tgt_test: [TGT] invalid: criterion lives on controller; target idle
+ PASS - invalid in 0.001 seconds
+===================================================================
+TESTSUITE mbox_target succeeded
+[itest] mbox_target                  PASS (3/3)
+[itest] ===== 'mbox' done -> PASS =====
+[itest] ===== run 'pwm' =====
+[itest] cpu2: 0 case expected for 'pwm'; no peer session
+[itest] [cpu1] pwm
+Running TESTSUITE pwm
+===================================================================
+START - channel_isolation
+INFO channel_isolation: chans=3,first_cyc=500,last_cyc=1000
+ PASS - channel_isolation in 0.006 seconds
+===================================================================
+START - concurrent_same_channel
+INFO concurrent_same_channel: iters=100,cyc=2000,high=700,winner=arg1
+ PASS - concurrent_same_channel in 0.007 seconds
+===================================================================
+START - cycle_boundary
+INFO cycle_boundary: min=1,max=0xffff,over=0x10000
+ PASS - cycle_boundary in 0.005 seconds
+===================================================================
+START - cycles_per_sec_contract
+INFO cycles_per_sec_contract: chans_tested=3,cycles_per_sec=18750000
+ PASS - cycles_per_sec_contract in 0.007 seconds
+===================================================================
+START - dt_spec_path
+INFO dt_spec_path: ch=3,spec_period_ns=1000000,cyc=18750,high=2343
+ PASS - dt_spec_path in 0.007 seconds
+===================================================================
+START - init_path_readback
+INFO init_path_readback: pre_div=3,cycles_per_sec=18750000,dev_ready=1
+ PASS - init_path_readback in 0.007 seconds
+===================================================================
+START - invalid_channel
+INFO invalid_channel: chan_max=16,rejected=3
+ PASS - invalid_channel in 0.005 seconds
+===================================================================
+START - invalid_period_pulse
+INFO invalid_period_pulse: cyc_after=1000,high_after=400
+ PASS - invalid_period_pulse in 0.006 seconds
+===================================================================
+START - no_disable_api
+INFO no_disable_api: disable_path=none,cyc=1000,pwm_en_raw=0x80fc
+ PASS - no_disable_api in 0.007 seconds
+===================================================================
+START - ns_api_path
+INFO ns_api_path: ch=2,period_ns=1000000,pulse_ns=250000,cyc=18750,high=4687
+ PASS - ns_api_path in 0.008 seconds
+===================================================================
+START - polarity_flags
+INFO polarity_flags: ch=1,inverted_then_normal=1,ctrl=0x0
+ PASS - polarity_flags in 0.006 seconds
+===================================================================
+START - set_cycles_readback
+INFO set_cycles_readback: ch=0,period=1000,pulse=400,cyc=1000,high=400
+ PASS - set_cycles_readback in 0.007 seconds
+===================================================================
+TESTSUITE pwm succeeded
+[itest] pwm                          PASS (12/12)
+[itest] ===== 'pwm' done -> PASS =====
+[itest] ===== run 'rtc_timer' =====
+[itest] cpu2: 0 case expected for 'rtc_timer'; no peer session
+[itest] [cpu1] rtc_timer
+Running TESTSUITE rtc_timer
+===================================================================
+START - a_device_ready
+ PASS - a_device_ready in 0.001 seconds
+===================================================================
+START - a_get_uninitialized
+ PASS - a_get_uninitialized in 0.001 seconds
+===================================================================
+START - b_get_normalizes_meta
+ PASS - b_get_normalizes_meta in 0.001 seconds
+===================================================================
+START - b_set_get_roundtrip
+INFO b_set_get_roundtrip: y=2026 mon=6 d=15 12:00:30
+ PASS - b_set_get_roundtrip in 0.006 seconds
+===================================================================
+START - b_time_advances
+INFO b_time_advances: delta_s=2
+ PASS - b_time_advances in 2.004 seconds
+===================================================================
+START - c_month_bounds
+ PASS - c_month_bounds in 0.001 seconds
+===================================================================
+START - c_year_bounds
+ PASS - c_year_bounds in 0.001 seconds
+===================================================================
+START - d_day_bounds_30day
+ PASS - d_day_bounds_30day in 0.001 seconds
+===================================================================
+START - d_day_bounds_feb_leap
+ PASS - d_day_bounds_feb_leap in 0.001 seconds
+===================================================================
+START - d_day_bounds_feb_nonleap
+ PASS - d_day_bounds_feb_nonleap in 0.001 seconds
+===================================================================
+START - e_hms_bounds
+ PASS - e_hms_bounds in 0.001 seconds
+===================================================================
+START - e_isdst_nsec_bounds
+ PASS - e_isdst_nsec_bounds in 0.001 seconds
+===================================================================
+START - e_wday_bounds
+ PASS - e_wday_bounds in 0.001 seconds
+===================================================================
+START - e_yday_bounds
+ PASS - e_yday_bounds in 0.001 seconds
+===================================================================
+START - f_day_31_and_rollover_sample
+INFO f_day_31_and_rollover_sample: y=2027 mon=1 d=1
+ PASS - f_day_31_and_rollover_sample in 3.006 seconds
+===================================================================
+TESTSUITE rtc_timer succeeded
+[itest] rtc_timer                    PASS (15/15)
+[itest] ===== 'rtc_timer' done -> PASS =====
+[itest] ===== run 'sec_iwdg' =====
+[itest] cpu2: 0 case expected for 'sec_iwdg'; no peer session
+[itest] [cpu1] sec_iwdg
+Running TESTSUITE sec_iwdg
+===================================================================
+START - test_wdt_disable
+ PASS - test_wdt_disable in 1.001 seconds
+===================================================================
+START - test_wdt_invalid_flags
+[00:00:32.185,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: flags error or not support  255
+ PASS - test_wdt_invalid_flags in 0.001 seconds
+===================================================================
+START - test_wdt_invalid_timeout_min
+[00:00:32.299,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: invalid window
+ PASS - test_wdt_invalid_timeout_min in 0.001 seconds
+===================================================================
+START - test_wdt_setup_then_feed
+ PASS - test_wdt_setup_then_feed in 5.001 seconds
+===================================================================
+START - test_wdt_two_timeouts_not_supported
+ PASS - test_wdt_two_timeouts_not_supported in 0.001 seconds
+===================================================================
+TESTSUITE sec_iwdg succeeded
+[itest] sec_iwdg                     PASS (5/5)
+[itest] [cpu1] sec_iwdg_boundary
+Running TESTSUITE sec_iwdg_boundary
+===================================================================
+START - test_install_accepted_on_supported_flags
+ PASS - test_install_accepted_on_supported_flags in 0.001 seconds
+===================================================================
+START - test_install_rejects_unmatched_flags
+[00:00:37.481,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: flags error or not support  0
+[00:00:37.481,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: flags error or not support  255
+ PASS - test_install_rejects_unmatched_flags in 0.001 seconds
+===================================================================
+START - test_install_with_callback_accepted
+ PASS - test_install_with_callback_accepted in 0.001 seconds
+===================================================================
+START - test_install_without_callback_accepted
+ PASS - test_install_without_callback_accepted in 0.001 seconds
+===================================================================
+START - test_load_ticks_1000ms
+INFO test_load_ticks_1000ms: ms=1000,ticks=32768
+ PASS - test_load_ticks_1000ms in 0.005 seconds
+===================================================================
+START - test_load_ticks_just_below_saturation
+INFO test_load_ticks_just_below_saturation: ms=131071999,ticks=4294967263
+ PASS - test_load_ticks_just_below_saturation in 0.007 seconds
+===================================================================
+START - test_load_ticks_min_timeout
+INFO test_load_ticks_min_timeout: ms=1,ticks=32
+ PASS - test_load_ticks_min_timeout in 0.005 seconds
+===================================================================
+START - test_load_ticks_saturation_boundary
+INFO test_load_ticks_saturation_boundary: ms=131072000,ticks=4294967295
+ PASS - test_load_ticks_saturation_boundary in 0.007 seconds
+===================================================================
+START - test_load_ticks_uint32_max_timeout
+INFO test_load_ticks_uint32_max_timeout: ms=4294967295,ticks=4294967295
+ PASS - test_load_ticks_uint32_max_timeout in 0.007 seconds
+===================================================================
+START - test_pmu_iwdg_lifecycle
+ PASS - test_pmu_iwdg_lifecycle in 0.001 seconds
+===================================================================
+START - test_pmu_iwdg_rejects_reset_cpu_core_flag
+[00:00:37.845,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: flags error or not support  1
+ PASS - test_pmu_iwdg_rejects_reset_cpu_core_flag in 0.001 seconds
+===================================================================
+START - test_sec_iwdg_rejects_reset_soc_flag
+[00:00:37.962,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: flags error or not support  2
+ PASS - test_sec_iwdg_rejects_reset_soc_flag in 0.001 seconds
+===================================================================
+START - test_setup_pause_halted_by_dbg_feed_disable
+ PASS - test_setup_pause_halted_by_dbg_feed_disable in 0.001 seconds
+===================================================================
+START - test_setup_pause_in_sleep_enotsup
+[00:00:38.095,000] <inf> wdt_iwdg_ls: wdt_ls_setup: unsupported options
+
+ PASS - test_setup_pause_in_sleep_enotsup in 0.001 seconds
+===================================================================
+START - test_setup_twice_ebusy
+[00:00:38.209,000] <inf> wdt_iwdg_ls: wdt_ls_setup: interrupt already configured
+ PASS - test_setup_twice_ebusy in 0.001 seconds
+===================================================================
+START - test_setup_without_timeout_enotsup
+[00:00:38.324,000] <inf> wdt_iwdg_ls: wdt_ls_setup: timeout not installed
+ PASS - test_setup_without_timeout_enotsup in 0.001 seconds
+===================================================================
+START - test_window_max_zero_rejected
+[00:00:38.440,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: invalid window
+ PASS - test_window_max_zero_rejected in 0.001 seconds
+===================================================================
+START - test_window_min_equals_max_rejected
+[00:00:38.555,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: invalid window
+ PASS - test_window_min_equals_max_rejected in 0.001 seconds
+===================================================================
+START - test_window_min_nonzero_rejected
+[00:00:38.671,000] <inf> wdt_iwdg_ls: wdt_ls_install_timeout: invalid window
+ PASS - test_window_min_nonzero_rejected in 0.001 seconds
+===================================================================
+TESTSUITE sec_iwdg_boundary succeeded
+[itest] sec_iwdg_boundary            PASS (19/19)
+[itest] ===== 'sec_iwdg' done -> PASS =====
+[itest] SKIP sec_iwdg_reset           (no safe/peer suite: destructive/manual/blocked)
+[itest] ===== run 'spi_spif' =====
+[itest] cpu2: 0 case expected for 'spi_spif'; no peer session
+[itest] [cpu1] spi
+Running TESTSUITE spi
+===================================================================
+START - concurrent_two_threads
+INFO concurrent_two_threads: arm=0,ret_a=0,ret_b=0,iter=4
+ PASS - concurrent_two_threads in 0.009 seconds
+===================================================================
+START - configure_datasize16
+INFO configure_datasize16: ret=0,ds=0xf00
+ PASS - configure_datasize16 in 0.005 seconds
+===================================================================
+START - configure_freq_boundary
+INFO configure_freq_boundary: arm=0,ret_ok=0,br_ok=0x10,ret_bad=-22,spe_after_bad=0
+[00:00:38.908,000] <err> spi_ls: Frequency greater than supported in master mode
+ PASS - configure_freq_boundary in 0.009 seconds
+===================================================================
+START - configure_lsb_first
+INFO configure_lsb_first: ret_lsb=0,lsb_bit=128,ret_msb=0,msb_bit=0
+ PASS - configure_lsb_first in 0.007 seconds
+===================================================================
+START - configure_mode_bits
+INFO configure_mode_bits: ret=0,cr1=0x11f,cr2=0x40704
+ PASS - configure_mode_bits in 0.006 seconds
+===================================================================
+START - configure_prescaler_table
+INFO configure_prescaler_table: f0=9375000/br=0x10,f1=5000000/br=0x18,f2=3000000/br=0x20,f3=1500000/br=0x28,f4=800000/br=0x30,f5=400000/br=0x38,f6=292968/br=0x38
+ PASS - configure_prescaler_table in 0.016 seconds
+===================================================================
+START - device_ready
+INFO device_ready: spi1_base=0x4008a000,spi2_base=0x4008a400,cs1_pin=3,cs2_pin=15
+ PASS - device_ready in 0.008 seconds
+===================================================================
+START - error_half_duplex
+INFO error_half_duplex: arm=0,ret=-134
+[00:00:39.113,000] <err> spi_ls: Half-duplex not supported
+ PASS - error_half_duplex in 0.005 seconds
+===================================================================
+START - error_ti_mode
+INFO error_ti_mode: arm=0,ret=-134
+[00:00:39.230,000] <err> spi_ls: TI mode is not supported
+ PASS - error_ti_mode in 0.004 seconds
+===================================================================
+START - hold_on_cs_spe
+INFO hold_on_cs_spe: ret_hold=0,spe_hold=64,cs_hold=1,ret_norm=0,spe_norm=0
+ PASS - hold_on_cs_spe in 0.008 seconds
+===================================================================
+START - lock_on_hold_release
+INFO lock_on_hold_release: ret1=0,ret2=0,ret_rel=0
+ PASS - lock_on_hold_release in 0.006 seconds
+===================================================================
+START - post_reset_state
+INFO post_reset_state: ret_rst=0,cr1_after=0x10,ret_recover=0,br_after=0x20
+ PASS - post_reset_state in 0.008 seconds
+===================================================================
+START - reconfigure_same_cfg_prescaler
+INFO reconfigure_same_cfg_prescaler: ret1=0,br_first=0x38,ret2=0,br_second=0x10,spe=0
+ PASS - reconfigure_same_cfg_prescaler in 0.009 seconds
+===================================================================
+START - release_semantics
+INFO release_semantics: ret_unused=-22,ret_tx=0,ret_release=0,spe=0
+ PASS - release_semantics in 0.007 seconds
+===================================================================
+START - transceive_duplex_pair
+INFO transceive_duplex_pair: ret=0,rx0=ff,rx1=ff,rx31=ff
+ PASS - transceive_duplex_pair in 0.006 seconds
+===================================================================
+START - transceive_length_sweep
+INFO transceive_length_sweep: n=15,min_len=1,max_len=256,last_ret=0
+ PASS - transceive_length_sweep in 0.016 seconds
+===================================================================
+START - transceive_null_bufs
+INFO transceive_null_bufs: ret_null=0,ret_release=-22
+ PASS - transceive_null_bufs in 0.006 seconds
+===================================================================
+START - transceive_tx_only_rx_only
+INFO transceive_tx_only_rx_only: ret_tx=0,ret_rx=0
+ PASS - transceive_tx_only_rx_only in 0.006 seconds
+===================================================================
+TESTSUITE spi succeeded
+[itest] spi                          PASS (18/18)
+[itest] [cpu1] spi_flash
+Running TESTSUITE spi_flash
+===================================================================
+[00:00:39.543,000] <inf> spi_nor: init flash4@0
+[00:00:39.543,000] <inf> spi_nor: flash4@0: wait flash present (timeout 900 ms, retry 50 ms)
+[00:00:39.543,000] <inf> spi_nor: flash4@0: flash present, jedec id 20 40 19 (attempt 1)
+[00:00:39.543,000] <inf> spi_nor: flash4@0: SFDP v 1.6 AP ff with 3 PH
+[00:00:39.543,000] <inf> spi_nor: PH0: ff00 rev 1.6: 16 DW @ 30
+[00:00:39.543,000] <inf> spi_nor: flash4@0: 32 MiBy flash
+[00:00:39.544,000] <inf> spi_nor: PH1: ff20 rev 1.0: 4 DW @ d0
+[00:00:39.544,000] <inf> spi_dw: reference JEDEC ID 20 40 19 @ 10000000 Hz (SPI 1-1-1 calibration)
+[00:00:39.544,000] <inf> spi_dw: spi_timing_calibration: calibration success delay=2 window=[0,5) bitmap=0x1f @ 50000000 Hz
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/apps/itest/driver_test/cpu1/src/test_spi_spif/spi_flash.c:312: spi_flash_suite_setup: (ret is non-zero)
+flash4_0 初始化读失败: -116
+START - alloc_read_smoke
+[00:00:49.545,000] <err> spi_dw: DMA RX timeout
+[00:00:49.545,000] <err> spi_nor: spi_nor_op_exec, op: ebh, ret = -116
+ FAIL - alloc_read_smoke in 0.001 seconds
+===================================================================
+START - erase_all_ff
+ FAIL - erase_all_ff in 0.001 seconds
+===================================================================
+START - flash_ready
+ FAIL - flash_ready in 0.001 seconds
+===================================================================
+START - read_aligned_len_sweep
+ FAIL - read_aligned_len_sweep in 0.001 seconds
+===================================================================
+START - read_malloc_aligned_len_sweep
+ FAIL - read_malloc_aligned_len_sweep in 0.001 seconds
+===================================================================
+START - read_malloc_unaligned_len_sweep
+ FAIL - read_malloc_unaligned_len_sweep in 0.001 seconds
+===================================================================
+START - read_unaligned_len_sweep
+ FAIL - read_unaligned_len_sweep in 0.001 seconds
+===================================================================
+START - write_aligned_len_sweep
+ FAIL - write_aligned_len_sweep in 0.001 seconds
+===================================================================
+START - write_malloc_aligned_len_sweep
+ FAIL - write_malloc_aligned_len_sweep in 0.001 seconds
+===================================================================
+START - write_malloc_unaligned_len_sweep
+ FAIL - write_malloc_unaligned_len_sweep in 0.001 seconds
+===================================================================
+START - write_unaligned_len_sweep
+ FAIL - write_unaligned_len_sweep in 0.001 seconds
+===================================================================
+TESTSUITE spi_flash failed.
+[itest] spi_flash                    FAIL (0/11)
+[itest] [cpu1] spif
+Running TESTSUITE spif
+===================================================================
+START - addr_mode_config
+INFO addr_mode_config: sel_4b=1,sel_3b=0
+ PASS - addr_mode_config in 0.118 seconds
+===================================================================
+START - addr_privilege_guard
+INFO addr_privilege_guard: guard_boundary=0x10000000,len_min=16384
+[00:00:50.173,000] <wrn> spi_pfr_filter: invalid address or zero length!
+[00:00:50.173,000] <wrn> spi_pfr_filter: invalid address or zero length!
+[00:00:50.173,000] <wrn> spi_pfr_filter: invalid address or zero length!
+ PASS - addr_privilege_guard in 0.233 seconds
+===================================================================
+START - addr_privilege_valid_region
+INFO addr_privilege_valid_region: reg_off=2,len=16384
+ PASS - addr_privilege_valid_region in 0.287 seconds
+===================================================================
+START - addr_whitelist_fill
+INFO addr_whitelist_fill: reg_nun=512,reg_last=511
+[00:00:51.132,000] <err> spi_pfr_filter: spif@40072000: num should be 0 or 1
+ PASS - addr_whitelist_fill in 0.231 seconds
+===================================================================
+START - bus_pairing
+INFO bus_pairing: spif1/2->spi3, spif3/4->spi4 ok
+ PASS - bus_pairing in 0.005 seconds
+===================================================================
+START - cmd_idx_accessors
+INFO cmd_idx_accessors.slot5_read: raw=0x77,cmd=0x77,raw_dummy=0,get_dummy=0 (READ has no dummy phase)
+INFO cmd_idx_accessors.slot6_fast_read: raw=0x90b,cmd=0xb,raw_dummy=0x9,get_dummy=0x9
+INFO cmd_idx_accessors: slot5_cmd=0x77,slot5_dummy=0,slot6_raw=0x90b,slot6_dummy=0x9
+ PASS - cmd_idx_accessors in 0.252 seconds
+===================================================================
+START - cmd_table_add_remove
+INFO cmd_table_add_remove.fixed_path: slot=5,cmd=0x3,en=1
+[00:00:51.642,000] <err> spi_pfr_filter: spif@40072000: cmd 70 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 71 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 72 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 73 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 74 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 75 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 76 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 77 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 78 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 79 is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 7a is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 7b is not found in allow cmd table
+[00:00:51.643,000] <err> spi_pfr_filter: spif@40072000: cmd 7c is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 7d is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 7e is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 7f is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 90 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 91 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 92 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 93 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 94 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 95 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 96 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd 97 is not found in allow cmd table
+[00:00:51.644,000] <err> spi_pfr_filter: spif@40072000: cmd a0 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a1 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a2 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a3 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a4 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a5 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a6 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a7 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a8 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd a9 is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd aa is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd ab is not found in allow cmd table
+[00:00:51.645,000] <err> spi_pfr_filter: spif@40072000: cmd ac is not found in allow cmd table
+[00:00:51.646,000] <err> spi_pfr_filter: spif@40072000: cmd ad is not found in allow cmd table
+[00:00:51.646,000] <err> spi_pfr_filter: spif@40072000: cmd ae is not found in allow cmd table
+[00:00:51.646,000] <err> spi_pfr_filter: spif@40072000: cmd af is not found in allow cmd table
+[00:00:51.646,000] <err> spi_pfr_filter: spif@40072000: cmd b0 is not found in allow cmd table
+[00:00:51.646,000] <err> spi_pfr_filter: spif@40072000: cmd b0 is not found in allow cmd table
+ PASS - cmd_table_add_remove in 0.235 seconds
+===================================================================
+START - cmd_table_full_boundary
+INFO cmd_table_full_boundary: added=40,capacity=40
+[00:00:56.397,000] <err> spi_pfr_filter: spif@40072000: cmd 70 is not found in allow cmd table
+[00:00:56.397,000] <err> spi_pfr_filter: spif@40072000: cmd 71 is not found in allow cmd table
+[00:00:56.397,000] <err> spi_pfr_filter: spif@40072000: cmd 72 is not found in allow cmd table
+[00:00:56.397,000] <err> spi_pfr_filter: spif@40072000: cmd 73 is not found in allow cmd table
+[00:00:56.397,000] <err> spi_pfr_filter: spif@40072000: cmd 74 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 75 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 76 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 77 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 78 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 79 is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7a is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7b is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7c is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7d is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7e is not found in allow cmd table
+[00:00:56.398,000] <err> spi_pfr_filter: spif@40072000: cmd 7f is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 90 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 91 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 92 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 93 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 94 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 95 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 96 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd 97 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd a0 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd a1 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd a2 is not found in allow cmd table
+[00:00:56.399,000] <err> spi_pfr_filter: spif@40072000: cmd a3 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a4 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a5 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a6 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a7 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a8 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd a9 is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd aa is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd ab is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd ac is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd ad is not found in allow cmd table
+[00:00:56.400,000] <err> spi_pfr_filter: spif@40072000: cmd ae is not found in allow cmd table
+[00:00:56.401,000] <err> spi_pfr_filter: spif@40072000: cmd af is not found in allow cmd table
+[00:00:56.401,000] <err> spi_pfr_filter: spif@40072000: cmd b0 is not found in allow cmd table
+[00:00:56.401,000] <err> spi_pfr_filter: spif@40072000: No more space for new cmd
+[00:00:56.408,000] <err> spi_pfr_filter: spif@40072000: cmd b0 is not found in allow cmd table PASS - cmd_table_full_boundary in 0.125 seconds
+===================================================================
+START - cold_reset_state
+INFO cold_reset_state: cfg=0x40,target_addr=0xffffffff,bcmd=0x7
+ PASS - cold_reset_state in 0.121 seconds
+===================================================================
+START - filter_enable_bit
+ PASS - filter_enable_bit in 0.226 seconds
+===================================================================
+START - flash_size_boundary
+INFO flash_size_boundary: max=0x10000000,min_ok=0x10000
+[0m
+[00:01:01.511,000] <err> spi_pfr_filter: spif@40076000: invalid flash size: 0
+[00:01:01.511,000] <err> spi_pfr_filter: spif@40076000: invalid flash size: 0x3
+[00:01:01.511,000] <err> spi_pfr_filter: spif@40076000: invalid flash size: 0x10000001
+ PASS - flash_size_boundary in 0.119 seconds
+===================================================================
+START - loopback_filter_bad_cmd_bad_addr
+[00:01:02.045,000] <err> spi_pfr_filter: spif@400INFO loopback_filter_bad_cmd_bad_addr: before=0,ret=0,raw=0x3000002,cmd_err=1,addr_err=0,por_addr=0,error_cmd=0x3,error_addr=0
+74000: ERROR
+[00:01:02.045,000] <err> spi_pfr_filter: spif@40074000: ADDR_ERR: 0 CMD_ERR: 0x1 POR_ADDR: 0 ERROR_ADDR: 00000000 ERROR_CMD: 0x03
+ PASS - loopback_filter_bad_cmd_bad_addr in 0.133 seconds
+===================================================================
+START - loopback_filter_bad_cmd_legal_addr
+[00:01:02.392,000] <err> spi_pfr_filter: spif@4007INFO loopback_filter_bad_cmd_legal_addr: before=0,ret=0,raw=0x3000002,cmd_err=1,addr_err=0,por_addr=0,error_cmd=0x3,error_addr=0
+4000: ERROR
+[00:01:02.392,000] <err> spi_pfr_filter: spif@40074000: ADDR_ERR: 0 CMD_ERR: 0x1 POR_ADDR: 0 ERROR_ADDR: 00000000 ERROR_CMD: 0x03
+[00:01:02.392,000] <err> spi_pfr_filter: spif@40074000: SCK_CHECK: expect [0xfff, 0x2] but got 0x12c
+ PASS - loopback_filter_bad_cmd_legal_addr in 0.132 seconds
+===================================================================
+START - loopback_filter_legal_both
+INFO loopback_filter_legal_both: before=0,ret=0,raw=0,cmd_err=0,addr_err=0,por_addr=0,error_cmd=0,error_addr=0
+ PASS - loopback_filter_legal_both in 0.131 seconds
+===================================================================
+START - loopback_filter_legal_cmd_bad_addr
+INFO loopback_filter_legal_cmd_bad_addr: before=0,ret=0,raw=0x3000045,cmd_err=0,addr_err=1,por_addr=1,error_cmd=0x3,error_addr=0x4000
+[00:01:02.983,000] <err> spi_pfr_filter: spif@40074000: ERROR
+[00:01:02.983,000] <err> spi_pfr_filter: spif@40074000: ADDR_ERR: 0x1 CMD_ERR: 0 POR_ADDR: 0x1 ERROR_ADDR: 0x00004000 ERROR_CMD: 0x03
+ PASS - loopback_filter_legal_cmd_bad_addr in 0.132 seconds
+===================================================================
+START - loopback_jedec
+INFO loopback_jedec: ret=0,jedec=204019
+ PASS - loopback_jedec in 0.119 seconds
+===================================================================
+START - loopback_read_addr
+INFO loopback_read_addr: ret=0,data=ff89e7b7
+ PASS - loopback_read_addr in 0.119 seconds
+===================================================================
+START - master_read_jedec_id
+INFO master_read_jedec_id: jedec=204019
+ PASS - master_read_jedec_id in 0.118 seconds
+===================================================================
+START - master_read_with_addr
+INFO master_read_with_addr: read=ffffffff
+[00:01:03.720,000] <err> spi_pfr_filter: spif@40074000: ERROR
+[00:01:03.720,000] <err> spi_pfr_filter: spif@40074000: ADDR_ERR: 0 CMD_ERR: 0x1 POR_ADDR: 0 ERROR_ADDR: 00000000 ERROR_CMD: 0x03
+ PASS - master_read_with_addr in 0.118 seconds
+===================================================================
+START - mode_switch_guard
+INFO mode_switch_guard: filter_no=-EINVAL,master_busy=-EBUSY,after_release=ok
+[00:01:04.162,000] <err> spi_pfr_filter: spif@40074000: another spi filter out pin is master function, cannot switch to master mode
+ PASS - mode_switch_guard in 0.233 seconds
+===================================================================
+START - mode_switch_states
+INFO mode_switch_states: filter_single=0,filter_multi=1,monitor_no=2,master=3
+ PASS - mode_switch_states in 0.121 seconds
+===================================================================
+START - passthrough_mode_switch
+INFO passthrough_mode_switch: after_cold_reset state=0
+INFO passthrough_mode_switch: default->passthrough->default ok
+ PASS - passthrough_mode_switch in 0.124 seconds
+===================================================================
+START - reg_lock_unlock
+INFO reg_lock_unlock: unlock_ip_lock=1,lock_ip_lock=0
+ PASS - reg_lock_unlock in 0.118 seconds
+===================================================================
+START - sck_threshold_config
+INFO sck_threshold_config: sck_div=5,hi=2,lo=100
+ PASS - sck_threshold_config in 0.231 seconds
+===================================================================
+START - spif_device_ready
+ PASS - spif_device_ready in 0.001 seconds
+===================================================================
+TESTSUITE spif succeeded
+[itest] spif                         PASS (25/25)
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== 'spi_spif' done -> FAIL =====
+[itest] ===== run 'spid' =====
+[itest] cpu2: 0 case expected for 'spid'; no peer session
+[itest] [cpu1] spid
+Running TESTSUITE spid
+===================================================================
+START - callback_register
+ PASS - callback_register in 0.001 seconds
+===================================================================
+START - cold_reset_idempotent
+ PASS - cold_reset_idempotent in 0.001 seconds
+===================================================================
+START - cold_reset_state
+INFO cold_reset_state: intr_enable=0xff
+ PASS - cold_reset_state in 0.004 seconds
+===================================================================
+START - device_ready
+INFO device_ready: spis1=0x4000c000,spis2=0x4000e000
+ PASS - device_ready in 0.005 seconds
+===================================================================
+START - init_register_modes
+***Fatal error, invalid interface mode 127
+INFO init_register_modes: fifo_cfg=0x11,crb_cfg=0x13
+ PASS - init_register_modes in 0.009 seconds
+===================================================================
+START - instance_isolation
+INFO instance_isolation: spis1=0,spis2=0x13
+ PASS - instance_isolation in 0.005 seconds
+===================================================================
+START - interrupt_register
+INFO interrupt_register: inst=1,irq=56,en_before=0,en_after=1,en_repeat=1
+INFO interrupt_register: inst=2,irq=58,en_before=0,en_after=1,en_repeat=1
+ PASS - interrupt_register in 0.014 seconds
+===================================================================
+START - intr_state_clear_idiom
+INFO intr_state_clear_idiom: idle_state=0,after_w1c=0
+ PASS - intr_state_clear_idiom in 0.006 seconds
+===================================================================
+START - master_send_tpm_frame
+INFO master_send_tpm_frame: status=0,cmd_addr=0,frame_len=5
+ PASS - master_send_tpm_frame in 0.006 seconds
+===================================================================
+START - register_stability
+INFO register_stability: cap=0x660100,didvid=0,rid=0,status=0,access0=0
+ PASS - register_stability in 0.007 seconds
+===================================================================
+TESTSUITE spid succeeded
+[itest] spid                         PASS (10/10)
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== 'spid' done -> PASS =====
+[itest] ===== run 'trng' =====
+[itest] cpu2: 0 case expected for 'trng'; no peer session
+[itest] [cpu1] trng0
+Running TESTSUITE trng0
+===================================================================
+START - apb_basic_16
+ PASS - apb_basic_16 in 0.001 seconds
+===================================================================
+START - apb_distinct_32
+ PASS - apb_distinct_32 in 4.424 seconds
+===================================================================
+START - apb_invalid_args
+ PASS - apb_invalid_args in 0.001 seconds
+===================================================================
+START - apb_isr_busywait
+ PASS - apb_isr_busywait in 0.041 seconds
+===================================================================
+START - apb_large_1024
+ PASS - apb_large_1024 in 2.066 seconds
+===================================================================
+START - apb_monobit_8k
+INFO apb_monobit_8k: ones=32752,percent=49.98
+ PASS - apb_monobit_8k in 3.317 seconds
+===================================================================
+START - apb_not_all_ff
+ PASS - apb_not_all_ff in 1.217 seconds
+===================================================================
+START - apb_not_all_zero
+ PASS - apb_not_all_zero in 0.499 seconds
+===================================================================
+START - apb_throughput
+INFO apb_throughput: bytes=4096,us=1054727,mb_s=0.0039,kb_s=3.88,mbps=0.03
+[00:01:39.630,000] <inf> trng_test: trng0 throughput: 4096 bytes in 1054727 us (0.0039 MB/s, 3.88 KB/s, 0.03 Mbps)
+ PASS - apb_throughput in 1.062 seconds
+===================================================================
+TESTSUITE trng0 succeeded
+[itest] trng0                        PASS (9/9)
+[itest] [cpu1] trng1
+Running TESTSUITE trng1
+===================================================================
+START - autocorr_8k
+INFO autocorr_8k: max_abs_r=0.01422,lag=6,gate=0.02344
+ PASS - autocorr_8k in 0.066 seconds
+===================================================================
+START - basic_16
+ PASS - basic_16 in 0.001 seconds
+===================================================================
+START - block_freq_8k
+INFO block_freq_8k: blocks=128,chi_square=125.05,lo=32.0,hi=224.0
+ PASS - block_freq_8k in 0.014 seconds
+===================================================================
+START - concurrent_get
+INFO concurrent_get: ret0=0,ret1=0
+ PASS - concurrent_get in 0.009 seconds
+===================================================================
+START - distinct_32
+ PASS - distinct_32 in 0.003 seconds
+===================================================================
+START - invalid_args
+ PASS - invalid_args in 0.001 seconds
+===================================================================
+START - isr_busywait
+ PASS - isr_busywait in 0.001 seconds
+===================================================================
+START - isr_nonblock
+INFO isr_nonblock: first_got=0,len=64
+INFO isr_nonblock: second_got=64,len=64
+ PASS - isr_nonblock in 0.028 seconds
+===================================================================
+START - large_1024
+ PASS - large_1024 in 0.001 seconds
+===================================================================
+START - long_seq_1m
+INFO long_seq_1m: bytes=1048576,us=818755,ones_pct=49.994
+ PASS - long_seq_1m in 0.825 seconds
+===================================================================
+START - monobit_8k
+INFO monobit_8k: ones=32801,percent=50.05
+ PASS - monobit_8k in 0.011 seconds
+===================================================================
+START - not_all_ff
+ PASS - not_all_ff in 0.001 seconds
+===================================================================
+START - not_all_zero
+ PASS - not_all_zero in 0.001 seconds
+===================================================================
+START - runs_8k
+INFO runs_8k: runs=32824,pi=0.49918,z=0.310
+ PASS - runs_8k in 0.015 seconds
+===================================================================
+START - throughput_64k
+INFO throughput_64k: bytes=65536,us=30658,mbps=17.10
+[00:01:40.923,000] <inf> trng_test: throughput: 65536 bytes in 30658 us (17.10 Mbps)
+ PASS - throughput_64k in 0.036 seconds
+===================================================================
+TESTSUITE trng1 succeeded
+[itest] trng1                        PASS (15/15)
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== 'trng' done -> PASS =====
+[itest] ===== run 'uart' =====
+[itest] cpu2: 0 case expected for 'uart'; no peer session
+[itest] [cpu1] uart
+Running TESTSUITE uart
+===================================================================
+START - skeleton_alive
+INFO skeleton_alive: catalog / case / result path ok
+ PASS - skeleton_alive in 0.006 seconds
+===================================================================
+TESTSUITE uart succeeded
+[itest] uart                         PASS (1/1)
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== 'uart' done -> PASS =====
+[itest] ===== run 'adc_temper' =====
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== cpu2 adc_temper: PASS =====
+[itest] ===== run 'app_iwdg' =====
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== cpu2 app_iwdg: PASS =====
+[itest] ===== run 'dma' =====
+[00:01:44.224,000] <err> dma_dw_common: dmac@40042000: status_intr = 0
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== cpu2 dma: FAIL =====
+[itest] ===== run 'i2cf' =====
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== cpu2 i2cf: FAIL =====
+[itest] ===== run 'qspi_flash' =====
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== cpu2 qspi_flash: PASS =====
+[itest] ===== run 'iopmp' =====
+[itest] cpu2: 0 case expected for 'iopmp'; no peer session
+[itest] [cpu1] iopmp
+Running TESTSUITE iopmp
+===================================================================
+START - test_iopmp_idempotent_init
+ PASS - test_iopmp_idempotent_init in 0.001 seconds
+===================================================================
+START - test_iopmp_is_enable_after_init
+ PASS - test_iopmp_is_enable_after_init in 0.001 seconds
+===================================================================
+START - test_iopmp_multi_region
+INFO test_iopmp_multi_region: cfg1=0x1b,cfg2=0x19,cfg3=0x0b
+ PASS - test_iopmp_multi_region in 0.006 seconds
+===================================================================
+START - test_iopmp_napot_boundary
+ PASS - test_iopmp_napot_boundary in 0.001 seconds
+===================================================================
+START - test_iopmp_napot_encode_decode
+ PASS - test_iopmp_napot_encode_decode in 0.001 seconds
+===================================================================
+START - test_iopmp_napot_invalid_params
+ PASS - test_iopmp_napot_invalid_params in 0.001 seconds
+===================================================================
+START - test_iopmp_register_readback
+ PASS - test_iopmp_register_readback in 0.001 seconds
+===================================================================
+TESTSUITE iopmp succeeded
+[itest] iopmp                        PASS (7/7)
+[itest-cpu2] casecap FAIL spi_flash/alloc_read_smoke run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/erase_all_ff run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/flash_ready run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/read_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_aligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_malloc_unaligned_len_sweep run=1 pass=0 skip=0
+[itest-cpu2] casecap FAIL spi_flash/write_unaligned_len_sweep run=1 pass=0 skip=0
+[itest] ===== 'iopmp' done -> PASS =====
+[itest] summary: pass=14 fail=3 incomplete=0 not run=2
+[itest]   flash                      PASS       10/10
+[itest]   i2c                        PASS       47/47
+[itest]   i3c                        PASS       69/69
+[itest]   iopmp                      PASS       7/7
+[itest]   iopmp_probe                NOT RUN
+[itest]   mbox                       PASS       6/6
+[itest]   pwm                        PASS       12/12
+[itest]   rtc_timer                  PASS       15/15
+[itest]   sec_iwdg                   PASS       24/24
+[itest]   sec_iwdg_reset             NOT RUN
+[itest]   spi_spif                   FAIL       43/54 cpu1=fail
+[itest]     spi_flash/alloc_read_smoke FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/erase_all_ff   FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/flash_ready    FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_malloc_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_malloc_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_malloc_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_malloc_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]   spid                       PASS       10/10
+[itest]   trng                       PASS       24/24
+[itest]   uart                       PASS       1/1
+[itest]   adc_temper                 PASS       10/10
+[itest]   app_iwdg                   PASS       16/16
+[itest]   dma                        FAIL       1/7 cpu2=fail
+[itest]     dma/test_dma_channel_config_stop FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_invalid_channel FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_lli_chain   FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_loop_transfer FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_multi_channel_concurrent FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_transfer_ones_zeros FAIL       reason=assertion failed suite=dma
+[itest]   i2cf                       FAIL       15/19 cpu2=fail
+[itest]     i2cf/enum_matrix         FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/filter_blocks_nonwhitelist FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/filter_passthrough_whitelist FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/master_eeprom_rw    FAIL       reason=assertion failed suite=i2cf
+[itest]   qspi_flash                 PASS       34/34
+[itest] this run -> FAIL
+[itest] ===== batch done -> FAIL =====
+uart:~$ --- 143 messages dropped ---
+[00:00:07.364,000] <err> linkedsemi_ls_flash_controller: Erase address 0x00080000 is not aligned to sector size
+uart:~$ [00:00:18.886,000] <inf> i3c_master_test: [CPU2 MASTER] I3C controller test started
+uart:~$ [00:00:18.917,000] <err> i3c: i3c@40094000: CCC[0x8c] target 0x32 amount mismatch, remaining 1
+uart:~$ [00:00:18.917,000] <err> i3c: i3c@40094000: Illegally formatted CCC detected
+uart:~$ [00:00:18.923,000] <inf> i3c_master_test: explicit i3c_bus_init OK
+uart:~$ [00:00:18.925,000] <inf> i3c_master_test: IBI enabled for target 0x32
+uart:~$ [00:00:18.942,000] <err> i3c: i3c@40094000: i3c_transfer to 0x32: HDR mode not supported
+uart:~$ [00:00:19.725,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+uart:~$ [00:00:19.729,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+uart:~$ [00:00:20.166,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+uart:~$ [00:00:20.166,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ [00:00:20.178,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x5a amount mismatch, remaining 6
+uart:~$ [00:00:20.178,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ [00:00:20.320,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+uart:~$ [00:00:20.321,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ uart:~$ 
+uart:~$ itest run i3c
+[itest] ===== run 'i3c' =====
+[itest] [cpu1] i3c
+Running TESTSUITE i3c
+===================================================================
+[00:01:53.435,000] <inf> i3c_master_test: [CPU2 MASTER] I3C controller test started
+START - api_neg_paths
+CTRL_STEP: S sent @6284084
+CTRL_STEP: IBI enter @6286504
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6291107
+CTRL_STEP: IBI ok @6293818
+CTRL_STEP: E sent @6296582
+[00:01:53.466,000] <err> i3c: i3c@40094000: CCC[0x8c] target 0x32 amount mismatch, remaining 1
+[00:01:53.466,000] <err> i3c: i3c@40094000: Illegally formatted CCC detected
+[00:01:53.473,000] <inf> i3c_master_test: explicit i3c_bus_init OK
+[00:01:53.473,000] <err> i3c: ls_i3c_ibi_enable: selected target is already in the list
+[00:01:53.473,000] <err> i3c_master_test: i3c_ibi_enable failed: -22
+[00:01:53.490,000] <err> i3c: i3c@40094000: i3c_transfer to 0x32: HDR mode not supported
+ PASS - api_neg_paths in 0.026 seconds
+===================================================================
+START - back_to_back_8x8
+CTRL_STEP: S sent @6421747
+CTRL_STEP: IBI enter @6424157
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6428771
+CTRL_STEP: IBI ok @6431482
+CTRL_STEP: E sent @6435158
+ PASS - back_to_back_8x8 in 0.027 seconds
+===================================================================
+START - big_256
+CTRL_STEP: S sent @6459340
+CTRL_STEP: IBI enter @6482008
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6486583
+CTRL_STEP: IBI ok @6489292
+CTRL_STEP: E sent @6493882
+ PASS - big_256 in 0.048 seconds
+===================================================================
+START - ccc_basic
+CTRL_STEP: S sent @6517356
+CTRL_STEP: IBI enter @6536731
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6541303
+CTRL_STEP: IBI ok @6544009
+CTRL_STEP: E sent @6556825
+ PASS - ccc_basic in 0.053 seconds
+===================================================================
+START - ccc_rapid_8
+CTRL_STEP: S sent @6580774
+CTRL_STEP: IBI enter @6600582
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6605153
+CTRL_STEP: IBI ok @6607860
+CTRL_STEP: E sent @6626774
+ PASS - ccc_rapid_8 in 0.059 seconds
+===================================================================
+START - daa_discovery
+CTRL_STEP: S sent @6650997
+CTRL_STEP: IBI enter @6671335
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6675907
+CTRL_STEP: IBI ok @6678615
+CTRL_STEP: E sent @6681146
+ PASS - daa_discovery in 0.044 seconds
+===================================================================
+START - hot_join
+CTRL_STEP: S sent @6705219
+CTRL_STEP: IBI enter @6726574
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6731147
+CTRL_STEP: IBI ok @6733899
+CTRL_STEP: E sent @6771136
+ PASS - hot_join in 0.079 seconds
+===================================================================
+START - ibi
+CTRL_STEP: S sent @6794283
+CTRL_STEP: IBI enter @6814451
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6819025
+CTRL_STEP: IBI ok @6821727
+CTRL_STEP: IBI enter @6826507
+IBI received, 4 bytes
+CTRL_STEP: IBI exit @6831081
+CTRL_STEP: E sent @6856719
+ PASS - ibi in 0.076 seconds
+===================================================================
+START - ibi_neg_paths
+CTRL_STEP: S sent @6880294
+CTRL_STEP: IBI enter @6897830
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @6902401
+CTRL_STEP: IBI ok @6905110
+CTRL_STEP: E sent @6962077
+ PASS - ibi_neg_paths in 0.095 seconds
+===================================================================
+START - multi_msg_short_read
+CTRL_STEP: S sent @6987094
+CTRL_STEP: IBI enter @7007587
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @7012158
+CTRL_STEP: IBI ok @7014871
+CTRL_STEP: msg3 short read num_xfer=8
+CTRL_STEP: E sent @7021251
+ PASS - multi_msg_short_read in 0.048 seconds
+===================================================================
+START - nack_bad_addr
+CTRL_STEP: S sent @7046270
+CTRL_STEP: IBI enter @7069808
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @7074379
+CTRL_STEP: IBI ok @7077087
+NACK probe: write ret=-5 actual=0
+NACK probe: read ret=-5 actual=0
+CTRL_STEP: E sent @7087973
+[00:01:54.273,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:01:54.277,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+ PASS - nack_bad_addr in 0.055 seconds
+===================================================================
+START - read_32_direct
+CTRL_STEP: S sent @54482
+CTRL_STEP: IBI enter @56714
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @61156
+CTRL_STEP: IBI ok @63691
+CTRL_STEP: E sent @66312
+ PASS - read_32_direct in 0.025 seconds
+===================================================================
+START - read_master_abort
+CTRL_STEP: S sent @91090
+CTRL_STEP: IBI enter @112287
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @116771
+CTRL_STEP: IBI ok @119388
+CTRL_STEP: E sent @122255
+ PASS - read_master_abort in 0.045 seconds
+===================================================================
+START - read_underrun_16_32
+CTRL_STEP: S sent @147475
+CTRL_STEP: IBI enter @169503
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @173985
+CTRL_STEP: IBI ok @176602
+CTRL_STEP: E sent @179519
+ PASS - read_underrun_16_32 in 0.045 seconds
+===================================================================
+START - read_underrun_8_16
+CTRL_STEP: S sent @204845
+CTRL_STEP: IBI enter @227555
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @232043
+CTRL_STEP: IBI ok @234659
+CTRL_STEP: E sent @237563
+ PASS - read_underrun_8_16 in 0.046 seconds
+===================================================================
+START - read_underrun_stress
+CTRL_STEP: S sent @262944
+CTRL_STEP: IBI enter @285174
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @289660
+CTRL_STEP: IBI ok @292276
+CTRL_STEP: E sent @296710
+ PASS - read_underrun_stress in 0.047 seconds
+===================================================================
+START - setaasa
+CTRL_STEP: S sent @321190
+CTRL_STEP: IBI enter @345230
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @349716
+CTRL_STEP: IBI ok @352334
+CTRL_STEP: E sent @373086
+[00:01:54.712,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+[00:01:54.712,000] <err> i3c: i3c@40094000: Address NACK
+[00:01:54.723,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x5a amount mismatch, remaining 6
+[00:01:54.723,000] <err> i3c: i3c@40094000: Address NACK
+ PASS - setaasa in 0.065 seconds
+===================================================================
+START - setdasa
+CTRL_STEP: S sent @496774
+CTRL_STEP: IBI enter @499098
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @503623
+CTRL_STEP: IBI ok @506242
+CTRL_STEP: E sent @528071
+[00:01:54.865,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+[00:01:54.866,000] <err> i3c: i3c@40094000: Address NACK
+[00:01:54.878,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x45 amount mismatch, remaining 6
+[00:01:54.878,000] <err> i3c: i3c@40094000: Address NACK
+ PASS - setdasa in 0.045 seconds
+===================================================================
+START - short_read_then_nack
+CTRL_STEP: S sent @752905
+CTRL_STEP: IBI enter @755226
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @759749
+CTRL_STEP: IBI ok @762366
+round 0 NACK write ret=-5 actual=0
+round 1 NACK write ret=-5 actual=0
+round 2 NACK write ret=0 actual=1
+round 3 NACK write ret=-5 actual=0
+CTRL_STEP: E sent @782794
+[00:01:55.117,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:01:55.122,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+[00:01:55.130,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+ PASS - short_read_then_nack in 0.044 seconds
+===================================================================
+START - write_100
+CTRL_STEP: S sent @1108066
+CTRL_STEP: IBI enter @1110480
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1115087
+CTRL_STEP: IBI ok @1117839
+CTRL_STEP: E sent @1120580
+ PASS - write_100 in 0.026 seconds
+===================================================================
+START - write_8
+CTRL_STEP: S sent @1144128
+CTRL_STEP: IBI enter @1164237
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1168808
+CTRL_STEP: IBI ok @1171508
+CTRL_STEP: E sent @1174185
+ PASS - write_8 in 0.044 seconds
+===================================================================
+START - write_dummy_read_16
+CTRL_STEP: S sent @1198560
+CTRL_STEP: IBI enter @1216957
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1221533
+CTRL_STEP: IBI ok @1224232
+INFO write_dummy_read_16: dummy_max_ok=128
+CTRL_STEP: E sent @1231729
+ PASS - write_dummy_read_16 in 0.047 seconds
+===================================================================
+START - write_dummy_read_len
+CTRL_STEP: S sent @1257333
+CTRL_STEP: IBI enter @1279758
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1284334
+CTRL_STEP: IBI ok @1287042
+INFO write_dummy_read_len: max_len_ok=64
+CTRL_STEP: E sent @1295269
+ PASS - write_dummy_read_len in 0.052 seconds
+===================================================================
+START - write_indexed_read_16
+CTRL_STEP: S sent @1321089
+CTRL_STEP: IBI enter @1343830
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1348404
+CTRL_STEP: IBI ok @1351112
+CTRL_STEP: E sent @1354122
+ PASS - write_indexed_read_16 in 0.047 seconds
+===================================================================
+START - write_read_15
+CTRL_STEP: S sent @1379284
+CTRL_STEP: IBI enter @1403102
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1407674
+CTRL_STEP: IBI ok @1410378
+CTRL_STEP: E sent @1413219
+ PASS - write_read_15 in 0.047 seconds
+===================================================================
+START - write_read_16
+CTRL_STEP: S sent @1437681
+CTRL_STEP: IBI enter @1458704
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1463278
+CTRL_STEP: IBI ok @1465981
+CTRL_STEP: E sent @1468811
+ PASS - write_read_16 in 0.045 seconds
+===================================================================
+START - write_read_17
+CTRL_STEP: S sent @1493278
+CTRL_STEP: IBI enter @1514306
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1518880
+CTRL_STEP: IBI ok @1521581
+CTRL_STEP: E sent @1524444
+ PASS - write_read_17 in 0.045 seconds
+===================================================================
+START - write_read_1
+CTRL_STEP: S sent @1548785
+CTRL_STEP: IBI enter @1569943
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1574518
+CTRL_STEP: IBI ok @1577220
+CTRL_STEP: E sent @1580059
+ PASS - write_read_1 in 0.045 seconds
+===================================================================
+START - write_read_32
+CTRL_STEP: S sent @1604406
+CTRL_STEP: IBI enter @1625031
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1629604
+CTRL_STEP: IBI ok @1632309
+CTRL_STEP: E sent @1635159
+ PASS - write_read_32 in 0.044 seconds
+===================================================================
+START - write_stop_read_15
+CTRL_STEP: S sent @1660027
+CTRL_STEP: IBI enter @1680604
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1685177
+CTRL_STEP: IBI ok @1687874
+CTRL_STEP: L sent @1690399
+CTRL_STEP: A5 sent @1692779
+CTRL_STEP: RD done @1696618
+CTRL_STEP: E sent @1699122
+ PASS - write_stop_read_15 in 0.053 seconds
+===================================================================
+START - write_stop_read_16
+CTRL_STEP: S sent @1724419
+CTRL_STEP: IBI enter @1746785
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1751357
+CTRL_STEP: IBI ok @1754069
+CTRL_STEP: L sent @1756575
+CTRL_STEP: A5 sent @1758959
+CTRL_STEP: RD done @1762815
+CTRL_STEP: E sent @1765314
+ PASS - write_stop_read_16 in 0.054 seconds
+===================================================================
+START - write_stop_read_17
+CTRL_STEP: S sent @1790638
+CTRL_STEP: IBI enter @1812977
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1817551
+CTRL_STEP: IBI ok @1820260
+CTRL_STEP: L sent @1822771
+CTRL_STEP: A5 sent @1825253
+CTRL_STEP: RD done @1828993
+CTRL_STEP: E sent @1831496
+ PASS - write_stop_read_17 in 0.054 seconds
+===================================================================
+START - write_stop_read_1
+CTRL_STEP: S sent @1856767
+CTRL_STEP: IBI enter @1879177
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1883752
+CTRL_STEP: IBI ok @1886455
+CTRL_STEP: L sent @1888974
+CTRL_STEP: A5 sent @1891359
+CTRL_STEP: RD done @1895181
+CTRL_STEP: E sent @1897669
+ PASS - write_stop_read_1 in 0.054 seconds
+===================================================================
+START - write_stop_read_32
+CTRL_STEP: S sent @1922936
+CTRL_STEP: IBI enter @1944902
+IBI received, 2 bytes
+CTRL_STEP: IBI exit @1949474
+CTRL_STEP: IBI ok @1952175
+CTRL_STEP: L sent @1954696
+CTRL_STEP: A5 sent @1957090
+CTRL_STEP: RD done @1960860
+CTRL_STEP: E sent @1963351
+ PASS - write_stop_read_32 in 0.054 seconds
+===================================================================
+TESTSUITE i3c succeeded
+[itest] i3c                          PASS (34/34)
+[itest] ===== 'i3c' done -> PASS =====
+uart:~$ --- 5 messages dropped ---
+[00:01:53.435,000] <inf> i3c_master_test: [CPU2 MASTER] I3C controller test started
+uart:~$ [00:01:53.466,000] <err> i3c: i3c@40094000: CCC[0x8c] target 0x32 amount mismatch, remaining 1
+uart:~$ [00:01:53.466,000] <err> i3c: i3c@40094000: Illegally formatted CCC detected
+uart:~$ [00:01:53.473,000] <inf> i3c_master_test: explicit i3c_bus_init OK
+uart:~$ [00:01:53.473,000] <err> i3c: ls_i3c_ibi_enable: selected target is already in the list
+uart:~$ [00:01:53.473,000] <err> i3c_master_test: i3c_ibi_enable failed: -22
+uart:~$ [00:01:53.490,000] <err> i3c: i3c@40094000: i3c_transfer to 0x32: HDR mode not supported
+uart:~$ [00:01:54.273,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+uart:~$ [00:01:54.277,000] <err> i3c: i3c@40094000: i3c_transfer to 0x55, num_msgs=1: request transfer failed, err=-5
+uart:~$ [00:01:54.712,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+uart:~$ [00:01:54.712,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ [00:01:54.723,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x5a amount mismatch, remaining 6
+uart:~$ [00:01:54.723,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ [00:01:54.865,000] <err> i3c: i3c@40094000: CCC[0x8d] target 0x32 amount mismatch, remaining 6
+uart:~$ [00:01:54.866,000] <err> i3c: i3c@40094000: Address NACK
+uart:~$ uart:~$ 
+uart:~$ itest summary
+[itest] summary: pass=14 fail=3 incomplete=0 not run=2
+[itest]   flash                      PASS       10/10
+[itest]   i2c                        PASS       47/47
+[itest]   i3c                        PASS       69/69
+[itest]   iopmp                      PASS       7/7
+[itest]   iopmp_probe                NOT RUN
+[itest]   mbox                       PASS       6/6
+[itest]   pwm                        PASS       12/12
+[itest]   rtc_timer                  PASS       15/15
+[itest]   sec_iwdg                   PASS       24/24
+[itest]   sec_iwdg_reset             NOT RUN
+[itest]   spi_spif                   FAIL       43/54 cpu1=fail
+[itest]     spi_flash/alloc_read_smoke FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/erase_all_ff   FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/flash_ready    FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_malloc_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_malloc_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/read_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_malloc_aligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_malloc_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]     spi_flash/write_unaligned_len_sweep FAIL       reason=assertion failed suite=spi_flash
+[itest]   spid                       PASS       10/10
+[itest]   trng                       PASS       24/24
+[itest]   uart                       PASS       1/1
+[itest]   adc_temper                 PASS       10/10
+[itest]   app_iwdg                   PASS       16/16
+[itest]   dma                        FAIL       1/7 cpu2=fail
+[itest]     dma/test_dma_channel_config_stop FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_invalid_channel FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_lli_chain   FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_loop_transfer FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_multi_channel_concurrent FAIL       reason=assertion failed suite=dma
+[itest]     dma/test_dma_transfer_ones_zeros FAIL       reason=assertion failed suite=dma
+[itest]   i2cf                       FAIL       15/19 cpu2=fail
+[itest]     i2cf/enum_matrix         FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/filter_blocks_nonwhitelist FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/filter_passthrough_whitelist FAIL       reason=assertion failed suite=i2cf
+[itest]     i2cf/master_eeprom_rw    FAIL       reason=assertion failed suite=i2cf
+[itest]   qspi_flash                 PASS       34/34
+[itest] this run -> PASS
+uart:~$ 

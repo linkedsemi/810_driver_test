@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# spi_spif（driver_test / cpu2）—— 由 tmp/stage_packs/gen.py 生成，人工复核。
+
+schema: itest-suite/1
+id: spi_spif
+selection_id: spi_spif
+name: spi_spif
+command: spi_spif
+description: |
+  spif1..4（spi filter）与 spif3->spi4->flash4_0 通路（spi3/spi4 + dmac1/dmac2）。
+  2026-11-13 按 prot 模块归属表从 cpu1 移来；spi1/spi2 的 ls-spi 用例拆到
+  cpu1 的 spi 包（spid 同核使用 spi1）。
+core: secondary
+sources:
+  - spif_test.c
+  - spif_loopback.c
+  - spi_flash.c
+includes:
+  - .
+conf:
+  - conf/spi_spif.conf
+overlay:
+  - overlay/spi_spif.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: spif
+    display: alone
+  - name: spi_flash
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 180000
+
+status: blocked
+blocked_reason: |
+  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
+unblock_conditions:
+  - 上板 `itest run spi_spif` 通过，结果与旧 integrated/ 套件一致。
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 16
+  ram_kb: 8
+  stack_bytes: 8192
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
+  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。

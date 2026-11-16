@@ -1,0 +1,33 @@
+{"ev": "images_pre", "cpu1_md5": "1dfd12698bb0334401bfc40ad57155e8", "cpu2_md5": "a8438caf09ff5fb44d397e7840fcf9a5", "t": "16:32:37"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "out_a": ".\\console_A_163237.log", "out_b": ".\\console_B_163237.log", "t": "16:32:38"}
+{"ev": "anchor", "tag": "boot1", "a": 0, "b": 0, "t": "16:32:38"}
+{"ev": "flash_start", "tag": "boot1", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu1/zephyr/zephyr_flash_bram_xip_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu2/zephyr/zephyr_flash_lsqsh_evb_2os_lsqsh_cpu2.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "16:32:38"}
+{"ev": "flash_done", "tag": "boot1", "rc": 0, "elapsed": 24.6, "log": ".\\flash_boot1_163237.log", "t": "16:33:02"}
+{"ev": "boot", "tag": "boot1", "ready_a": true, "ready_b": true, "banner_a": 2599, "banner_b": 628, "cpu1_len": 4743, "cpu2_len": 923, "t": "16:33:03"}
+{"ev": "send", "phase": "uptime_pre", "cmd": "kernel uptime", "mark": 4743, "t": "16:33:06"}
+{"ev": "done_settle", "phase": "uptime_pre", "cmd": "kernel uptime", "elapsed": 1.8, "bytes": 70, "t": "16:33:08"}
+{"ev": "send", "phase": "uptime_r1", "cmd": "kernel uptime", "mark": 4813, "t": "16:33:08"}
+{"ev": "done_settle", "phase": "uptime_r1", "cmd": "kernel uptime", "elapsed": 1.8, "bytes": 70, "t": "16:33:10"}
+{"ev": "send", "phase": "r1", "cmd": "itest run dma", "mark_a": 4883, "mark_b": 923, "t": "16:33:10"}
+{"ev": "dma_done", "phase": "r1", "hit": true, "elapsed": 2.9, "cpu1_bytes": 718, "cpu2_bytes": 2151, "file_cpu1": ".\\dma_r1_cpu1.bin", "file_cpu2": ".\\dma_r1_cpu2.bin", "t": "16:33:13"}
+{"ev": "send", "phase": "uptime_r2", "cmd": "kernel uptime", "mark": 5601, "t": "16:33:14"}
+{"ev": "done_settle", "phase": "uptime_r2", "cmd": "kernel uptime", "elapsed": 1.8, "bytes": 71, "t": "16:33:16"}
+{"ev": "send", "phase": "r2", "cmd": "itest run dma", "mark_a": 5672, "mark_b": 3074, "t": "16:33:16"}
+{"ev": "dma_done", "phase": "r2", "hit": true, "elapsed": 3.0, "cpu1_bytes": 336, "cpu2_bytes": 4113, "file_cpu1": ".\\dma_r2_cpu1.bin", "file_cpu2": ".\\dma_r2_cpu2.bin", "t": "16:33:19"}
+{"ev": "send", "phase": "uptime_r3", "cmd": "kernel uptime", "mark": 6008, "t": "16:33:20"}
+{"ev": "done_settle", "phase": "uptime_r3", "cmd": "kernel uptime", "elapsed": 1.8, "bytes": 71, "t": "16:33:22"}
+{"ev": "send", "phase": "r3", "cmd": "itest run dma", "mark_a": 6079, "mark_b": 7187, "t": "16:33:22"}
+{"ev": "dma_done", "phase": "r3", "hit": true, "elapsed": 3.0, "cpu1_bytes": 120, "cpu2_bytes": 4113, "file_cpu1": ".\\dma_r3_cpu1.bin", "file_cpu2": ".\\dma_r3_cpu2.bin", "t": "16:33:25"}
+{"ev": "phase1_verdicts", "verdicts": ["FAIL", "FAIL", "FAIL"], "t": "16:33:26"}
+{"ev": "phase2_start", "why": "three consecutive non-PASS on same boot", "t": "16:33:26"}
+{"ev": "anchor", "tag": "boot2", "a": 6199, "b": 11300, "t": "16:33:26"}
+{"ev": "flash_start", "tag": "boot2", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu1/zephyr/zephyr_flash_bram_xip_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/driver/build/cpu2/zephyr/zephyr_flash_lsqsh_evb_2os_lsqsh_cpu2.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "16:33:26"}
+{"ev": "flash_done", "tag": "boot2", "rc": 0, "elapsed": 24.4, "log": ".\\flash_boot2_163237.log", "t": "16:33:51"}
+{"ev": "boot", "tag": "boot2", "ready_a": true, "ready_b": true, "banner_a": 8798, "banner_b": 11928, "cpu1_len": 10942, "cpu2_len": 12223, "t": "16:33:51"}
+{"ev": "send", "phase": "uptime_boot2", "cmd": "kernel uptime", "mark": 10942, "t": "16:33:54"}
+{"ev": "done_settle", "phase": "uptime_boot2", "cmd": "kernel uptime", "elapsed": 1.8, "bytes": 70, "t": "16:33:56"}
+{"ev": "send", "phase": "solo_after_freshboot", "cmd": "itest run dma", "mark_a": 11012, "mark_b": 12223, "t": "16:33:56"}
+{"ev": "dma_done", "phase": "solo_after_freshboot", "hit": true, "elapsed": 3.2, "cpu1_bytes": 336, "cpu2_bytes": 4086, "file_cpu1": ".\\dma_solo_after_freshboot_cpu1.bin", "file_cpu2": ".\\dma_solo_after_freshboot_cpu2.bin", "t": "16:34:00"}
+{"ev": "phase2_verdict", "verdict": "FAIL", "t": "16:34:00"}
+{"ev": "images_post", "cpu1_md5": "1dfd12698bb0334401bfc40ad57155e8", "cpu2_md5": "a8438caf09ff5fb44d397e7840fcf9a5", "unchanged": true, "t": "16:34:00"}
+{"ev": "final", "out_a": ".\\console_A_163237.log", "out_b": ".\\console_B_163237.log", "t": "16:34:00"}

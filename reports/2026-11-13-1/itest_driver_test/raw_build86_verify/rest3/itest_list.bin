@@ -1,0 +1,26 @@
+
+[1;32muart:~$ [mitest list
+[itest] image: driver_test/cpu1 (19 local suites)
+[itest] tests (itest run <selection_id>):
+[itest]   flash                      cpu1           10 logical / 10 endpoint(s)
+[itest]   i2c                        cpu1 <-> cpu2  47 logical / 47 endpoint(s)
+[itest]   i3c                        cpu1 <-> cpu2  69 logical / 69 endpoint(s)
+[itest]   iopmp                      cpu1           7 logical / 7 endpoint(s)
+[itest]   iopmp_probe                cpu1 <-> cpu2  2 logical / 2 endpoint(s)
+[itest]   mbox                       cpu1 <-> cpu2  6 logical / 6 endpoint(s)
+[itest]   pwm                        cpu1           12 logical / 12 endpoint(s)
+[itest]   rtc_timer                  cpu1           15 logical / 15 endpoint(s)
+[itest]   sec_iwdg                   cpu1           24 logical / 24 endpoint(s)
+[itest]   sec_iwdg_reset             cpu1           2 logical / 2 endpoint(s)
+[itest]   spi_spif                   cpu1           54 logical / 54 endpoint(s)
+[itest]   spid                       cpu1           10 logical / 10 endpoint(s)
+[itest]   trng                       cpu1           24 logical / 24 endpoint(s)
+[itest]   uart                       cpu1           1 logical / 1 endpoint(s)
+[itest]   adc_temper                 cpu2           10 logical / 10 endpoint(s)
+[itest]   app_iwdg                   cpu2           16 logical / 16 endpoint(s)
+[itest]   dma                        cpu2           7 logical / 7 endpoint(s)
+[itest]   i2cf                       cpu2           19 logical / 19 endpoint(s)
+[itest]   qspi_flash                 cpu2           34 logical / 34 endpoint(s)
+[itest] not enabled in this selection: i3c_switch
+[itest] not enabled in this selection: rtc
+[1;32muart:~$ [m

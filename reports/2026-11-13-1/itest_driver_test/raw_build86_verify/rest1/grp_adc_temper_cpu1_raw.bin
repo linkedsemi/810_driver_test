@@ -1,0 +1,5 @@
+
+[1;32muart:~$ [mitest run adc_temper
+[itest] ===== run 'adc_temper' =====
+[itest] ===== cpu2 adc_temper: PASS =====
+[1;32muart:~$ [m

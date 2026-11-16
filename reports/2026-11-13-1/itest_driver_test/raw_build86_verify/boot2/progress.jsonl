@@ -1,0 +1,20 @@
+{"ev": "images_pre", "cpu1_md5": "b7cc68b2c60452c7dc206cd23cb75f6a", "cpu2_md5": "75d541d4a41484f56e575d4510a3e8ca", "t": "17:12:54"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\console_A_171254.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\console_B_171254.log", "t": "17:12:55"}
+{"ev": "anchor", "a": 0, "b": 0, "t": "17:12:55"}
+{"ev": "flash_start", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/cpu1_flashd.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/cpu2_flashd.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "17:12:55"}
+{"ev": "flash_done", "rc": 0, "elapsed": 25.3, "log": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\flash_171254.log", "t": "17:13:20"}
+{"ev": "boot", "banner_a": 2652, "banner_b": 627, "peer_ready_b": true, "cpu1_len": 4796, "cpu2_len": 922, "t": "17:13:20"}
+{"ev": "settle", "phase": "uptime_pre", "cmd": "kernel uptime", "elapsed": 1.7, "bytes": 70, "t": "17:13:25"}
+{"ev": "send", "phase": "dma_r1", "cmd": "itest run dma", "mark_a": 4866, "mark_b": 922, "t": "17:13:25"}
+{"ev": "cmd_done", "phase": "dma_r1", "cmd": "itest run dma", "hit": true, "busy": false, "verdict": "PASS", "elapsed": 3.2, "cpu1_bytes": 1783, "cpu2_bytes": 3304, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r1_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r1_cpu2_raw.bin", "t": "17:13:29"}
+{"ev": "settle", "phase": "uptime_after_dma_r1", "cmd": "kernel uptime", "elapsed": 1.7, "bytes": 70, "t": "17:13:30"}
+{"ev": "verdict", "run": 1, "value": "PASS", "t": "17:13:30"}
+{"ev": "send", "phase": "dma_r2", "cmd": "itest run dma", "mark_a": 6719, "mark_b": 4226, "t": "17:13:32"}
+{"ev": "cmd_done", "phase": "dma_r2", "cmd": "itest run dma", "hit": true, "busy": false, "verdict": "PASS", "elapsed": 3.2, "cpu1_bytes": 1510, "cpu2_bytes": 3304, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r2_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r2_cpu2_raw.bin", "t": "17:13:35"}
+{"ev": "settle", "phase": "uptime_after_dma_r2", "cmd": "kernel uptime", "elapsed": 1.7, "bytes": 71, "t": "17:13:37"}
+{"ev": "verdict", "run": 2, "value": "PASS", "t": "17:13:37"}
+{"ev": "send", "phase": "dma_r3", "cmd": "itest run dma", "mark_a": 8300, "mark_b": 7530, "t": "17:13:38"}
+{"ev": "cmd_done", "phase": "dma_r3", "cmd": "itest run dma", "hit": true, "busy": false, "verdict": "PASS", "elapsed": 3.1, "cpu1_bytes": 1510, "cpu2_bytes": 3304, "file_cpu1": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r3_cpu1_raw.bin", "file_cpu2": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot2\\dma_r3_cpu2_raw.bin", "t": "17:13:41"}
+{"ev": "settle", "phase": "uptime_after_dma_r3", "cmd": "kernel uptime", "elapsed": 1.7, "bytes": 71, "t": "17:13:43"}
+{"ev": "verdict", "run": 3, "value": "PASS", "t": "17:13:43"}
+{"ev": "send", "phase": "spi_spif", "cmd": "itest run spi_spif", "mark_a": 9881, "mark_b": 10834, "t": "17:13:44"}

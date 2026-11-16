@@ -1,0 +1,8 @@
+{"ev": "images_pre", "cpu1_md5": "b7cc68b2c60452c7dc206cd23cb75f6a", "cpu2_md5": "75d541d4a41484f56e575d4510a3e8ca", "t": "17:18:02"}
+{"ev": "ports_open", "a": "COM16", "b": "COM18", "out_a": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot3\\console_A_171802.log", "out_b": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot3\\console_B_171802.log", "t": "17:18:02"}
+{"ev": "anchor", "a": 0, "b": 0, "t": "17:18:02"}
+{"ev": "flash_start", "cmd": "C:\\Python311\\python.exe D:/zephyr4_0/810_driver_test/scripts/flash_program.py --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/cpu1_flashd.bin@0x08000000 --bin D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/cpu2_flashd.bin@0x08100000 --erase 0 --verify --reset-and-run", "t": "17:18:02"}
+{"ev": "flash_done", "rc": 0, "elapsed": 24.4, "log": "D:/zephyr4_0/810_driver_test/tmp/itest_build/serial/build86_verify/boot3\\flash_171802.log", "t": "17:18:26"}
+{"ev": "boot", "banner_a": 2599, "banner_b": 628, "peer_ready_b": true, "cpu1_len": 4743, "cpu2_len": 923, "t": "17:18:27"}
+{"ev": "settle", "phase": "uptime_pre", "cmd": "kernel uptime", "elapsed": 1.7, "bytes": 70, "t": "17:18:32"}
+{"ev": "send", "phase": "all", "cmd": "itest run all", "mark_a": 4813, "mark_b": 923, "t": "17:18:32"}
