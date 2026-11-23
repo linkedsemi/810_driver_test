@@ -3920,6 +3920,11 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   或切片里已有 PASS/FAIL/收尾行、只是尾部缺几行 ⇒ 先按 #97 查 gdb 管道。
 - **处置**：reader 读异常必须 `close + reopen` 重连并**打印错误**后继续，禁止静默 `break`；
   报告只能写"该段证据丢失"，不得写成"板子无输出/固件挂死"。模板要求见 `qsh-test-gen` §1.5。
+- **现状（2026-11-18，O-58 已结）**：24 份 `dbg_run.py` + `common/acquire.py` 模块级
+  `reader()`（`run_test.py` 实际采集路径）与 `SerialCapture` 4 种 mode + `vrfy_run.py` +
+  `run_precheck.py` + `app_iwdg_cpu2_test` 自带 `Capture` 均已改为「打印 + `close()` +
+  `ser.open()` 原参数重连 + 0.5s 起退避（上限 5s）重试到 stop」；离线假串口仿真 5 分支 +
+  上板单 case 冒烟通过。新增采集脚本请沿用该写法。
 - **落点**：`qsh-test-run` §3 第 13 条 + `ref-run-traps.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
   （`ref-gen-build-load.md`）。
 
@@ -4001,4 +4006,123 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （`apps/itest/TEST-GUIDE.md` §3 为权威）。烧录前逐核核对产物名；修复轮 = erase 0 +
   verify + reset-and-run，实测启动一次通过（banner + peer READY + inventory 76）。
 - **落点**：`qsh-test-run` §8 + `ref-xip-flash.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
-  （烧录命令按核核产物名）。
+  （烧录命令按核核对产物名）。
+
+## 共享模块树里的预处理损坏（2026-11-17 登记）
+
+**198. 共享模块里被改空的 `#if defined( )` 让所有编译该文件的工程在同一行失败，报 `operator "defined" requires an identifier`；补回原标识符不改变预处理走向**（G-SHARED-TREE-EMPTY-DEFINED-PREPROC，2026-11-17 实测）
+- **形貌**：`perf_test` 构建失败，报错落在 `modules/crypto/mbedtls/library/sha256_alt.c:842`
+  （`error: operator "defined" requires an identifier`），而该行源码是 `#if defined( )`；
+  本轮并未改过这个文件，形似"本次新增的文件编不过"。
+- **机制**：`defined` 之后必须跟标识符，空括号在**预处理阶段**即报错，**与该宏是否定义无关**
+  ⇒ 只要该 TU 被编译就必炸。故凡开硬件 SHA/SM3 ALT（编译 `sha256_alt.c`）的工程**同点必现**，
+  与具体工程的 conf 无关。损坏来自共享模块仓里的**未提交改动**
+  （`modules/crypto/mbedtls` HEAD `466d21264` 该行正确，`git -C … diff` 可见）。
+- **修复的语义**：该宏在本树内**只有文件上方一处被注释掉的 `#define`**
+  （`// #define CONFIG_SHA224_SHA256_SM3_DMA1`），Kconfig 与其它源码/conf 均无该符号
+  ⇒ `defined(...)` 恒为 0、`#else` 分支（`dmac2`）本来就在生效。**补回标识符 = 语义不变**；
+  反过来"为了消掉报错而把该宏定义成 `y`"会把 DMA 通道切到 `dmac1`，属行为变更。
+- **判据（双向）**：正例 = 构建日志出现上述文案 + `grep -nE '^#if defined\(\s*\)' <报错文件>` 命中
+  + 该文件在**本工程的 `compile_commands.json` 里有条目**（证明是本工程编到它才炸）。
+  反例 = 报错行括号内标识符完整（不命中本形态，按 #115 继续查）；或该文件根本不在本工程编译清单里
+  （报错另有来源）。**来源核对不算判据**：`git -C <模块仓> diff -- <文件>` 显示该行 = 未提交改动；
+  diff 为空而该行仍为空括号 ⇒ 损坏已进 HEAD（`git log -S'defined( )'` 定位），修法相同、勿当成"文件没问题"。
+- **处置**：按 HEAD 原文补回标识符即可（`git show HEAD:<path> | sed -n '<行>p'` 取原样，或
+  `git checkout -- <file>`），**不做其它改动、不加 Kconfig 开关**。实测恢复后双核构建通过、
+  `case_default` 34 + 11 全 PASS。**报错文件不在本轮写域**时一律先按 **#115** 核对
+  `git -C <模块仓> diff`，别按"自己的改动引发回归"排查。
+- **落点**：`qsh-test-run` §2（构建失败条目）+ `ref-run-faq.md` · 通用纪律见 KNOWN_ISSUES **#115**。
+
+## 平铺包 overlay 被平台 overlay 冲回 disabled（2026-11-18 登记）
+
+**199. 平铺包的 `status="okay"` 被后加载的平台 `app.overlay` 冲回 `disabled`；残留的包属性造成“只改了半个”的错觉，下游连锁到 Kconfig 降级 + 驱动头路径缺失**（G-ITEST-PACK-OVERLAY-CLOBBERED-BY-APP-OVERLAY，2026-11-18 实测）
+- **形貌**：包 overlay 设 `&spif3 { cmd-* …; status="okay"; }`，最终 `<build>/zephyr/zephyr.dts` 里
+  该节点是 `status="disabled"`，却带着包 overlay 的 `cmd-*` 属性；随后 `DT_HAS_..._ENABLED=n`、
+  `CONFIG_SPI_FILTER_LINKEDSEMI` 从 `=y` 被降成 `n`（Kconfig warning 明示）、pfr 的
+  `drivers/pfr/spi/` include 目录没进、`#include <spi_filter.h>` 在 generate 预处理阶段失败。
+- **机制**：`cpuN/CMakeLists.txt` 在 `itest_app_configure` 追加包 overlay **之后**再
+  `list(APPEND EXTRA_DTC_OVERLAY_FILE …/app.overlay)`；`app.overlay` 顶层 include 的 pfr dtsi
+  是目标节点的**完整定义**（`status="disabled"`）⇒ 整体覆盖 status，而 dtsi 未定义 `cmd-*`
+  ⇒ 那些属性保留。与 G-ITEST-PFR-DTS-STATUS-RESET 同族（顺序即裁定顺序），区别是
+  **包 overlay 并不在整条 `EXTRA_DTC_OVERLAY_FILE` 的最后**。
+- **判据（双向）**：正例 = 最终 `zephyr.dts` 目标节点 `status="disabled"` 且带只在包 overlay
+  出现的属性（`cmd-*` / `spi` / `cs-gpios` / `pinctrl-*`）；构建日志有
+  `… was assigned the value 'y' but got the value 'n'` 指向该 DT 派生开关。
+  反例 = 节点 `status="okay"` 且属性齐全（实测现树 `crypto_test/cpu2` 已显式重开 spif3/spif4：
+  `zephyr.dts` okay、`.config` `CONFIG_SPI_FILTER_LINKEDSEMI=y`）⇒ 不命中。
+- **处置**（三选一，优先第一条）：① **不要把 `app.overlay` 显式 append 进 `EXTRA_DTC_OVERLAY_FILE`** ——
+  Zephyr 会自动发现应用目录下的 `app.overlay` 并放入 `DTC_OVERLAY_FILE`，它先于
+  `EXTRA_DTC_OVERLAY_FILE`（包 overlay）处理 ⇒ 包 overlay 的 status 胜出（driver_test 两核即此写法）；
+  ② 若必须显式追加，就在平台层 include 之后重述 `&node { status="okay"; };`（crypto_test/cpu2 的补偿写法）；
+  ③ 把 dtsi 的完整节点定义改成片段（只留属性，status 由项目定）。
+  **别只核“包 overlay 排在本包若干 overlay 的最后”** —— 平台追加的还在后面。
+- **落点**：`qsh-test-gen` §1.9 第 13 条 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 第 4 条 ·
+  `qsh-test-validate` §2（构建后核 `zephyr.dts` + Kconfig warning）· 同族 #81-#83。
+
+## 构建校验窗口内的并发改源（2026-11-18 登记）
+
+**200. 只做构建验证期间源码可被并发修正 ⇒ 先启动的构建产出旧符号；判据 = 收到的修正描述与 `nm` 实际符号不符**（G-BUILD-VS-CONCURRENT-SOURCE-EDIT，2026-11-18 实测）
+- **形貌**：任务只要求“构建验证”，构建启动后另一会话把 qspi 用例名去掉双前缀
+  （`stg_stg_*` → `stg_*`、`calib_calib_*` → `calib_*`，共 34 条）；先启动的构建 ELF 里仍是旧名，
+  `nm` 与收到的修正描述对不上，容易误判成“改名没生效”或“任务书描述有误”。
+- **机制**：与 G-BUILD-VERIFY-SOURCE-CHURN / G-CONCURRENT-SOURCE-EDIT-MIDRUN 同族 ——
+  构建开始即固定输入快照，构建期间改源不改已产出物。区别是本条用**符号表**（而非 md5 / 文件清单）
+  暴露出来。
+- **判据（双向）**：正例 = 修正描述（如“用例已去前缀为 `stg_*`”）与
+  `nm <elf> | grep <前缀>` 不符，且目标源 mtime 晚于构建启动时间。反例 = 描述与 `nm` 逐名一致
+  （实测现树源 `grep stg_stg_` 0 命中、现有 ELF `nm | grep -c stg_stg_` = 0 且符号为
+  `qspi_flash_{stg,calib}_*`）⇒ 不命中；源 mtime 早于构建开始 ⇒ 差异另有来源。
+- **处置**：以 `-p always` 重编并**重取 nm** 再下结论，勿据首次构建的符号表收兵，也勿把
+  “符号没变”当成改名失败。构建窗口的完整判据（开建前 `git status` / 前后源 md5 / 收尾
+  `ninja -n` = `no work to do.`）见 `qsh-test-run` §1 第 16 条。
+- **落点**：`qsh-test-validate` §2「并发构建检查」补源改动面 · `qsh-test-run` §1 第 16 条 +
+  `ref-run-preflight-traps.md` + §2（构建产物是快照）。
+
+## spif 的 cyclic DMA 占住 dmac1 通道（2026-11-18 登记）
+
+**201. `spif1/spif2` 的 cyclic DMA 只有 start 没有 stop ⇒ 跑过 `spi_spif` 后 `dmac1 ch0/ch1` 永久停在 `DW_DMA_ACTIVE`，再跑 `dma` 组失败**（G-DMA-CHANNEL-LEAKED-BY-SPIF，prot feedback §2.4 D，2026-11-18 实板上报）
+- **形貌**：先跑 `spi_spif`（或任何把 spif 切到 master/cyclic 的用例），再跑 `dma`；`dma_config`/`dma_start` 失败或完成回调不来。反过来先 dma 后 spi 则不复现 —— `itest run all` 的组顺序恰好掩盖了它。
+- **机制**：`dmac1` 的 ch0/ch1 在 DT 里归 `spif1/spif2`；`spi_filter` 的 cyclic DMA 退出路径没有 `dma_stop`，通道保持 active；后续测试再配置同一通道即失败。
+- **判据（双向）**：正例 = 组顺序 `spi_spif → dma` 必失败、`dma → spi_spif → dma` 的第二次 dma 失败；反例 = 单跑 `dma` 通过；或换 ch2/ch3 后 `test_dma_lli_chain` 失败（说明不是通道号问题，而是通道占用）。
+- **处置**：`dma_test` 的 suite setup 里**无条件** `dma_stop(dma_dev, 0)` / `dma_stop(dma_dev, 1)` 回收（空闲通道是 no-op）；不要为绕开而换通道（ch2/ch3 会让 LLI 链用例失败）。回调只认 `id==0 || id==1`。
+- **落点**：`apps/itest/driver_test/cpu2/src/test_dma/dma_test.c`（setup + 回调）· prot feedback §2.4 D。
+
+## 平铺包的核声明与编译栏是两套真值源（2026-11-19 登记）
+
+**202. `suite.yaml` 的 `core:` 与 `packs.cmake` 的本核栏各管一段、互不校验 ⇒ 包声明了本核清单里没有的核时，生成器仍按声明实例化，构建期权威表 FATAL「声明里的源码没有编译条目」，包 conf 也一并被带进那个核**（G-ITEST-PACK-CORE-DECLARED-VS-COMPILED，2026-11-18 实测）
+
+- **形貌**：`test_mbedtls/suite.yaml` 声明 `core: [primary, secondary]`，而 `DRIVER_TEST_PACKS_cpu2` 未列该包；cpu1 正常、cpu2 先挂 —— 权威表按 9 个源文件在 cpu2 `compile_commands.json` 找不到编译条目 → FATAL。
+  同一实例化还把包 `conf/mbedtls.conf` 的 `CONFIG_ENTROPY_GENERATOR=y` 带进 cpu2，而 cpu2 的 DT chosen 没有 `zephyr,entropy`（只有 cpu1 `app.overlay` 有）⇒ `random_entropy_device.c:13` 编译失败。
+- **机制**：生成器（`model.py` 的 `core:` → `_instantiate`）按声明把包实例化到**每个声明核**；编译端只按 `<app>/packs.cmake` 的本核栏编源（`cpuN/src/CMakeLists.txt` 只遍历本核清单）。
+  两处真值源没有交叉校验 ⇒ "在哪个核跑"与"在哪个核编"可以互相矛盾，且报错形貌像源码/配置问题。
+- **判据（双向）**：正例 = 包 `core:` 含某角色，而该角色对应栏（`_cpuN` 字面或 `_dual` 展开）不含该包 id ⇒
+  构建期 `itest_pkg ERROR 声明里的源码没有编译条目：<path>`（`itest_pkg/cli.py` / `registration.py::from_compile_db`），并常伴包 conf 里依赖本核 DT 的键在目标核报错。
+  反例 = 声明核与编译栏一致（现树 27 个包逐包核对**全部一致 ⇒ 0 命中**，checker 见 `qsh-test-validate` §1.11 第 10 条）。
+- **处置**：`core:` 只写它真正参与编译的核；迁移/合并时两处一起改。只有"同一源码树故意在两核各编一份"的多核模板才声明两个角色，且两核栏都要列出。
+- **落点**：`qsh-test-gen` §1.9 第 14 条 · `qsh-test-validate` §1.11 第 10 条 · `qsh-test-run` `ref-run-faq.md`。
+
+## 对核静态候选在"全条件编译"套件上坍缩成 `'*'`（2026-11-19 登记）
+
+**203. 默认 `--peer-static` 只把对核包静态枚举成候选；对核包若有用例全在 `#if CONFIG_*` 内，静态枚举为空 ⇒ 只合成 `'*'` 候选，运行期真实 inventory 与它对不上 ⇒ `case_active=false`，整组从 `itest list` / `run all` 静默消失**（G-ITEST-PEER-REG-OFF-DROPS-CONDITIONAL-GROUP，2026-11-18 实测）
+
+- **形貌**：cpu1 默认 `ITEST_USE_PEER_REGISTRATION=OFF`（`itest_app.cmake` 传 `--peer-static`）。`itest list` 22 组、cpu2 `peer inventory: 265 case(s)` 都正常，唯独 `crypto_api` 组不存在 —— 不报 `NOT ENABLED`，只是整组没了（cpu2 运行期该包是 45 条真实 case_id，构建期候选是 5 条 `'*'`）。
+- **机制**：构建期候选 ID 与运行期真实 ID 是两条生成路径，在"条件编译用例"上分叉。运行期协商按 case_id 求交，合成 `'*'` 不是任何真实 id ⇒ 该组全部被裁掉。
+- **判据（双向）**：正例 = 期望的组在 `itest list` 缺失，而同轮 `peer inventory: N case(s)` 数量正常、cpu2 侧该组自身可跑；静态枚举时该包套件下无可判定的 `ZTEST`（全被 `#if` 包围）。
+  反例 = 组在 `itest list` 里且 `run all` 有该组横幅（改走严格路径后 catalog 出现 45 条真实行）。
+- **处置（不改源码）**：cpu2 先构建并开 `-DITEST_USE_PEER_REGISTRATION=ON` 写出 `itest_peer/cpu2.json`，cpu1 用同一 option 重建（`ITEST_PEER_REG_DIR` 默认 `<build>/../itest_peer`，两核必须同树、cpu2→cpu1 顺序）；
+  或把 cpu2 已有的 `itest_gen/<app>/cpu2/registration.json` 复制为 `itest_peer/cpu2.json` 后重建 cpu1。
+  **缺对核登记不会报错、只会回退静态候选**（`cli.py` `_run_tables`：文件不存在 ⇒ `peer_why` 走候选路径）⇒ 顺序做错时形貌与未开该 option 完全相同，别以为"开了 option 就有效"。
+- **落点**：`qsh-test-run` §2（构建入口）+ `ref-run-faq.md` · `qsh-test-validate` §1.11「计数口径」· `qsh-test-gen` §1.9 第 2 条旁注。
+
+## 平铺包并核后的 cpu2 ROM 预算（2026-11-19 登记）
+
+**204. 把 crypto_api / otbn_deleg 并入 cpu2 后镜像超板级 `sram_ro` 384 KiB ⇒ 链接报 `region 'ROM' overflowed`，随后成片的 `R_RISCV_GPREL_I truncated` 只是布局溢出连锁，不是代码/重定位问题**（G-ITEST-CPU2-SRAM_RO-OVERFLOW，2026-11-18 实测，当日已解）
+
+- **形貌**：`zephyr_pre0.elf` 链接报 `section 'rodata' will not fit in region 'ROM'` + `region 'ROM' overflowed by 16384 bytes`；紧接着 i2cf 一批 `R_RISCV_GPREL_I truncated`。
+- **机制**：cpu2 板级 `SRAM_RO_SIZE=384K`（`0x10000000..0x10060000`，不是 SRAM 上界 `0x100be000`）；旧 cpu2 bin 323840 B≈316 KiB、余量约 68 KiB，并入 6 个套件后超出。
+  `crypto_api` 的 5 个套件全部条件编译、静态枚举为空，但代码/text 照编 —— 预算不能按"枚举出的用例数"估。
+- **判据（双向）**：正例 = 链接期 `region 'ROM' overflowed` / `will not fit in region 'ROM'` **与**紧随其后的 `R_RISCV_GPREL_I truncated` 同轮出现（成片、集中于大段取址）；
+  反例 = 无 ROM 溢出却单独出现 GPREL 报错 ⇒ 按普通重定位（或 `--no-relax`）方向查，不是本条。
+- **处置**：cpu2 `app.overlay` 把 `sram_ro` 调到 412K、`sram` 348K（止于 `0x100BE000`），实测 rc=0、`rom_end=0x10064000`（余 12K）、`ram_end=0x100B1000`（余 52K），无需 `--no-relax`。
+  **并入包前先按 `budget.rom_kb` + 旧镜像余量核预算**，别等链接期。
+- **落点**：`qsh-test-gen` §1.9 第 15 条 · `qsh-test-run` `ref-run-faq.md`（构建失败行）· 预算数值随 cpu2 `app.overlay` 演进。

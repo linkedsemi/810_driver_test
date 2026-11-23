@@ -75,14 +75,17 @@
 	status = "okay";
 };
 
+/* 2026-11-18 合并 crypto 包：XIP 镜像从 448 KB 扩到 960 KB，止于 cpu2 镜像
+ * 起点 0x08100000。test_scratch 相应从 0x80000 迁到 0x200000（与 crypto_test
+ * 平台同址），避免被增长的 cpu1 镜像覆盖。 */
 &a_sec_image_partition {
-	reg = <0x00010000 0x00070000>;
+	reg = <0x00010000 0x000F0000>;
 };
 
 &flash1_partitions {
-	test_scratch_partition: partition@80000 {
+	test_scratch_partition: partition@200000 {
 		label = "test_scratch";
-		reg = <0x00080000 0x00080000>;
+		reg = <0x00200000 0x00080000>;
 		attr = <(PMP_R | PMP_W)>;
 	};
 };
@@ -258,9 +261,12 @@
 		/* calc_sha（0x40002800）在本镜像的 cpu1 上不使用，槽位让给 qspi1：
 		 * 硬件只有 8 个槽（CONFIG_IOPMP_SLOTS=8），加 qspi1 后必须减一条。 */
 
-		nist_trng_self: iopmp_self_partitions@40004000 {
-			label = "nist_trng";
-			reg = <0x40004000 0x0 DT_SIZE_K(16)>;
+		/* 2026-11-18 合并 crypto_api（cpu2）：窗口下探到 0x40002800，把
+		 * SHA256(0x40002800)、TRNG(0x40004000)、SHA512(0x40005000) 一并
+		 * 放行给 APP_CPUS。不新增槽位（硬件只有 8 个）。 */
+		calc_sha_trng_self: iopmp_self_partitions@40002800 {
+			label = "calc_sha_trng";
+			reg = <0x40002800 0x0 DT_SIZE_K(22)>;
 			attr = <(PMP_R | PMP_W)>;
 		};
 

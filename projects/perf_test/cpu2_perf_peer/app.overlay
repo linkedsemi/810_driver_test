@@ -2,39 +2,82 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * perf_test cpu2 (peer) overlay.  Console/memory layout come from the common
- * overlays injected in CMake; this file only adds the mbox consumers.
- * The mboxes first cell is the node's enumeration index under &mbox; the five
- * board-level consumers occupy 0..4, so this project appends 5/6.
+ * overlays injected in CMake; this file enables the hardware-engine, DMA and
+ * flash paths that now run on this core (qspi1/qspi2 and spif3 -> spi4).
+ *
+ * The SPI NOR throughput path needs the pfr_tpm devicetree, which is not part
+ * of the SoC dtsi.  CMake registers the module before find_package(Zephyr).
  */
+#include "lsqsh_pinctrl_pfr_tpm.dtsi"
 
-&mbox {
-	perf_ch5: perf_ch5 {
-		compatible = "vnd,mbox-consumer";
-		mboxes = <&mbox 5 64 4 64 4>;
-		mbox-names = "mbox";
+/ {
+	aliases {
+		spifilter = &spif3;
+		spiflash = &flash4_0;
 	};
+};
 
-	perf_ch6: perf_ch6 {
-		compatible = "vnd,mbox-consumer";
-		mboxes = <&mbox 6 64 4 64 4>;
-		mbox-names = "mbox";
+&dmac1 {
+	status = "okay";
+};
+
+&dmac2 {
+	status = "okay";
+};
+
+/* qspi1 boot flash: the perf suite only touches the rwfs partition. */
+&flash1 {
+	status = "okay";
+};
+
+/* qspi2 board NOR: raw flash API throughput. */
+&qspi2 {
+	status = "okay";
+	auto-wait-ready;
+	auto-wait-interval = <1000>;
+
+	flash2: flash2@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(50)>;
+		spi-max-buswidth = <4>;
+		status = "okay";
 	};
+};
 
-	perf_ch7: perf_ch7 {
-		compatible = "vnd,mbox-consumer";
-		mboxes = <&mbox 7 64 4 64 4>;
-		mbox-names = "mbox";
-	};
+/* SPI NOR throughput path: spif3 (master) -> spi4 (DW-SPI) -> flash4_0.
+ * spif4 is spif3's sibling and must be enabled for spif_switch_to_mode().
+ * spi4's default pinctrl is released so the SPIF master pins own the bus.
+ * DMA channel 6 matches projects/spi_spif_test (spif3 uses dmac2 ch0). */
+&spif3 {
+	cmd-page-program-quad-addr-quad-data = <0xc2>;
+	cmd-quad-spi-mode-enter = <0x38>;
+	cmd-quad-spi-mode-exit = <0xff>;
+	status = "okay";
+};
 
-	perf_ch8: perf_ch8 {
-		compatible = "vnd,mbox-consumer";
-		mboxes = <&mbox 8 64 4 64 4>;
-		mbox-names = "mbox";
-	};
+&spif4 {
+	cmd-page-program-quad-addr-quad-data = <0xc2>;
+	cmd-quad-spi-mode-enter = <0x38>;
+	cmd-quad-spi-mode-exit = <0xff>;
+	status = "okay";
+};
 
-	perf_ch9: perf_ch9 {
-		compatible = "vnd,mbox-consumer";
-		mboxes = <&mbox 9 128 2 128 2>;
-		mbox-names = "mbox";
+&spi4 {
+	cs-gpios = <&gpioi 0 GPIO_ACTIVE_LOW>,
+		    <&gpioq 0 GPIO_ACTIVE_LOW>;
+	pinctrl-0 = <>;
+	pinctrl-names = "default";
+	dmas = <&dmac2 6 DMA_SPI4_RX>, <&dmac2 6 DMA_SPI4_TX>;
+	dma-names = "rx", "tx";
+	status = "okay";
+
+	flash4_0: flash4@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(50)>;
+		spi-max-buswidth = <4>;
+		re-init-support;
+		status = "okay";
 	};
 };

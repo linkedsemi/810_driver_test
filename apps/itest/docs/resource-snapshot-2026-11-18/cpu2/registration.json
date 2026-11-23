@@ -1,0 +1,940 @@
+{
+  "schema": "itest-registration/2",
+  "source": "preproc",
+  "origin": "D:/zephyr4_0/810_driver_test/apps/itest/driver_test/build/cpu2/compile_commands.json",
+  "suites": {
+    "adc_temper": [
+      "test_adc_channel_setup_invalid",
+      "test_adc_full_scale_bound",
+      "test_adc_rank_guard",
+      "test_adc_raw_not_boundary",
+      "test_adc_read_returns_ok",
+      "test_adc_setup_variants",
+      "test_dual_sensor_agree",
+      "test_multiple_adc_reads",
+      "test_sampling_stability",
+      "test_temperature_in_range"
+    ],
+    "api_neg_paths": [
+      "api_neg_paths"
+    ],
+    "app_iwdg": [
+      "test_feed_within_window_no_reset",
+      "test_install_accepts_reset_cpu_core_flag",
+      "test_install_invalid_window_max_zero",
+      "test_install_invalid_window_min_nonzero",
+      "test_install_rejects_reset_soc_flag",
+      "test_install_rejects_unmatched_flags",
+      "test_install_with_callback_accepted",
+      "test_install_without_callback_accepted",
+      "test_load_ticks_1000ms",
+      "test_load_ticks_65535ms",
+      "test_load_ticks_max_no_wrap",
+      "test_load_ticks_min_timeout",
+      "test_setup_enables_ctrl_rst_en",
+      "test_setup_pause_in_sleep_enotsup",
+      "test_setup_twice_ebusy",
+      "test_setup_without_timeout_enotsup"
+    ],
+    "back_to_back_8x8": [
+      "back_to_back_8x8"
+    ],
+    "big_256": [
+      "big_256"
+    ],
+    "ccc_basic": [
+      "ccc_basic"
+    ],
+    "ccc_rapid_8": [
+      "ccc_rapid_8"
+    ],
+    "daa_discovery": [
+      "daa_discovery"
+    ],
+    "dma": [
+      "test_dma_channel_config_stop",
+      "test_dma_dmac2_transfer",
+      "test_dma_invalid_channel",
+      "test_dma_lli_chain",
+      "test_dma_loop_transfer",
+      "test_dma_multi_channel_concurrent",
+      "test_dma_transfer_ones_zeros"
+    ],
+    "hash_api": [
+      "sha224_kat",
+      "sha224_split",
+      "sha256_kat",
+      "sha256_pad_boundary",
+      "sha256_split",
+      "sha384_kat",
+      "sha384_split",
+      "sha512_kat",
+      "sha512_pad_boundary",
+      "sha512_split",
+      "sm3_kat",
+      "sm3_split"
+    ],
+    "hash_err": [
+      "hash_bad_algo_sha256",
+      "hash_bad_algo_sha512",
+      "hash_bad_flags",
+      "hash_caps_sha256",
+      "hash_caps_sha512"
+    ],
+    "hot_join": [
+      "hot_join"
+    ],
+    "i2c_back_to_back_8x8": [
+      "i2c_back_to_back_8x8"
+    ],
+    "i2c_burst_rw": [
+      "i2c_burst_rw"
+    ],
+    "i2c_nack_bad_addr": [
+      "i2c_nack_bad_addr"
+    ],
+    "i2c_pins": [
+      "switch_io"
+    ],
+    "i2c_quick_command": [
+      "i2c_quick_command"
+    ],
+    "i2c_read_1": [
+      "i2c_read_1"
+    ],
+    "i2c_read_16": [
+      "i2c_read_16"
+    ],
+    "i2c_read_256": [
+      "i2c_read_256"
+    ],
+    "i2c_read_32": [
+      "i2c_read_32"
+    ],
+    "i2c_read_8": [
+      "i2c_read_8"
+    ],
+    "i2c_speed_matrix": [
+      "i2c_speed_matrix"
+    ],
+    "i2c_target_nack_write": [
+      "i2c_target_nack_write"
+    ],
+    "i2c_wave": [
+      "i2c_wave"
+    ],
+    "i2c_write_1": [
+      "i2c_write_1"
+    ],
+    "i2c_write_100": [
+      "i2c_write_100"
+    ],
+    "i2c_write_256": [
+      "i2c_write_256"
+    ],
+    "i2c_write_8": [
+      "i2c_write_8"
+    ],
+    "i2c_write_9": [
+      "i2c_write_9"
+    ],
+    "i2c_write_read_1": [
+      "i2c_write_read_1"
+    ],
+    "i2c_write_read_16": [
+      "i2c_write_read_16"
+    ],
+    "i2c_write_read_32": [
+      "i2c_write_read_32"
+    ],
+    "i2c_write_stop_read_1": [
+      "i2c_write_stop_read_1"
+    ],
+    "i2c_write_stop_read_16": [
+      "i2c_write_stop_read_16"
+    ],
+    "i2c_write_stop_read_32": [
+      "i2c_write_stop_read_32"
+    ],
+    "i2cf": [
+      "addr_7bit_field",
+      "callback_register",
+      "cold_reset_state",
+      "concurrent_fill",
+      "device_ready",
+      "duplicate_addr_rejected",
+      "en_clears_table",
+      "enable_channel_boundary",
+      "enum_matrix",
+      "fill_dump_roundtrip",
+      "filter_blocks_nonwhitelist",
+      "filter_passthrough_whitelist",
+      "filter_set_bits",
+      "invalid_args",
+      "isr_addr_beyond_whitelist",
+      "master_eeprom_rw",
+      "scl_hold_time_roundtrip",
+      "slave_addr_scan",
+      "switch_master_filter"
+    ],
+    "i3c_pins": [
+      "switch_io"
+    ],
+    "ibi": [
+      "ibi"
+    ],
+    "ibi_neg_paths": [
+      "ibi_neg_paths"
+    ],
+    "mbox_ctrl": [
+      "basic",
+      "fifo_full",
+      "invalid"
+    ],
+    "nack_bad_addr": [
+      "nack_bad_addr"
+    ],
+    "otbn_deleg": [
+      "t01_genkey_p256",
+      "t02_genkey_p384",
+      "t03_genkey_sm2",
+      "t04_sign_p256",
+      "t05_sign_p384",
+      "t06_sign_sm2",
+      "t07_verify_p256",
+      "t08_verify_p384",
+      "t09_verify_sm2",
+      "t10_reject_unsupported_curve",
+      "t11_sign_blen_lt_n",
+      "t12_sign_blen_gt_n",
+      "t13_verify_r_out_of_range",
+      "t14_verify_s_zero",
+      "t15_concurrent_genkey",
+      "t16a_sign_blen_zero",
+      "t16b_sign_blen_eq_n",
+      "t16c_repeat_channel_init",
+      "t17_sign_bad_d_zero",
+      "t19_verify_bad_q_off_curve",
+      "t21_verify_wrong_keypair",
+      "t80_proxy_responds_within_timeout",
+      "t88_sign_bad_d_ge_n",
+      "t89_verify_bad_q_infinity",
+      "t91_err_domain"
+    ],
+    "pwm": [
+      "channel_isolation",
+      "concurrent_same_channel",
+      "cycle_boundary",
+      "cycles_per_sec_contract",
+      "dt_spec_path",
+      "init_path_readback",
+      "invalid_channel",
+      "invalid_period_pulse",
+      "no_disable_api",
+      "ns_api_path",
+      "polarity_flags",
+      "set_cycles_readback"
+    ],
+    "qspi_flash": [
+      "calib_set_freq_above_max_rejected",
+      "calib_set_freq_below_min_rejected",
+      "calib_set_freq_boundary_6m25_accepted",
+      "calib_set_freq_zero_silent",
+      "calib_status_expected",
+      "calib_status_null",
+      "id_four_byte_mode_unknown_mfr",
+      "id_get_parameters",
+      "id_jedec_id_cached",
+      "id_jedec_id_match",
+      "id_jedec_id_null_arg",
+      "id_line_width_set",
+      "id_sfdp_header",
+      "id_size_runtime",
+      "rw_erase_non_sector_multiple_rejected",
+      "rw_erase_sector_all_ff",
+      "rw_erase_unaligned_addr_rejected",
+      "rw_read_past_end_rejected",
+      "rw_write_past_end_rejected",
+      "rw_write_read_len1",
+      "rw_write_read_len255",
+      "rw_write_read_len256",
+      "rw_write_read_len4096",
+      "rw_write_read_len8192",
+      "stg_cmd_wren_ok",
+      "stg_mode_222_rejected",
+      "stg_raw_read_1_1_1_ok",
+      "stg_raw_read_1_1_4_ok",
+      "stg_raw_read_1_4_4_ok",
+      "stg_read_chunked_over_4096",
+      "stg_reg_read_len_4097_rejected",
+      "stg_spi_transceive_notsup",
+      "stg_write_len_4096_accepted",
+      "stg_write_len_4097_rejected"
+    ],
+    "read_32_direct": [
+      "read_32_direct"
+    ],
+    "read_master_abort": [
+      "read_master_abort"
+    ],
+    "read_underrun_16_32": [
+      "read_underrun_16_32"
+    ],
+    "read_underrun_8_16": [
+      "read_underrun_8_16"
+    ],
+    "read_underrun_stress": [
+      "read_underrun_stress"
+    ],
+    "setaasa": [
+      "setaasa"
+    ],
+    "setdasa": [
+      "setdasa"
+    ],
+    "short_read_then_nack": [
+      "short_read_then_nack"
+    ],
+    "sm4_api": [
+      "cbc",
+      "ccm",
+      "ctr",
+      "ecb",
+      "gcm"
+    ],
+    "sm4_err": [
+      "sm4_bad_algo",
+      "sm4_bad_flags",
+      "sm4_bad_keylen",
+      "sm4_bad_mode",
+      "sm4_caps",
+      "sm4_ccm_params"
+    ],
+    "sm4_ext": [
+      "sm4_ccm_aad_large",
+      "sm4_ccm_aad_none",
+      "sm4_ccm_aad_tamper",
+      "sm4_ccm_aad_unaligned",
+      "sm4_ccm_noncelen_sweep",
+      "sm4_ccm_tag_tamper",
+      "sm4_ccm_taglen_sweep",
+      "sm4_ctr_ctrlen_sweep",
+      "sm4_ctr_len_sweep",
+      "sm4_ecb_len_sweep",
+      "sm4_ecb_zero_len",
+      "sm4_gcm_aad_large",
+      "sm4_gcm_aad_none",
+      "sm4_gcm_aad_tamper",
+      "sm4_gcm_tag_tamper",
+      "sm4_gcm_tagfail_output_cleared",
+      "sm4_stdkey_ecb"
+    ],
+    "spi_flash": [
+      "alloc_read_smoke",
+      "erase_all_ff",
+      "flash_ready",
+      "read_aligned_len_sweep",
+      "read_malloc_aligned_len_sweep",
+      "read_malloc_unaligned_len_sweep",
+      "read_unaligned_len_sweep",
+      "write_aligned_len_sweep",
+      "write_malloc_aligned_len_sweep",
+      "write_malloc_unaligned_len_sweep",
+      "write_unaligned_len_sweep"
+    ],
+    "spif": [
+      "addr_mode_config",
+      "addr_privilege_guard",
+      "addr_privilege_valid_region",
+      "addr_whitelist_fill",
+      "bus_pairing",
+      "cmd_idx_accessors",
+      "cmd_table_add_remove",
+      "cmd_table_full_boundary",
+      "cold_reset_state",
+      "filter_enable_bit",
+      "flash_size_boundary",
+      "loopback_filter_bad_cmd_bad_addr",
+      "loopback_filter_bad_cmd_legal_addr",
+      "loopback_filter_legal_both",
+      "loopback_filter_legal_cmd_bad_addr",
+      "loopback_jedec",
+      "loopback_read_addr",
+      "master_read_jedec_id",
+      "master_read_with_addr",
+      "mode_switch_guard",
+      "mode_switch_states",
+      "passthrough_mode_switch",
+      "reg_lock_unlock",
+      "sck_threshold_config",
+      "spif_device_ready"
+    ],
+    "write_100": [
+      "write_100"
+    ],
+    "write_8": [
+      "write_8"
+    ],
+    "write_dummy_read_16": [
+      "write_dummy_read_16"
+    ],
+    "write_dummy_read_len": [
+      "write_dummy_read_len"
+    ],
+    "write_indexed_read_16": [
+      "write_indexed_read_16"
+    ],
+    "write_read_1": [
+      "write_read_1"
+    ],
+    "write_read_15": [
+      "write_read_15"
+    ],
+    "write_read_16": [
+      "write_read_16"
+    ],
+    "write_read_17": [
+      "write_read_17"
+    ],
+    "write_read_32": [
+      "write_read_32"
+    ],
+    "write_stop_read_1": [
+      "write_stop_read_1"
+    ],
+    "write_stop_read_15": [
+      "write_stop_read_15"
+    ],
+    "write_stop_read_16": [
+      "write_stop_read_16"
+    ],
+    "write_stop_read_17": [
+      "write_stop_read_17"
+    ],
+    "write_stop_read_32": [
+      "write_stop_read_32"
+    ]
+  },
+  "meta": {
+    "adc_temper": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "adc_temper",
+      "drive": false
+    },
+    "app_iwdg": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "app_iwdg",
+      "drive": false
+    },
+    "hash_api": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "crypto_api",
+      "drive": false
+    },
+    "sm4_api": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "crypto_api",
+      "drive": false
+    },
+    "sm4_ext": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "crypto_api",
+      "drive": false
+    },
+    "sm4_err": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "crypto_api",
+      "drive": false
+    },
+    "hash_err": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "crypto_api",
+      "drive": false
+    },
+    "dma": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "dma",
+      "drive": false
+    },
+    "i2c_pins": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_9": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_100": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_256": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_read_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_read_8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_read_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_read_256": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_read_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_read_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_stop_read_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_stop_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_write_stop_read_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_burst_rw": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_quick_command": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_back_to_back_8x8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_nack_bad_addr": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_target_nack_write": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_wave": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2c_speed_matrix": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i2c_pure_target",
+      "drive": false
+    },
+    "i2cf": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "i2cf",
+      "drive": false
+    },
+    "i3c_pins": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "daa_discovery": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_100": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "read_32_direct": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_read_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_read_15": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_read_17": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_read_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "ibi": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "hot_join": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "ccc_basic": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_stop_read_1": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_stop_read_15": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_stop_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_stop_read_17": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_stop_read_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "read_underrun_8_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "read_underrun_16_32": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "nack_bad_addr": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "back_to_back_8x8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "big_256": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "ccc_rapid_8": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "read_master_abort": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "ibi_neg_paths": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "api_neg_paths": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_indexed_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_dummy_read_16": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "write_dummy_read_len": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "read_underrun_stress": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "short_read_then_nack": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "setaasa": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "setdasa": {
+      "class": "peer",
+      "dispatch": true,
+      "display": "alone",
+      "pack": "i3c_target",
+      "drive": false
+    },
+    "mbox_ctrl": {
+      "class": "peer",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "mbox_controller",
+      "drive": false
+    },
+    "otbn_deleg": {
+      "class": "peer",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "otbn_deleg_client",
+      "drive": false
+    },
+    "pwm": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "pwm",
+      "drive": false
+    },
+    "qspi_flash": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "qspi_flash",
+      "drive": false
+    },
+    "spif": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "spi_spif",
+      "drive": false
+    },
+    "spi_flash": {
+      "class": "safe",
+      "dispatch": false,
+      "display": "alone",
+      "pack": "spi_spif",
+      "drive": false
+    }
+  },
+  "suite_total": 73,
+  "test_total": 265,
+  "duplicates": [],
+  "app": "driver_test",
+  "cpu": "cpu2",
+  "role": "secondary",
+  "core_digest": 165618425,
+  "assembly_digest": 3572552065,
+  "selection_hash": 4095104088
+}

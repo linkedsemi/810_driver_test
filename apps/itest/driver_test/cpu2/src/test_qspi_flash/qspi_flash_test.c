@@ -5,7 +5,7 @@
  *
  * 被测硬件：qspi2@40040000 + 板载 NOR（文档记作 32 MiB Puya，JEDEC ID 85 23 19；
  *           ⚠️ 2026-09-22 实测为 64 MiB / ID 20 40 20 —— 见 include/qspi_flash_test.h
- *           的常量说明与 flash_device_size() 注释），
+ *           的常量说明与 qspi_flash_size() 注释），
  *           零外部接线（pinmux 板载默认 PC05/PC06-09/PC10，FUNC4）。
  *
  * 被测驱动（两层）：
@@ -37,10 +37,12 @@
  * （SPEC_REFERENCE §6.5.4，断言之前）。结果记账由 common/ztest_glue 的
  * zt_run_all 自动完成。
  *
- * 状态污染与执行顺序（ztest 套件按链接序 = 符号名字典序执行）：
- *   套件顺序 = qspi_flash_calib → qspi_flash_id → qspi_flash_rw → qspi_flash_stg
- *   qspi_flash_calib 会改总线频率并触发 spi_nor_re_init()，故其 after 钩子
- *   （用例级）在**每个**用例后把频率恢复为设备树值并重跑 init。
+ * 状态污染与执行顺序（2026-11-18 套件收敛，见 prot Q1）：
+ *   单一套件 qspi_flash，用例按前缀分块：id_ → rw_ → stg_ → calib_。
+ *   本树 ztest 按链接段（≈源码）顺序执行，不做名字排序；calib_ 放在最后。
+ *   calib_set_freq_* 会改总线频率并触发 spi_nor_re_init()，故用
+ *   calib_freq_dirty 标记；after 钩子只在这类用例后把频率恢复为设备树值并
+ *   重跑 init，其余用例不额外付一次 re_init —— 因此执行序不影响正确性。
  */
 
 #include <stdio.h>
@@ -151,10 +153,10 @@ static int raw_op(enum jesd216_mode_type mode, uint8_t opcode, off_t addr,
 }
 
 /* =====================================================================
- * 套件 1：qspi_flash_id —— 身份 / 静态属性 / 参数校验
+ * 分组 id_ —— 身份 / 静态属性 / 参数校验
  * ===================================================================== */
 
-ZTEST(qspi_flash_id, jedec_id_match)
+ZTEST(qspi_flash, id_jedec_id_match)
 {
 	uint8_t id[SPI_NOR_MAX_ID_LEN] = { 0 };
 	int ret = flash_read_jedec_id(flash_dev, id);
@@ -167,7 +169,7 @@ ZTEST(qspi_flash_id, jedec_id_match)
 		     "JEDEC id all-0 or all-FF: %02x %02x %02x", id[0], id[1], id[2]);
 }
 
-ZTEST(qspi_flash_id, jedec_id_cached)
+ZTEST(qspi_flash, id_jedec_id_cached)
 {
 	uint8_t live[SPI_NOR_MAX_ID_LEN] = { 0 };
 	uint8_t cached[SPI_NOR_MAX_ID_LEN] = { 0 };
@@ -186,7 +188,7 @@ ZTEST(qspi_flash_id, jedec_id_cached)
 			  "cached JEDEC != live read");
 }
 
-ZTEST(qspi_flash_id, jedec_id_null_arg)
+ZTEST(qspi_flash, id_jedec_id_null_arg)
 {
 	/* 异常参数：NULL 输出缓冲 */
 	zassert_equal(flash_read_jedec_id(flash_dev, NULL), -EINVAL,
@@ -195,7 +197,7 @@ ZTEST(qspi_flash_id, jedec_id_null_arg)
 		      "spi_nor_get_jedec_id(NULL) should be -EINVAL");
 }
 
-ZTEST(qspi_flash_id, get_parameters)
+ZTEST(qspi_flash, id_get_parameters)
 {
 	const struct flash_parameters *p = flash_get_parameters(flash_dev);
 
@@ -212,7 +214,7 @@ ZTEST(qspi_flash_id, get_parameters)
 		      QSPI_SECTOR_SIZE);
 }
 
-ZTEST(qspi_flash_id, sfdp_header)
+ZTEST(qspi_flash, id_sfdp_header)
 {
 	uint8_t hdr[8] = { 0 };
 	int ret = flash_sfdp_read(flash_dev, 0, hdr, sizeof(hdr));
@@ -226,7 +228,7 @@ ZTEST(qspi_flash_id, sfdp_header)
 			  hdr[0], hdr[1], hdr[2], hdr[3]);
 }
 
-ZTEST(qspi_flash_id, size_runtime)
+ZTEST(qspi_flash, id_size_runtime)
 {
 	struct flash_pages_info info;
 	const size_t sz = qspi_flash_size();
@@ -248,7 +250,7 @@ ZTEST(qspi_flash_id, size_runtime)
 			  "offset flash_size=%zu should be out of range", sz);
 }
 
-ZTEST(qspi_flash_id, line_width_set)
+ZTEST(qspi_flash, id_line_width_set)
 {
 	int ret_bad = spi_nor_set_line_width(flash_dev, 8);
 	int ret_ok = spi_nor_set_line_width(flash_dev, 1);
@@ -263,7 +265,7 @@ ZTEST(qspi_flash_id, line_width_set)
 		   "restore buswidth failed");
 }
 
-ZTEST(qspi_flash_id, four_byte_mode_unknown_mfr)
+ZTEST(qspi_flash, id_four_byte_mode_unknown_mfr)
 {
 	uint8_t id[SPI_NOR_MAX_ID_LEN] = { 0 };
 	bool en4b = false;
@@ -294,15 +296,13 @@ ZTEST(qspi_flash_id, four_byte_mode_unknown_mfr)
 	}
 }
 
-ZTEST_SUITE(qspi_flash_id, NULL, NULL, NULL, NULL, NULL);
 
 /* =====================================================================
- * 套件 2：qspi_flash_rw —— flash API 层擦 / 写 / 读（功能通路 + 边界长度）
+ * 分组 rw_ —— flash API 层擦 / 写 / 读（功能通路 + 边界长度）
  * ===================================================================== */
 
-ZTEST_SUITE(qspi_flash_rw, NULL, NULL, NULL, NULL, NULL);
 
-ZTEST(qspi_flash_rw, erase_sector_all_ff)
+ZTEST(qspi_flash, rw_erase_sector_all_ff)
 {
 	int ret;
 
@@ -328,7 +328,7 @@ ZTEST(qspi_flash_rw, erase_sector_all_ff)
 		      offender, (offender >= 0) ? rbuf[offender] : 0);
 }
 
-ZTEST(qspi_flash_rw, write_read_len1)
+ZTEST(qspi_flash, rw_write_read_len1)
 {
 	const size_t len = 1;
 	const uint32_t base = QSPI_TEST_BASE + 0 * QSPI_SECTOR_SIZE;
@@ -345,7 +345,7 @@ ZTEST(qspi_flash_rw, write_read_len1)
 	zassert_mem_equal(rbuf, wbuf, len, "len=%zu write/read mismatch", len);
 }
 
-ZTEST(qspi_flash_rw, write_read_len255)
+ZTEST(qspi_flash, rw_write_read_len255)
 {
 	const size_t len = 255;
 	const uint32_t base = QSPI_TEST_BASE + 1 * QSPI_SECTOR_SIZE;
@@ -363,7 +363,7 @@ ZTEST(qspi_flash_rw, write_read_len255)
 			  len, count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_rw, write_read_len256)
+ZTEST(qspi_flash, rw_write_read_len256)
 {
 	const size_t len = 256; /* 典型 NOR 页大小 */
 	const uint32_t base = QSPI_TEST_BASE + 2 * QSPI_SECTOR_SIZE;
@@ -381,7 +381,7 @@ ZTEST(qspi_flash_rw, write_read_len256)
 			  len, count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_rw, write_read_len4096)
+ZTEST(qspi_flash, rw_write_read_len4096)
 {
 	/* 恰好一个扇区：覆盖 STIG 数据相上限（4096 B）处的读切块边界 */
 	const size_t len = QSPI_SECTOR_SIZE;
@@ -400,7 +400,7 @@ ZTEST(qspi_flash_rw, write_read_len4096)
 			  len, count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_rw, write_read_len8192)
+ZTEST(qspi_flash, rw_write_read_len8192)
 {
 	/* > 4096：验证 stg_mem_read() 的 4096 切块拼接正确（跨块地址递增） */
 	const size_t len = 8192;
@@ -427,7 +427,7 @@ ZTEST(qspi_flash_rw, write_read_len8192)
 			  len, count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_rw, erase_unaligned_addr_rejected)
+ZTEST(qspi_flash, rw_erase_unaligned_addr_rejected)
 {
 	/* 异常参数：地址未扇区对齐（spi_nor_erase 的 SPI_NOR_IS_SECTOR_ALIGNED 检查） */
 	int ret = flash_erase(flash_dev, QSPI_TEST_BASE + 1, QSPI_SECTOR_SIZE);
@@ -435,7 +435,7 @@ ZTEST(qspi_flash_rw, erase_unaligned_addr_rejected)
 	zassert_equal(ret, -EINVAL, "unaligned erase addr should be -EINVAL, got %d", ret);
 }
 
-ZTEST(qspi_flash_rw, erase_non_sector_multiple_rejected)
+ZTEST(qspi_flash, rw_erase_non_sector_multiple_rejected)
 {
 	/* 异常参数：size 不是扇区整数倍 */
 	int ret = flash_erase(flash_dev, QSPI_TEST_BASE, QSPI_SECTOR_SIZE + 1);
@@ -445,36 +445,7 @@ ZTEST(qspi_flash_rw, erase_non_sector_multiple_rejected)
 		      ret);
 }
 
-/*
- * 器件实际容量（字节），运行期推导。
- *
- * 本工程曾把容量写死为 32 MiB（文档记作板载 Puya NOR，JEDEC ID 85 23 19），
- * 但 2026-09-22 回归的串口实测（serial_TGT.log）该 qspi2 器件为 64 MiB：
- *   · `<inf> spi_nor: flash2@0: 64 MiBy flash`（= SFDP BFP DW2 密度 512 Mbit）
- *   · `<inf> spi_nor: flash2@0: flash present, jedec id 20 40 20`（ID 字节 2 = 0x20
- *     ⇒ 512 Mbit，非 85 23 19）
- * 容量写死后，"越界" 地址会落在合法区内 ⇒ 驱动正确返回 0，而用例误判为缺陷
- * （实测 `read past end should be -EINVAL, got 0`）。
- * 故容量改由 flash 层 layout 推导（CONFIG_SPI_NOR_SFDP_RUNTIME 下
- * layout.pages_count = flash_size / layout_page_size），器件换型时用例自动跟随。
- * 返回值 0 表示查询不可用（用例据此报错，不做静默兜底）。
- */
-static size_t flash_device_size(void)
-{
-	const size_t pages = flash_get_page_count(flash_dev);
-	struct flash_pages_info info;
-
-	if (pages == 0U) {
-		return 0U;
-	}
-	if (flash_get_page_info_by_idx(flash_dev, 0, &info) != 0) {
-		return 0U;
-	}
-
-	return (size_t)info.size * pages;
-}
-
-ZTEST(qspi_flash_rw, read_past_end_rejected)
+ZTEST(qspi_flash, rw_read_past_end_rejected)
 {
 	const size_t sz = qspi_flash_size();
 	int ret;
@@ -488,7 +459,7 @@ ZTEST(qspi_flash_rw, read_past_end_rejected)
 		      sz, ret);
 }
 
-ZTEST(qspi_flash_rw, write_past_end_rejected)
+ZTEST(qspi_flash, rw_write_past_end_rejected)
 {
 	const size_t sz = qspi_flash_size();
 	int ret;
@@ -502,14 +473,13 @@ ZTEST(qspi_flash_rw, write_past_end_rejected)
 }
 
 /* =====================================================================
- * 套件 3：qspi_flash_stg —— STIG 单次数据相边界 + wire mode 分支
+ * 分组 stg_ —— STIG 单次数据相边界 + wire mode 分支
  *          （直接走 spi_nor_ops 扩展，绕开 flash 层的按页/按 4096 切块，
  *            否则永远触不到 qspi_ls.c 的单次 4096 B 上限）
  * ===================================================================== */
 
-ZTEST_SUITE(qspi_flash_stg, NULL, NULL, NULL, NULL, NULL);
 
-ZTEST(qspi_flash_stg, stg_cmd_wren_ok)
+ZTEST(qspi_flash, stg_cmd_wren_ok)
 {
 	/* addr_len == 0 且 data_len == 0 → stg_cmd() 纯命令路径 */
 	int ret = raw_op(JESD216_MODE_111, SPI_NOR_CMD_WREN, 0, 0, 0, NULL, 0,
@@ -518,7 +488,7 @@ ZTEST(qspi_flash_stg, stg_cmd_wren_ok)
 	zassert_ok(ret, "raw WREN command failed: %d", ret);
 }
 
-ZTEST(qspi_flash_stg, raw_read_1_1_1_ok)
+ZTEST(qspi_flash, stg_raw_read_1_1_1_ok)
 {
 	const uint32_t base = QSPI_TEST_BASE + 6 * QSPI_SECTOR_SIZE;
 	const size_t len = 256;
@@ -552,7 +522,7 @@ ZTEST(qspi_flash_stg, raw_read_1_1_1_ok)
 			  count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_stg, raw_read_1_1_4_ok)
+ZTEST(qspi_flash, stg_raw_read_1_1_4_ok)
 {
 	/* 1-1-4 读（QREAD 0x6B，3 字节地址 + 8 dummy 周期）
 	 * → stg_wire_cfg_fill() JESD216_MODE_114 分支 */
@@ -571,7 +541,7 @@ ZTEST(qspi_flash_stg, raw_read_1_1_4_ok)
 	zassert_ok(ret, "raw 1-1-4 QREAD rejected by driver: %d", ret);
 }
 
-ZTEST(qspi_flash_stg, raw_read_1_4_4_ok)
+ZTEST(qspi_flash, stg_raw_read_1_4_4_ok)
 {
 	/* 1-4-4 读（4READ 0xEB，3 字节地址 + 6 dummy 周期）
 	 * → stg_wire_cfg_fill() JESD216_MODE_144 分支 */
@@ -587,7 +557,7 @@ ZTEST(qspi_flash_stg, raw_read_1_4_4_ok)
 	zassert_ok(ret, "raw 1-4-4 4READ rejected by driver: %d", ret);
 }
 
-ZTEST(qspi_flash_stg, mode_222_rejected)
+ZTEST(qspi_flash, stg_mode_222_rejected)
 {
 	/* 驱动功能缺口：JESD216_MODE_222（2-2-2）未实现，
 	 * stg_wire_cfg_fill() 无该 case → 落 default: → -EINVAL（qspi_ls.c:403-406）。
@@ -601,7 +571,7 @@ ZTEST(qspi_flash_stg, mode_222_rejected)
 		      ret);
 }
 
-ZTEST(qspi_flash_stg, stg_write_len_4096_accepted)
+ZTEST(qspi_flash, stg_write_len_4096_accepted)
 {
 	/* STIG 单次数据相**上限**：4096 B 必须被接受。
 	 * opcode 用 WRDI(0x04)：忽略地址与数据，非破坏性；
@@ -614,7 +584,7 @@ ZTEST(qspi_flash_stg, stg_write_len_4096_accepted)
 		   QSPI_STG_DAT_MAX, ret);
 }
 
-ZTEST(qspi_flash_stg, stg_write_len_4097_rejected)
+ZTEST(qspi_flash, stg_write_len_4097_rejected)
 {
 	/* STIG 单次数据相**上限 + 1**：4097 B 必须被拒（-EINVAL）。
 	 * 检查发生在 stg_cfg_set_dat()，先于任何总线动作 → 无副作用。 */
@@ -627,7 +597,7 @@ ZTEST(qspi_flash_stg, stg_write_len_4097_rejected)
 		      QSPI_STG_DAT_MAX + 1, ret);
 }
 
-ZTEST(qspi_flash_stg, stg_reg_read_len_4097_rejected)
+ZTEST(qspi_flash, stg_reg_read_len_4097_rejected)
 {
 	/* 寄存器读路径（addr_len == 0 → stg_reg_read()）同样受 4096 上限约束 */
 	int ret = raw_op(JESD216_MODE_111, SPI_NOR_CMD_RDSR, 0, 0, 0, rbuf,
@@ -639,7 +609,7 @@ ZTEST(qspi_flash_stg, stg_reg_read_len_4097_rejected)
 		      QSPI_STG_DAT_MAX + 1, ret);
 }
 
-ZTEST(qspi_flash_stg, stg_read_chunked_over_4096)
+ZTEST(qspi_flash, stg_read_chunked_over_4096)
 {
 	/* 大读切块（stg_mem_read 的 MIN(remain, 4096) 循环）：8192 B 单次 raw 读，
 	 * 数据与 flash 层写入的内容逐字节一致 → 证明切块拼接与地址递增正确 */
@@ -671,7 +641,7 @@ ZTEST(qspi_flash_stg, stg_read_chunked_over_4096)
 			  count_diff(rbuf, wbuf, len));
 }
 
-ZTEST(qspi_flash_stg, spi_transceive_notsup)
+ZTEST(qspi_flash, stg_spi_transceive_notsup)
 {
 	/* qspi_ls_transceive() 恒返回 -ENOTSUP：标准 SPI API 在本控制器上不可用 */
 	struct spi_buf tx = { .buf = wbuf, .len = 4 };
@@ -694,32 +664,64 @@ ZTEST(qspi_flash_stg, spi_transceive_notsup)
 }
 
 /* =====================================================================
- * 套件 4：qspi_flash_calib —— 时序校准状态 + 总线频率边界
+ * 分组 calib_ —— 时序校准状态 + 总线频率边界
  *          （apply_clk 只在 read_init 路径被调用，故频率用例走
  *            spi_nor_set_freq() + spi_nor_re_init() 组合）
  * ===================================================================== */
 
-static void qspi_calib_after(void *fixture)
+/* calib_set_freq_* 在真正改频率前置位；after 钩子只在改过频率时恢复，
+ * 避免每个用例都多跑一次 re_init / 时序校准。 */
+static bool calib_freq_dirty;
+
+static void qspi_flash_after(void *fixture)
 {
 	ARG_UNUSED(fixture);
 
-	/* 每个用例后恢复设备树频率并重跑 init（避免污染后续套件） */
+	if (!calib_freq_dirty) {
+		return;
+	}
+	calib_freq_dirty = false;
 	(void)spi_nor_set_freq(flash_dev, QSPI_FLASH_MAX_FREQ);
 	(void)spi_nor_re_init(flash_dev);
 }
 
-ZTEST_SUITE(qspi_flash_calib, NULL, NULL, NULL, qspi_calib_after, NULL);
+/* 校准状态在驱动 init 时确定。合并成单套件后 ztest 按名字序执行，
+ * calib_set_freq_*（set_）排在 calib_status_*（sta_）之前，会把状态重置为 0；
+ * 因此在 suite setup（任何用例之前）抓一次快照，断言基于它 —— 判据不变，
+ * 且与执行顺序无关。 */
+static int calib_status_at_setup;
+static bool calib_status_captured;
 
-ZTEST(qspi_flash_calib, calib_status_null)
+static void *qspi_flash_setup(void)
+{
+	int st = qspi_timing_calibration_status(qspi_dev);
+
+	/* 同一 boot 内重复运行本组时，上一次 calib_set_freq_* 会把校准状态留在 0；
+	 * 驱动没有公开的校准复位接口（qspi_ls_timing_calibration 见
+	 * "Already executed calibration" 直接返回）。因此只在**首次**运行时抓
+	 * 快照，后续运行沿用 boot 时的值 —— 判据不变（首次仍要求 SUCCESS），
+	 * 且同一 boot 内可重复跑。 */
+	if (!calib_status_captured) {
+		calib_status_at_setup = st;
+		calib_status_captured = true;
+	}
+
+	return NULL;
+}
+
+ZTEST_SUITE(qspi_flash, NULL, qspi_flash_setup, NULL, qspi_flash_after, NULL);
+
+ZTEST(qspi_flash, calib_status_null)
 {
 	/* 异常参数：NULL 设备 */
 	zassert_equal(qspi_timing_calibration_status(NULL), -EINVAL,
 		      "qspi_timing_calibration_status(NULL) should be -EINVAL");
 }
 
-ZTEST(qspi_flash_calib, calib_status_expected)
+ZTEST(qspi_flash, calib_status_expected)
 {
-	int st = qspi_timing_calibration_status(qspi_dev);
+	/* 用 suite setup 抓的初始化快照；见 qspi_flash_setup 的注释。 */
+	int st = calib_status_at_setup;
 
 	ZT_INFO("calib_status_expected", "status=%d,calib_disabled=%d", st,
 		(int)QSPI_CALIB_DISABLED);
@@ -736,8 +738,9 @@ ZTEST(qspi_flash_calib, calib_status_expected)
 	}
 }
 
-ZTEST(qspi_flash_calib, set_freq_above_max_rejected)
+ZTEST(qspi_flash, calib_set_freq_above_max_rejected)
 {
+	calib_freq_dirty = true;
 	/* 频率上界：> 总线时钟 200 MHz → apply_clk() 返回 -EINVAL
 	 * → read_init 失败 → spi_nor_init 失败 → re_init 非 0。
 	 * 钉住：spi_nor_set_freq() 本身不校验、恒返回 0（错误延迟到 init 才暴露）。 */
@@ -752,8 +755,9 @@ ZTEST(qspi_flash_calib, set_freq_above_max_rejected)
 			  QSPI_FREQ_ABOVE_MAX, ret_init);
 }
 
-ZTEST(qspi_flash_calib, set_freq_below_min_rejected)
+ZTEST(qspi_flash, calib_set_freq_below_min_rejected)
 {
+	calib_freq_dirty = true;
 	/* 频率下界：clk_cyc = 200MHz/6MHz - 1 = 32 > 31 → apply_clk() -EINVAL */
 	int ret_set = spi_nor_set_freq(flash_dev, QSPI_FREQ_BELOW_MIN);
 	int ret_init = spi_nor_re_init(flash_dev);
@@ -765,8 +769,9 @@ ZTEST(qspi_flash_calib, set_freq_below_min_rejected)
 			  QSPI_FREQ_BELOW_MIN, ret_init);
 }
 
-ZTEST(qspi_flash_calib, set_freq_boundary_6m25_accepted)
+ZTEST(qspi_flash, calib_set_freq_boundary_6m25_accepted)
 {
+	calib_freq_dirty = true;
 	/* 边界：6.25 MHz 恰好 clk_cyc == 31（不超过 31）→ 驱动接受。
 	 * 该点与 set_freq_below_min_rejected 构成 ±1 边界对。 */
 	int ret_set = spi_nor_set_freq(flash_dev, QSPI_FREQ_MIN_OK);
@@ -779,8 +784,9 @@ ZTEST(qspi_flash_calib, set_freq_boundary_6m25_accepted)
 		   ret_init);
 }
 
-ZTEST(qspi_flash_calib, set_freq_zero_silent)
+ZTEST(qspi_flash, calib_set_freq_zero_silent)
 {
+	calib_freq_dirty = true;
 	/* 驱动缺陷钉住（roadmap §5.2 qspi#4）：frequency == 0 时 apply_clk()
 	 * 直接 return 0，**不改时钟也不报错**。正确语义应为 -EINVAL。
 	 * 本用例断言 re_init 仍成功（即"静默接受"这一现状），并把返回值上报；

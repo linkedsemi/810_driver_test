@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""perf_test 双核性能回归入口（cpu1 硬件引擎 + cpu2 OTBN，结果统一 cpu1）。
+"""perf_test 双核性能回归入口（cpu1 OTBN + TRNG；cpu2 硬件加密 + DMA + Flash）。
 
 判定（本项目专属，与 app_iwdg_cpu2_test 同型）：
     case PASS = 两核各自 ZT_BOOT + 至少 1 个测试项 + 全部项 PASS +
                 PROJECT EXECUTION SUCCESSFUL
-cpu1(TGT) 运行 perf_crypto / perf_dma / perf_mbox / perf_trng；
-cpu2(CTRL) 运行 mbox echo 伴测并跑一个 peer_alive 测试项。
+cpu1(TGT) 运行 perf_otbn_crypto / perf_otbn_ecdsa / perf_trng；
+cpu2(CTRL) 运行 perf_crypto / perf_dma / perf_flash*（各自 ztest 流）。
 两核测试项结构上不同名（被测对象不同）——这是与通用双核判据的有意偏离，
 与 app_iwdg_cpu2_test / i3c_dualcore_test 同源，见 SPEC_REFERENCE §6.2.4。
 
@@ -42,10 +42,22 @@ REPORT_BASE = f"{DRIVER_NAME}_report"
 CTRL_BANNERS = ("CPU2 PERF_PEER",)
 TGT_BANNERS = ("CPU1 PERF",)
 
+# cpu1 = OTBN crypto (mbedtls OTBN ALT) + TRNG.
 # Link order = SORT_BY_NAME over z_ztest_unit_test__<suite>__<test>:
-#   perf_crypto (11) -> perf_dma (1) -> perf_flash (6) -> perf_mbox (1)
-#   -> perf_trng (2).
+#   perf_otbn_crypto (7) -> perf_otbn_ecdsa (2) -> perf_trng (2).
 TGT_TEST_NAMES = [
+    "rsa2048_modexp",
+    "sha256_otbn", "sha256_otbn_unaligned",
+    "sha512_otbn", "sha512_otbn_unaligned",
+    "sm3_otbn", "sm3_otbn_unaligned",
+    "otbn_ecdsa_p256", "otbn_sm2",
+    "trng0_throughput", "trng1_throughput",
+]
+# cpu2 = hardware crypto (mbedtls hardware ALT) + DMA + flash qspi/spi.
+# Link order = SORT_BY_NAME over z_ztest_unit_test__<suite>__<test>:
+#   perf_crypto (11) -> perf_dma (1) -> perf_flash (6)
+#   -> perf_flash_qspi1 (3) -> perf_flash_qspi2 (5) -> perf_flash_spi (5).
+CTRL_TEST_NAMES = [
     "aes128_cbc", "aes128_ctr", "aes128_ecb",
     "sha256", "sha256_unaligned",
     "sha512", "sha512_unaligned",
@@ -54,15 +66,13 @@ TGT_TEST_NAMES = [
     "mem2mem",
     "flash1_erase", "flash1_read", "flash1_write",
     "flash2_erase", "flash2_read", "flash2_write",
-    "roundtrip",
-    "trng0_throughput", "trng1_throughput",
-]
-CTRL_TEST_NAMES = [
-    "sha256_otbn", "sha256_otbn_unaligned",
-    "sha512_otbn", "sha512_otbn_unaligned",
-    "sm3_otbn", "sm3_otbn_unaligned",
-    "rsa2048_modexp",
-    "proxy_erase", "proxy_read", "proxy_write", "peer_alive",
+    "flash1_erase_sector", "flash1_read_sweep", "flash1_write_page",
+    "flash2_erase_sector", "flash2_read_aligned_sweep",
+    "flash2_read_unaligned_sweep", "flash2_write_aligned_page",
+    "flash2_write_unaligned_page",
+    "spif_erase_sector", "spif_read_aligned_sweep",
+    "spif_read_unaligned_sweep", "spif_write_aligned_page",
+    "spif_write_unaligned_page",
 ]
 
 CORE_PREFIX = {"CTRL": "cpu2::", "TGT": "cpu1::"}
@@ -104,10 +114,6 @@ def _perf_test_name(module, op):
     if module == "trng":
         return {"trng0_apb": "trng0_throughput",
                 "trng1_dw": "trng1_throughput"}.get(op, op)
-    if module == "mbox":
-        return "roundtrip"
-    if module == "flash_proxy":
-        return "proxy_" + op
     return op
 
 
@@ -251,7 +257,7 @@ def write_markdown_report(cdir, result):
             DRIVER_NAME, result.get("case", ""),
             "lsqsh_evb@2os（cpu1 / cpu2）",
             date=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            env="无外部接线（TRNG/crypto/DMA 片内；mbox 走共享 SRAM）",
+            env="无外部接线（TRNG/crypto/DMA/flash 片内或板载）",
             # The dual-core judge returns ctrl_execution/tgt_execution, not
             # "execution"; omitting the field avoids a misleading
             # "执行标记: UNKNOWN".  The real values are in the next line.

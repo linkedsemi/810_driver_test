@@ -15,10 +15,11 @@ set(DRIVER_TEST_PACKS_cpu1
         flash
         sec_iwdg
         sec_iwdg_reset  # 看门狗复位（破坏性）
-        iopmp
-        iopmp_probe     # 跨核越权探针（手动）
+        iopmp_probe     # 跨核越权功能探针（手动；只读验证，不操作寄存器）
         app_iwdg_reset  # app_iwdg 复位核对（破坏性）
         uart            # 链路自检
+        mbedtls         # 2026-11-18 从 crypto_test 并入（OTBN ALT）
+        otbn_selftest   # 2026-11-18 从 crypto_test 并入（mbedtls selftest）
         )
 
 set(DRIVER_TEST_PACKS_cpu2
@@ -29,6 +30,7 @@ set(DRIVER_TEST_PACKS_cpu2
         dma
         spi_spif
         pwm
+        crypto_api      # 2026-11-18 从 crypto_test 并入（zephyr crypto HW）
         )
 
 # 双核测试栏：写 selection_id，不是包 id。
@@ -36,6 +38,7 @@ set(DRIVER_TEST_PACKS_dual
         i3c             # cpu1 i3c_controller  <-> cpu2 i3c_target
         i2c             # cpu1 i2c_pure_ctrl   <-> cpu2 i2c_pure_target
         mbox            # cpu1 mbox target    <-> cpu2 mbox_controller
+        otbn_deleg      # 2026-11-18 从 crypto_test 并入：cpu1 server <-> cpu2 client
         )
 
 foreach(_dual_sid IN LISTS DRIVER_TEST_PACKS_dual)

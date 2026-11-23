@@ -42,8 +42,10 @@ cores:
   - id: cpu1
     role: primary
     limit:
-      rom_kb: 256        # TODO(810)：0x100c0000..0x10100000 推算值，用 map 确认
-      ram_kb: 256
+      # 2026-11-18 合并 crypto 包：XIP 镜像扩到 a_sec_image_partition
+      # 0x10000..0x100000 = 960 KB（cpu2 镜像从 0x08100000 起，不能越过）。
+      rom_kb: 960
+      ram_kb: 512        # cpu1/app.overlay 把 0x100c0000 起 512 KB 全部给 sram
     reserve:
       rom_kb: 0          # TODO(810)：未测。0 = 假设平台零占用，会高估可用空间
       ram_kb: 0

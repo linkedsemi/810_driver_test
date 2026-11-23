@@ -325,13 +325,41 @@ class SerialCapture:
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
+    def _reopen(self, exc):
+        """读异常后按原端口/波特率重连（KNOWN_ISSUES #193）。
+
+        静默 break 会让 reader 线程无声死亡，主线程只看到切片冻结，报告易被
+        误读成"板子无输出"。返回 False 表示 stop 已置位（调用方应退出）。
+        """
+        print(f"[capture] serial read error on {self.port}: {exc}; reopening",
+              flush=True)
+        try:
+            if self._ser:
+                self._ser.close()
+        except Exception:
+            pass
+        backoff = 0.5
+        while not self._stop.is_set():
+            try:
+                self._ser.open()
+                print(f"[capture] serial {self.port} reopened", flush=True)
+                return True
+            except Exception as exc2:
+                print(f"[capture] serial {self.port} reopen failed: {exc2}; "
+                      f"retry in {backoff:.1f}s", flush=True)
+                self._stop.wait(backoff)
+                backoff = min(backoff * 2, 5.0)
+        return False
+
     def _run(self):
         if self.mode == "line":
             while not self._stop.is_set():
                 try:
                     data = self._ser.readline()
-                except Exception:
-                    break
+                except Exception as exc:
+                    if not self._reopen(exc):
+                        break
+                    continue
                 if data:
                     line = data.decode("utf-8", errors="replace").rstrip("\r\n")
                     self.lines.append((time.time(), line))
@@ -341,7 +369,9 @@ class SerialCapture:
                     data = self._ser.readline()
                 except Exception as exc:
                     self.lines.append((time.time(), f"[serial error: {exc}]"))
-                    break
+                    if not self._reopen(exc):
+                        break
+                    continue
                 if data:
                     line = data.decode("utf-8", errors="replace").rstrip("\r\n")
                     self.lines.append((time.time(), line))
@@ -349,8 +379,10 @@ class SerialCapture:
             while not self._stop.is_set():
                 try:
                     data = self._ser.read(4096)
-                except Exception:
-                    break
+                except Exception as exc:
+                    if not self._reopen(exc):
+                        break
+                    continue
                 if data:
                     self.lines.append((time.time(), data.decode("utf-8", errors="replace")))
         else:  # chunk_ansi
@@ -358,8 +390,11 @@ class SerialCapture:
             while not self._stop.is_set():
                 try:
                     chunk = self._ser.read(256)
-                except Exception:
-                    break
+                except Exception as exc:
+                    if not self._reopen(exc):
+                        break
+                    buf = b""
+                    continue
                 if not chunk:
                     continue
                 buf += chunk
@@ -406,8 +441,28 @@ def reader(ser, lines, stop):
     while not stop.is_set():
         try:
             chunk = ser.read(256)
-        except serial.SerialException:
-            break
+        except serial.SerialException as exc:
+            # KNOWN_ISSUES #193: 读异常不能静默 break —— reader 一死，主线程只看到
+            # 切片冻结，报告会被误读成"板子无输出"。关端口后按原参数重连并报错，
+            # 重连失败退避重试到 stop 置位。
+            log(f"[run] serial read error on {ser.port}: {exc}; reopening")
+            try:
+                ser.close()
+            except Exception:
+                pass
+            backoff = 0.5
+            while not stop.is_set():
+                try:
+                    ser.open()
+                    log(f"[run] serial {ser.port} reopened")
+                    break
+                except Exception as exc2:
+                    log(f"[run] serial {ser.port} reopen failed: {exc2}; "
+                        f"retry in {backoff:.1f}s")
+                    stop.wait(backoff)
+                    backoff = min(backoff * 2, 5.0)
+            buf = b""
+            continue
         if not chunk:
             continue
         buf += chunk

@@ -18,7 +18,7 @@
 #define QSPI_CTRL_NODE  DT_NODELABEL(qspi2)
 
 /* 板载 NOR：容量由 SFDP/驱动运行时探测，用例勿写死；
- * JEDEC ID 也不写死厂商号（见 qspi_flash_id.jedec_id_*）。 */
+ * JEDEC ID 也不写死厂商号（见 qspi_flash::id_jedec_id_*）。 */
 
 /* 驱动内部常量（抄自驱动源码，见 COVERAGE.md「预期来源」列） */
 /* qspi_ls.c:35  STG_DAT_PHASE_BYTES_MAX —— STIG 单次数据相字节上限 */

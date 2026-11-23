@@ -110,11 +110,11 @@ prot 环境资源紧张，需要分批裁剪烧录，因此**屏蔽任何包都�
 | 组合 | 耦合点 | 现状 |
 |---|---|---|
 | `spi` ↔ `spid` | 物理共用 spi1（spid 用 spi1 作回环 master） | 每包各自使能 `&spi1`；屏蔽任一不影响另一；两者必须同核 |
-| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | probe 为 manual；iopmp 组做 `MD_CFG` 保存/恢复 |
+| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | `iopmp` 组已从套件移除（cpu2 启动后策略锁定）；`iopmp_probe` 保留为 manual |
 | `rtc` ↔ `rtc_timer` | 同一 RTC 硬件 | 只保留 `rtc_timer`（硬件 rtc 包已删） |
 | `sec_iwdg` ↔ `sec_iwdg_reset` | 同一看门狗/复位源 | 后者 destructive，`run all` 不调度 |
 
-双核测试（`_dual` 栏的 i3c / i2c / mbox / iopmp_probe / perf / otbn_deleg）在代码与
+双核测试（`_dual` 栏的 i3c / i2c / mbox / perf / otbn_deleg）在代码与
 协议层已经强制成对，不在此列。
 
 ## 7. 外设归属与资源坑（最重要的一节）

@@ -9,9 +9,25 @@
  * 内容来源：common/cpu2_console_uart5.overlay + integrated/sets/itest_all/cpu2/
  * app.overlay（已上板验证）+ 各测试工程 app.overlay 里被拆出的平台片段。
  *
- * 内存布局（sram_ro/sram）由板级 lsqsh_evb_cpu2_2os.overlay 给，这里不重复。
+ * 内存布局：2026-11-18 合并 crypto 包后，板级默认 384 KiB 代码区装不下
+ * （rodata 溢出 16 KiB）。按 crypto_test cpu2 已验证的切分改成 412/348 KiB，
+ * 止于 0x100BE000（SHMEM/MBOX 起点，不动两核契约）。总 768 KiB 减去两端
+ * 各 4 KiB 保留。
  * MBOX 布局与 cpu1 完全一致（5..9）；两核不一致会静默串道。
  */
+
+#define DRIVER_SRAM_TOTAL_SIZE DT_SIZE_K(768)
+#define DRIVER_SRAM_RO_SIZE    DT_SIZE_K(412)
+#define DRIVER_SRAM_RW_SIZE    (DRIVER_SRAM_TOTAL_SIZE - DRIVER_SRAM_RO_SIZE \
+				- DT_SIZE_K(4) - DT_SIZE_K(4))
+
+&sram_ro {
+	reg = <0x10000000 DRIVER_SRAM_RO_SIZE>;
+};
+
+&sram {
+	reg = <(0x10000000 + DRIVER_SRAM_RO_SIZE) DRIVER_SRAM_RW_SIZE>;
+};
 
 / {
 	aliases {

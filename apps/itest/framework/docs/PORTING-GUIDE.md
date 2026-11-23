@@ -8,6 +8,10 @@
 **装配与平台差异全部落在 `packs.cmake`、`cpuN/app.overlay`、`cpuN/prj.conf`、
 `cpuN/src/itest/port/`、`cpuN/src/glue/` 五处**，测试包内不允许出现板级细节。
 
+> **当前边界**：`apps/itest/` 下唯一 app = `driver_test`（原 `crypto_test` 已于
+> 2026-11-18 删除，归档在 `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`）。
+> 下文的 `<app>` 均指 `driver_test`；涉及 `crypto_test` 的旧表述仅作历史留痕。
+
 ---
 
 ## 1. 需要搬哪些东西
@@ -75,7 +79,7 @@ prot 的归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2026-10
 | `cpu2_slot` | 0x08100000 | 启动时把该地址 flash 内容搬到 cpu2 RAM |
 | `peer_image_format` | RAW | 对核镜像格式 |
 | `peer_shm_addr` | 0x100BE000 | 两核 SRAM 末尾保留的 4 KB 窗口（**两核必须逐字相同**） |
-| `ctrl_channel_index` | driver_test 9 / crypto_test 10 | 该 consumer 在 `&mbox` 子节点中的**枚举序**，必须与平台 overlay 一致，错位是静默串道 |
+| `ctrl_channel_index` | driver_test 9（**历史：crypto_test 10 已随该 app 于 2026-11-18 删除，仅留痕**） | 该 consumer 在 `&mbox` 子节点中的**枚举序**，必须与平台 overlay 一致，错位是静默串道 |
 
 port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 `itest_port_init_stage()`。
@@ -113,9 +117,10 @@ port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 
 - 810 本地验证镜像把 cpu1 `sram_ro` 关掉、`sram` 扩到 512 KB；**移植时按目标板
   实际容量重建 `cpuN/app.overlay`**，不要沿用。
-- 裁剪顺序：大缓冲组（`perf`、`emmc`、`qspi_flash`）→ 双核 target 缓冲 → 其它；
-  每次只注释 `packs.cmake` 一行，两核重编确认。
-- cpu2 紧张时：回收未使用模块的预留 SRAM（crypto_test 回收了 PFR_TPM 的 52 KB）、
+- 裁剪顺序：大缓冲组（`qspi_flash`、`emmc` 等；原 `perf` 已随 `crypto_test`
+  删除）→ 双核 target 缓冲 → 其它；每次只注释 `packs.cmake` 一行，两核重编确认。
+- cpu2 紧张时：回收未使用模块的预留 SRAM（历史做法：原 `crypto_test` 回收了
+  PFR_TPM 的 52 KB；该 app 已于 2026-11-18 删除，现按 `driver_test` 平台层实况处理）、
   日志降到 MINIMAL、关闭 shell。
 - 每个包的 `budget` 是预估；以两核链接结果为准。
 
@@ -128,7 +133,7 @@ port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 | 片内 i2c target 无人应答（-EIO） | 驱动不自注册 | 应用里 `i2c_target_driver_register()`（SYS_INIT） |
 | `peer not ready` 但对核活着 | READY 状态字写回不可靠 | 就绪判据取「magic+版本+心跳在动」 |
 | 控制面偶发丢帧 | MBOX consumer 深度 1 | 保持深度 1（停等协议） |
-| 跑完 iopmp 后对核卡死 | 组内改写了保护策略 | iopmp 组收尾恢复 `MD_CFG`；`run all` 固定把 iopmp 排最后 |
+| 改 IOPMP 后对核卡死/访问被拒 | IOPMP 在 cpu2 启动后固定使能，不允许改策略 | `iopmp` 组已从套件移除；只保留 `iopmp_probe` 访问探针 |
 | 破坏性复位后 `__noinit` 状态残留/丢失 | 复位不清/会清 SRAM 两种都有 | boot 续跑加 magic 守卫；cpu2 HART 复位会清 SRAM ⇒ 跨复位判据放 cpu1（`RESET_INFO`） |
 | 组超时后 shell 无响应 | 组超时锁存 | 只能复位/重烧；每包 `timeout_ms` 留足 |
 

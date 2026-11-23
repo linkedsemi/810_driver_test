@@ -17,6 +17,8 @@ cases:
   - projects\rtc_ls_test
   - projects\rtc_timer_ls_test
   - projects\otbn_test
+  # OTBN 软件 ECDSA/SM2 scheme 层（pointops + bn_mod），单核 cpu1
+  - projects\otbn_scheme_test
   # mbedtls
   - projects\otbn_selftest
   # Zephyr crypto 驱动 API（SM4 / hash），与 mbedtls 的 *_alt 栈不同层

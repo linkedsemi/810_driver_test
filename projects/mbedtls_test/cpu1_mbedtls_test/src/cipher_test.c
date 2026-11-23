@@ -26,6 +26,7 @@
 #include <mbedtls/gcm.h>
 #include "cipher_vectors.h"
 #include "cipher_vectors_extra.h"
+#include "cipher_vectors_ctr_wrap.h"
 
 #if defined(CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT)
 #include <mbedtls/sm4_alt.h>
@@ -1059,6 +1060,275 @@ ZTEST(cipher, aes128_ctr_carry)
 		     "CTR segmented ciphertext wrong across a 32-bit word wrap");
 	zassert_true(roundtrip_ok,
 		     "CTR round trip wrong across a 32-bit word wrap");
+}
+
+/* ======================================================================
+ * AES-CTR coverage for the 2026-11-19 aes_alt.c rewrite.
+ *
+ * The rewrite replaced "one hardware run per wrap-limited batch, software
+ * increments per batch" with "at most two hardware runs, one software
+ * counter add".  These tests target that new shape directly:
+ *
+ *   - AES-192/256 CTR KATs: the key-size branches of aes_hw_setkey() were
+ *     never exercised through crypt_ctr (only 128-bit CTR was tested).
+ *   - Wrap split boundaries: exact-equal boundary (no split), multi-word
+ *     carry, full 128-bit wrap, low word == 0 (guard must not fire), and
+ *     wrap combined with a trailing partial block and with nc_off != 0.
+ *   - CTR state contract: nc_off > 15 rejected, length 0 leaves state
+ *     untouched, and partial-block consumption at nc_off 1 / 15.
+ *
+ * Vectors come from tests/scripts/gen_ctr_wrap_vectors.py, which builds the
+ * expected ciphertext from explicit counter sequences through AES-ECB.
+ * ====================================================================== */
+
+/* One NIST SP800-38A CTR KAT (F.5.1/F.5.3/F.5.5) plus the decrypt round trip. */
+static int mt_ctr_kat_ok(const char *key_hex, unsigned int keybits,
+			 const char *iv_hex, const char *pt_hex,
+			 const char *ct_hex, size_t bytes)
+{
+	mbedtls_aes_context aes;
+	unsigned char key[32], iv[16], pt[64], exp[64];
+	unsigned char out[64], back[64], counter[16], sb[16];
+	size_t off;
+	int ok;
+
+	if (mt_unhexify(key, key_hex) != (int)(keybits / 8) ||
+	    mt_unhexify(iv, iv_hex) != (int)sizeof(iv) ||
+	    mt_unhexify(pt, pt_hex) != (int)bytes ||
+	    mt_unhexify(exp, ct_hex) != (int)bytes) {
+		return 0;
+	}
+
+	mbedtls_aes_init(&aes);
+	if (mbedtls_aes_setkey_enc(&aes, key, keybits) != 0) {
+		mbedtls_aes_free(&aes);
+		return 0;
+	}
+
+	memcpy(counter, iv, sizeof(counter));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ok = (mbedtls_aes_crypt_ctr(&aes, bytes, &off, counter, sb, pt, out) == 0) &&
+	     (memcmp(out, exp, bytes) == 0);
+
+	/* CTR decryption is the same call with the original IV. */
+	memcpy(counter, iv, sizeof(counter));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ok = ok &&
+	     (mbedtls_aes_crypt_ctr(&aes, bytes, &off, counter, sb, exp, back) == 0) &&
+	     (memcmp(back, pt, bytes) == 0);
+
+	mbedtls_aes_free(&aes);
+	return ok;
+}
+
+ZTEST(cipher, aes192_ctr)
+{
+	int ok = mt_ctr_kat_ok(MT_AES192CTR_KEY, 192, MT_AES192CTR_IV,
+			       MT_AES192CTR_PT, MT_AES192CTR_CT, 64);
+
+	ZT_INFO("aes192_ctr", "algo=aes-192-ctr,bytes=64,kat_and_roundtrip_ok=%d", ok);
+	zassert_true(ok, "AES-192-CTR NIST SP800-38A F.5.3 KAT/round trip failed");
+}
+
+ZTEST(cipher, aes256_ctr)
+{
+	int ok = mt_ctr_kat_ok(MT_AES256CTR_KEY, 256, MT_AES256CTR_IV,
+			       MT_AES256CTR_PT, MT_AES256CTR_CT, 64);
+
+	ZT_INFO("aes256_ctr", "algo=aes-256-ctr,bytes=64,kat_and_roundtrip_ok=%d", ok);
+	zassert_true(ok, "AES-256-CTR NIST SP800-38A F.5.5 KAT/round trip failed");
+}
+
+/* Wrap-split boundaries of the rewritten mbedtls_aes_crypt_ctr().
+ *
+ * Each vector is run twice: one call, and (where seg != 0) a split inside
+ * the first partial block so the rest resumes from stream_block with
+ * nc_off != 0 while crossing the 32-bit word wrap.
+ */
+ZTEST(cipher, aes128_ctr_wrap_ext)
+{
+	static const struct {
+		const char *name;
+		const char *cnt0, *pt, *ct, *post;
+		size_t bytes;
+		size_t seg;        /* 0 = no segmented variant, else first chunk */
+		size_t final_off;
+	} v[] = {
+		{ "W0", MT_AES128CTR_W0_CNT0, MT_AES128CTR_W0_PT, MT_AES128CTR_W0_CT,
+		  MT_AES128CTR_W0_POST, 16, 0, 0 },
+		{ "W1", MT_AES128CTR_W1_CNT0, MT_AES128CTR_W1_PT, MT_AES128CTR_W1_CT,
+		  MT_AES128CTR_W1_POST, 64, 0, 0 },
+		{ "W2", MT_AES128CTR_W2_CNT0, MT_AES128CTR_W2_PT, MT_AES128CTR_W2_CT,
+		  MT_AES128CTR_W2_POST, 32, 0, 0 },
+		{ "W3", MT_AES128CTR_W3_CNT0, MT_AES128CTR_W3_PT, MT_AES128CTR_W3_CT,
+		  MT_AES128CTR_W3_POST, 48, 0, 0 },
+		{ "W4", MT_AES128CTR_W4_CNT0, MT_AES128CTR_W4_PT, MT_AES128CTR_W4_CT,
+		  MT_AES128CTR_W4_POST, 71, 7, 7 },
+		{ "W5", MT_AES128CTR_W5_CNT0, MT_AES128CTR_W5_PT, MT_AES128CTR_W5_CT,
+		  MT_AES128CTR_W5_POST, 73, 7, 9 },
+		{ "W6", MT_AES128CTR_W6_CNT0, MT_AES128CTR_W6_PT, MT_AES128CTR_W6_CT,
+		  MT_AES128CTR_W6_POST, 105, 7, 9 },
+	};
+	mbedtls_aes_context aes;
+	unsigned char key[16], cnt0[16], pt[112], exp[112], post[16];
+	unsigned char cnt[16], sb[16], ct[112], seg[112];
+	unsigned int n = (unsigned int)ARRAY_SIZE(v);
+	unsigned int single_mask = 0, seg_mask = 0, post_mask = 0, off_mask = 0;
+	unsigned int i;
+	int ret;
+
+	zassert_equal(mt_unhexify(key, MT_AES128CTR_WRAP_KEY), 16,
+		      "wrap key hex invalid");
+
+	mbedtls_aes_init(&aes);
+	zassert_equal(mbedtls_aes_setkey_enc(&aes, key, 128), 0, "wrap setkey failed");
+
+	for (i = 0; i < n; i++) {
+		size_t off;
+		int ok_single, ok_seg = 1, ok_post, ok_off;
+
+		zassert_equal(mt_unhexify(cnt0, v[i].cnt0), 16,
+			      "%s cnt0 hex invalid", v[i].name);
+		zassert_equal(mt_unhexify(pt, v[i].pt), (int)v[i].bytes,
+			      "%s pt hex invalid", v[i].name);
+		zassert_equal(mt_unhexify(exp, v[i].ct), (int)v[i].bytes,
+			      "%s ct hex invalid", v[i].name);
+		zassert_equal(mt_unhexify(post, v[i].post), 16,
+			      "%s post hex invalid", v[i].name);
+
+		/* Shape 1: a single call. */
+		memcpy(cnt, cnt0, sizeof(cnt));
+		memset(sb, 0, sizeof(sb));
+		off = 0;
+		ret = mbedtls_aes_crypt_ctr(&aes, v[i].bytes, &off, cnt, sb, pt, ct);
+		ok_single = (ret == 0) && (memcmp(ct, exp, v[i].bytes) == 0);
+		ok_post = (memcmp(cnt, post, sizeof(post)) == 0);
+		ok_off = (off == v[i].final_off);
+
+		/* Shape 2: split off stream_block, crossing the wrap. */
+		if (v[i].seg != 0) {
+			size_t off2 = 0;
+
+			memcpy(cnt, cnt0, sizeof(cnt));
+			memset(sb, 0, sizeof(sb));
+			ret = mbedtls_aes_crypt_ctr(&aes, v[i].seg, &off2, cnt, sb,
+						    pt, seg);
+			if (ret == 0) {
+				ret = mbedtls_aes_crypt_ctr(&aes,
+							    v[i].bytes - v[i].seg,
+							    &off2, cnt, sb,
+							    pt + v[i].seg,
+							    seg + v[i].seg);
+			}
+			ok_seg = (ret == 0) && (memcmp(seg, exp, v[i].bytes) == 0) &&
+				 (off2 == v[i].final_off) &&
+				 (memcmp(cnt, post, sizeof(post)) == 0);
+		}
+
+		single_mask |= (unsigned int)ok_single << i;
+		seg_mask |= (unsigned int)ok_seg << i;
+		post_mask |= (unsigned int)ok_post << i;
+		off_mask |= (unsigned int)ok_off << i;
+	}
+
+	mbedtls_aes_free(&aes);
+
+	ZT_INFO("aes128_ctr_wrap_ext",
+		"algo=aes-128-ctr,n=%u,single=%X,seg=%X,post=%X,off=%X",
+		n, single_mask, seg_mask, post_mask, off_mask);
+
+	zassert_equal(single_mask, (1u << n) - 1,
+		      "CTR ciphertext wrong at a wrap/split boundary (mask=%X)",
+		      single_mask);
+	zassert_equal(seg_mask, (1u << n) - 1,
+		      "CTR segmented call across a wrap wrong (mask=%X)", seg_mask);
+	zassert_equal(post_mask, (1u << n) - 1,
+		      "CTR nonce_counter after wrap advance wrong (mask=%X)", post_mask);
+	zassert_equal(off_mask, (1u << n) - 1,
+		      "CTR nc_off after call wrong (mask=%X)", off_mask);
+}
+
+/* CTR calling-state contract: invalid nc_off, zero length, partial blocks. */
+ZTEST(cipher, aes_ctr_state_contract)
+{
+	mbedtls_aes_context aes;
+	unsigned char key[16], iv0[16], ks[64], pt[64];
+	unsigned char counter[16], counter0[16], sb[16], sb0[16];
+	unsigned char in[16], out[16], want[16];
+	size_t off, i;
+	int ret;
+	int bad_off_ok, zero_ok, zero_part_ok, last_byte_ok, tail15_ok;
+
+	zassert_equal(mt_unhexify(key, MT_AES128CTR_KEY), 16, "ctr key hex invalid");
+	zassert_equal(mt_unhexify(iv0, MT_AES128CTR_IV), 16, "ctr iv hex invalid");
+	zassert_equal(mt_unhexify(ks, MT_AES128CTR_KS), 64, "ctr ks hex invalid");
+	zassert_equal(mt_unhexify(pt, MT_AES128CTR_PT), 64, "ctr pt hex invalid");
+
+	mbedtls_aes_init(&aes);
+	zassert_equal(mbedtls_aes_setkey_enc(&aes, key, 128), 0, "ctr setkey failed");
+
+	/* nc_off > 15 must be rejected without touching output. */
+	memcpy(counter, iv0, sizeof(counter));
+	memset(sb, 0, sizeof(sb));
+	memset(out, 0x5A, sizeof(out));
+	off = 16;
+	ret = mbedtls_aes_crypt_ctr(&aes, sizeof(out), &off, counter, sb, pt, out);
+	bad_off_ok = (ret != 0) && (out[0] == 0x5A);
+
+	/* length == 0 on a fresh state: no state change. */
+	memcpy(counter, iv0, sizeof(counter));
+	memcpy(counter0, iv0, sizeof(counter0));
+	memset(sb, 0x5A, sizeof(sb));
+	memcpy(sb0, sb, sizeof(sb0));
+	off = 0;
+	ret = mbedtls_aes_crypt_ctr(&aes, 0, &off, counter, sb, pt, out);
+	zero_ok = (ret == 0) && (off == 0) &&
+		  (memcmp(counter, counter0, sizeof(counter)) == 0) &&
+		  (memcmp(sb, sb0, sizeof(sb)) == 0);
+
+	/* length == 0 with a partially consumed block: state preserved. */
+	off = 7;
+	ret = mbedtls_aes_crypt_ctr(&aes, 0, &off, counter, sb, pt, out);
+	zero_part_ok = (ret == 0) && (off == 7) &&
+		       (memcmp(counter, counter0, sizeof(counter)) == 0) &&
+		       (memcmp(sb, sb0, sizeof(sb)) == 0);
+
+	/* nc_off == 15, 1 byte: consume only the last keystream byte. */
+	memcpy(sb, ks, sizeof(sb));
+	memcpy(counter, iv0, sizeof(counter));
+	in[0] = 0x5A;
+	off = 15;
+	ret = mbedtls_aes_crypt_ctr(&aes, 1, &off, counter, sb, in, out);
+	last_byte_ok = (ret == 0) &&
+		       (out[0] == (unsigned char)(0x5A ^ ks[15])) &&
+		       (off == 0) && (memcmp(counter, iv0, sizeof(counter)) == 0);
+
+	/* nc_off == 1, 15 bytes: consume the rest, counter unchanged.
+	 * The block was already partially consumed, so output byte i uses
+	 * keystream byte i + 1 — not the same offset as a fresh NIST call. */
+	for (i = 0; i < 15; i++) {
+		want[i] = (unsigned char)(pt[i] ^ ks[i + 1]);
+	}
+	memcpy(sb, ks, sizeof(sb));
+	memcpy(counter, iv0, sizeof(counter));
+	off = 1;
+	ret = mbedtls_aes_crypt_ctr(&aes, 15, &off, counter, sb, pt, out);
+	tail15_ok = (ret == 0) && (memcmp(out, want, 15) == 0) &&
+		    (off == 0) && (memcmp(counter, iv0, sizeof(counter)) == 0);
+
+	mbedtls_aes_free(&aes);
+
+	ZT_INFO("aes_ctr_state_contract",
+		"algo=aes-128-ctr,bad_off=%d,zero=%d,zero_part=%d,last_byte=%d,tail15=%d",
+		bad_off_ok, zero_ok, zero_part_ok, last_byte_ok, tail15_ok);
+
+	zassert_true(bad_off_ok, "nc_off=16 was not rejected");
+	zassert_true(zero_ok, "length=0 changed CTR state");
+	zassert_true(zero_part_ok, "length=0 with nc_off=7 changed CTR state");
+	zassert_true(last_byte_ok, "nc_off=15 / 1 byte consumed the wrong byte");
+	zassert_true(tail15_ok, "nc_off=1 / 15 bytes ciphertext or state wrong");
 }
 
 /* ---- AES 并发：两个 context 交错使用同一硬件引擎 ----

@@ -30,7 +30,7 @@
 | ccm | `sm4_linkedsemi_ccm_encrypt` / `_decrypt`（`ccm_cbc_mac` + `ccm_ctr_mode`，tag 校验分支） | 功能通路 | 64B 密文 == `sm4_ccm_ct`；16B tag == `sm4_ccm_tag`；用该 tag 解密回环 == 明文 | RFC 3610 参考实现（块函数 = OpenSSL SM4-ECB） | ✅ 2026-11-03 PASS（kat=1, tag=1, roundtrip=1） |
 | gcm | `sm4_linkedsemi_gcm_encrypt` / `_decrypt`（`ghash` / `gmult`，tag 比较分支 `memcmp(t_prime, tag)`） | 功能通路 | 64B 密文 == `sm4_gcm_ct`；16B tag == `sm4_gcm_tag`；用该 tag 解密回环 == 明文 | pyca/cryptography（`algorithms.SM4` + `modes.GCM`） | ✅ 2026-11-03 PASS（kat=1, tag=1, roundtrip=1） |
 
-### 2026-10-29 补充：`sm4_ext` 扩展覆盖（16 项）
+### 2026-10-29 补充：`sm4_ext` 扩展覆盖（17 项）
 
 > 动机：原 5 项只覆盖「64 B / nonce 12 / AAD 8 / tag 16」单点，补长度边界、
 > AAD 三态、tag/nonce 矩阵、CTR 计数器位宽、**认证失败**与**标准 key 语义**。
@@ -43,6 +43,7 @@
 | `sm4_gcm_aad_tamper` | GHASH 的 A 段 | 同上 | ✅（control=0, bad=-14） |
 | `sm4_ccm_tag_tamper` | CCM 解密 `memcmp(b, tag)` | 同上 | ✅（control=0, bad=-1） |
 | `sm4_ccm_aad_tamper` | `ccm_cbc_mac` 的 AAD 段 | 同上 | ✅（control=0, bad=-1） |
+| `sm4_gcm_tagfail_output_cleared` | GCM 解密 tag 失败后 `out_buf` 内容（GCTR 先写明文、`memcmp` 后返回 `-EBADMSG`） | 正对照 ret=0；篡改 tag 后 ret≠0 **且 out_buf 全 0**（哨兵预填，区分"未写"与"写了明文"） | ❌ 2026-11-18 FAIL（缺陷坐实）：`bad_ret=-77, out_len=64, all_zero=0, leaked_plain=1, untouched=0` —— out_buf 与明文逐字节一致 |
 | `sm4_ctr_len_sweep` | `ctr_crypt` 整块 + 余块分支 | 10 档长度全部往返、`out_len == in_len` | ✅ 0/1/15/16/17/31/33/255/256/4081 |
 | `sm4_ecb_len_sweep` | `ecb_encrypt/decrypt` 多块循环 | 16/32/4080 往返 | ✅ |
 | `sm4_ecb_zero_len` | 零长度 no-op 路径 | `ret == 0`、`out_len == 0` | ✅ 2026-11-03 PASS（ret=0, out_len=0；驱动已改为零长度 no-op） |
@@ -186,6 +187,7 @@ sm4_gcm_tag_tamper | control_ret == 0; bad_ret != 0 | spec:AEAD 认证失败必�
 sm4_gcm_aad_tamper | control_ret == 0; bad_ret != 0 | spec:同上
 sm4_ccm_tag_tamper | control_ret == 0; bad_ret != 0 | spec:同上
 sm4_ccm_aad_tamper | control_ret == 0; bad_ret != 0 | spec:同上
+sm4_gcm_tagfail_output_cleared | bad_ret != 0; all_zero == 1 | security:AEAD 认证失败后不得把未认证明文留给调用方（Zephyr API 未明文规定清空，按硬化要求守）；驱动现状预期 FAIL
 sm4_gcm_aad_none | aad_len == 0; ret == 0; roundtrip == 1 | contract:无 AAD 分支
 sm4_gcm_aad_large | aad_len == 64; ret == 0; roundtrip == 1 | contract:多块 AAD
 sm4_ccm_aad_none | aad_len == 0; ret == 0; roundtrip == 1 | contract:无 AAD 分支

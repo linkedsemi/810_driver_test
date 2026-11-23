@@ -300,6 +300,79 @@ ZTEST(sm4_ext, sm4_ccm_aad_tamper)
 	ext_auth_fail(CRYPTO_CIPHER_MODE_CCM, false, true, "sm4_ccm_aad_tamper");
 }
 
+/* ======================= 2b. 认证失败后的输出清理 ======================= */
+
+/* AEAD 解密认证失败后不得把未认证明文留给调用方。
+ *
+ * 判据取「输出缓冲全 0」而不是只判「不等于明文」：驱动在 GCTR 阶段就已把
+ * 明文写进 out_buf，tag 比对失败后直接 return -EBADMSG（crypto_linkedsemi_sm4.c:584）。
+ * 只判"不等于明文"会被"驱动没写"（缓冲保持哨兵）这种同样未清空的状态骗过。
+ *
+ * 负路径调用前用哨兵填充 out_buf：一是避免复用正对照遗留的明文造成误判，
+ * 二是能区分三种现状 —— 全 0（已清空）/ 等于明文（泄露）/ 保持哨兵（未写未清）。
+ *
+ * ⚠️ Zephyr cipher API 文档未明文规定失败后清空；本条按安全硬化要求守
+ * 「不释放未认证明文」，驱动现状会 FAIL，属缺陷暴露而非用例写错。
+ */
+ZTEST(sm4_ext, sm4_gcm_tagfail_output_cleared)
+{
+	const uint32_t len = 64;
+	const uint8_t sentinel = 0x5A;
+	uint32_t out_len = 0;
+	bool all_zero = true;
+	bool leaked_plain = true;
+	bool untouched = true;
+	int ret;
+
+	ext_fill(len);
+	memset(ext_tag, 0, sizeof(ext_tag));
+
+	/* 正对照：加密 → 用正确 tag 解密，确认链路与 tag 都正常 */
+	ret = ext_aead_op(CRYPTO_CIPHER_MODE_GCM, CRYPTO_CIPHER_OP_ENCRYPT,
+			  ext_in, len, ext_out, EXT_MAXLEN, ext_aad8,
+			  sizeof(ext_aad8), ext_tag, sizeof(ext_nonce12), 16,
+			  ext_nonce12, &out_len);
+	zassert_equal(ret, 0, "gcm encrypt ret=%d", ret);
+
+	ret = ext_aead_op(CRYPTO_CIPHER_MODE_GCM, CRYPTO_CIPHER_OP_DECRYPT,
+			  ext_out, len, ext_dec, EXT_MAXLEN, ext_aad8,
+			  sizeof(ext_aad8), ext_tag, sizeof(ext_nonce12), 16,
+			  ext_nonce12, &out_len);
+	zassert_equal(ret, 0, "positive control decrypt ret=%d", ret);
+	zassert_equal(memcmp(ext_dec, ext_in, len), 0, "positive control roundtrip");
+
+	/* 负路径：篡改 tag，out_buf 预填哨兵 */
+	memcpy(ext_tag2, ext_tag, sizeof(ext_tag));
+	ext_tag2[0] ^= 0x01;
+	memset(ext_dec, sentinel, len);
+
+	ret = ext_aead_op(CRYPTO_CIPHER_MODE_GCM, CRYPTO_CIPHER_OP_DECRYPT,
+			  ext_out, len, ext_dec, EXT_MAXLEN, ext_aad8,
+			  sizeof(ext_aad8), ext_tag2, sizeof(ext_nonce12), 16,
+			  ext_nonce12, &out_len);
+
+	for (uint32_t i = 0; i < len; i++) {
+		if (ext_dec[i] != 0) {
+			all_zero = false;
+		}
+		if (ext_dec[i] != sentinel) {
+			untouched = false;
+		}
+		if (ext_dec[i] != ext_in[i]) {
+			leaked_plain = false;
+		}
+	}
+
+	ZT_INFO("sm4_gcm_tagfail_output_cleared",
+		"bad_ret=%d,out_len=%u,all_zero=%d,leaked_plain=%d,untouched=%d",
+		ret, out_len, all_zero, leaked_plain, untouched);
+
+	zassert_not_equal(ret, 0, "tag tamper accepted (ret=0)");
+	zassert_true(all_zero,
+		     "认证失败后输出未清空: leaked_plain=%d untouched=%d out_len=%u",
+		     leaked_plain, untouched, out_len);
+}
+
 /* ======================= 3. 长度边界 ======================= */
 
 /* CTR 支持任意长度：0/1/15/16/17/31/33/255/256/4081 全部往返 */

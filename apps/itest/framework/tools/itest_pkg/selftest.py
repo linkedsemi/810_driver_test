@@ -30,7 +30,7 @@
   普通 FAIL 后继续 —— 这十四种情况是“什么情况都不能报 PASS”的底线，
   比在板上试出来更可靠；
 * 真实应用（driver_test）的三级 catalog 与源码里的 ZTEST 宏逐条对账：父组
-  映射、I3C 整组 34 条、QSPI 四套件 34 条（8/10/10/6）都不是手抄的数字，
+  映射、I3C 整组 34 条、QSPI 单套件 34 条都不是手抄的数字，
   而是从包里数出来的；
 * 标识必须**整串**匹配：`\n` 这种“Python 的 $ 会放过”的尾巴在 selection
   键、selection_id、suite 名上都要报错 —— 放过它等于生成期与运行期拿着两个
@@ -1294,22 +1294,20 @@ def case_real_ztest_counts(tmp, verbose):
     if sum(len(lg["endpoints"]) for lg in i3c["logical"]) != 68:
         return "I3C 每条逻辑 case 都是双端，端点总数应为 68"
 
-    # QSPI：四套件按真实 ZTEST 用例聚合（8/10/10/6 = 34），一条不多一条不少。
+    # QSPI：单套件按真实 ZTEST 用例聚合（34 条），一条不多一条不少。
     qspi = by_sid.get("qspi_flash")
     if qspi is None:
         return "真实应用里没有 qspi_flash 父组"
-    if qspi["suites"] != ["qspi_flash_id", "qspi_flash_rw",
-                          "qspi_flash_stg", "qspi_flash_calib"]:
-        return "QSPI 父组的套件不是四个真实 suite：%s" % qspi["suites"]
+    if qspi["suites"] != ["qspi_flash"]:
+        return "QSPI 父组的套件不是单个真实 suite：%s" % qspi["suites"]
     qspi_dir = model.scan_pack_dirs(app).get("qspi_flash")
     if not qspi_dir:
         return "真实应用里找不到 qspi_flash 包目录"
     counted = _ztest_cases(qspi_dir)
     per_suite = {name: len(cases) for name, cases in counted.items()}
-    want = {"qspi_flash_id": 8, "qspi_flash_rw": 10,
-            "qspi_flash_stg": 10, "qspi_flash_calib": 6}
+    want = {"qspi_flash": 34}
     if per_suite != want:
-        return "源码里的 ZTEST 用例数不是 8/10/10/6：%s" % per_suite
+        return "源码里的 ZTEST 用例数不是 34：%s" % per_suite
     if len(qspi["logical"]) != sum(want.values()):
         return "QSPI 逻辑 case 数应等于源码用例数 %d，实际 %d" % (
             sum(want.values()), len(qspi["logical"]))

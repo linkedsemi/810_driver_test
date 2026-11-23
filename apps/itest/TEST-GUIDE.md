@@ -20,10 +20,13 @@
 ```
 apps/itest/
 ├── framework/            # 框架本体（core/common/port/cmake/tools/host）
-├── driver_test/          # 驱动测试 app（cpu1 + cpu2）
-├── crypto_test/          # 加密测试 app（cpu1 + cpu2；crypto_api / otbn_deleg 已并入）
-└── scripts/              # 构建/打包辅助
+├── driver_test/          # 唯一 app（cpu1 + cpu2）
+├── docs/                 # 记录文档（2026-11-18）
+└── TEST-GUIDE.md
 ```
+
+> 原 `crypto_test` app 已于 **2026-11-18 删除**（仅留痕）；当前唯一 app =
+> `driver_test`。归档在 `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`。
 
 一个 app 的形态（四件套，其余都由它派生）：
 
@@ -66,9 +69,13 @@ west build -p auto -b lsqsh_evb@2os_cpu1_xip/lsqsh/cpu1   -d <build>/cpu1 apps/i
 
 - **默认（推荐）**：不读取对核任何构建产物。生成器把 `packs.cmake`/`suite.yaml`
   里选中的对核包**静态枚举成候选行**，cpu1 照常独立构建；两核可以各自编译、顺序随意。
+  ⚠️ 对核包的套件**全部**在 `#if CONFIG_*` 内时，静态枚举为空、只合成 `'*'` 候选；运行期公开的
+  真实 case_id 与它求交为空 ⇒ 该组从 `itest list` / `run all` 静默消失（不报 NOT ENABLED）。
+  遇到这种包改用下面的严格路径。
 - **可选严格路径**：`-DITEST_USE_PEER_REGISTRATION=ON` 时，cpu1 会读取同一棵
   build 树里的 `itest_peer/cpu2.json` 并校验 `core_digest`（不一致 FATAL），
-  生成没有候选标志的精确两核表；两核必须同树先后构建。默认关闭。
+  生成没有候选标志的精确两核表；两核必须同树先后构建（cpu2 → cpu1）。默认关闭；
+  **对核登记缺失时不报错、直接回退静态候选**，顺序做错与未开该 option 形貌相同。
 - **运行期协商**：cpu2 启动后把本镜像真实注册的 case 清单从控制通道公布，cpu1
   在 `peer READY` 之后取回一次（串口打印 `[itest] peer inventory: N case(s)`）。
   被清单裁掉的候选行不参与 mask / 期待集 / list。协商失败不阻塞 Shell，候选行
@@ -128,9 +135,9 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
    不可批量的组整组 NOT RUN。破坏性测试（`sec_iwdg_reset` = 两个看门狗复位、
    `iopmp_probe` = 会让 cpu2 复位的 IOPMP 探针）永远不会被 `all` 触发，只能
    手动 `itest run <id>`。
-3. **iopmp 组固定排最后**（保守规则）：IOPMP 现在开机即由 SoC 驱动装载并使能，
-   组内会临时改写寄存器、收尾把 `MD_CFG` 原样写回；排最后可避免测试期间的临时策略
-   影响后续组。2026-11-13 实测：IOPMP 常开下 i2c/i3c 均正常。
+3. **IOPMP 组已移除**：IOPMP 在 cpu2 启动后由 SoC 驱动固定使能，**不允许再改寄存器**，
+   因此 `iopmp` 组已从装配清单移除；`iopmp_probe`（只做越权访问探针，不改策略）保留为
+   手动组。`run all` 的 iopmp-last 规则保留在代码里，供将来恢复该组时使用。
 
 ### 判定口径
 
@@ -154,15 +161,14 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 | flash | 内置 NOR 分区读写擦 | safe |
 | i2c | i2c5 ↔ i2c6 纯 I2C：23 项功能/边界/异常（write/read 长度矩阵、repeated START、burst、quick command、背靠背、NACK 路径）+ `i2c_wave`（20 轮 16B，轮间 100ms）+ `speed_matrix`（运行时 100K/400K/1M 切档并计时自证）。`multi_msg_4`（repeated-START 多段）按用户裁定暂时屏蔽，驱动缺陷见 `reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md` | peer |
 | i3c | i3c5 controller ↔ i3c6 target，33 项协议 + `i3c_pins` 引脚用例。`multi_msg_4` / `multi_msg_short_read`（4 段帧、3 次 repeated-START）按“只要求单次 restart”的规格裁定关闭（CHG-001，2026-11-16） | peer |
-| iopmp | IOPMP 寄存器/策略（启动即使能并保持打开） | safe |
 | iopmp_probe | 跨核越权探针：cpu2 读 cpu1 SRAM 被拒 → 看门狗复位 → cpu1 核对（cpu1 单核组，manual） | manual |
 | mbox | perf_ch5/6 上 6 条双核 mbox 用例 | peer |
 | rtc_timer / sec_iwdg / spid / trng / uart | cpu1 单核驱动组（spid 含 spi1/spi2 的 ls-spi 用例，共 28 项） | safe |
 | sec_iwdg_reset | 两个看门狗复位（destructive，只手动） | destructive |
 | adc_temper / app_iwdg / i2cf / qspi_flash / dma / pwm / spi_spif | cpu2 单核组（按 prot 归属表：dmac1/2、spi3/4、spif1~4、pwm 归 cpu2；spi_spif 含 spif 25 + spi_flash 11） | safe |
 | app_iwdg_reset | cpu1 经控制面让 cpu2 的 app_iwdg 到期复位，再用 RESET_INFO 核对 `reset_reason=9 (APP_IWDT_HART_RESET)`；cpu1 单核组，destructive、只手动 | destructive |
-| perf（crypto_test） | 加密吞吐 + TRNG/DMA/flash/mbox 驱动吞吐 | safe |
-| otbn / otbn_selftest / mbedtls（crypto_test） | OTBN 与 mbedtls 双核 | safe/peer |
+| perf（历史：crypto_test 已删除，仅留痕） | 加密吞吐 + TRNG/DMA/flash/mbox 驱动吞吐；**不再有可构建副本** | safe |
+| otbn / otbn_selftest / mbedtls（历史：crypto_test 已删除；`mbedtls`/`otbn_selftest` 现属 driver_test cpu1） | OTBN 与 mbedtls 双核；原 crypto_test 部分仅留痕 | safe/peer |
 
 ## 6. 增删一个测试
 
@@ -171,6 +177,24 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
   `suite.yaml` 写同一个 `selection_id`，然后在 `_dual` 栏加**一行** `selection_id`。
 - **删除**：从 `packs.cmake` 删掉那一行（或整行注释），再删目录。镜像里该包的源码、
   conf、overlay、套件全部消失。
+
+### 6.1 同步给下游：导出 manifest（2026-11-18）
+
+下游（prot）按自己的物理约束裁剪测试，需要一份"我们实际编进去了哪些用例"的
+权威清单。构建完两核后导出：
+
+```bash
+python framework/tools/itest_pkg/emit_manifest.py \
+    --app-root apps/itest/driver_test \
+    --out driver_test_manifest.yaml
+```
+
+- 数据源是 `build/<cpu>/itest_gen/<app>/<cpu>/registration.json`（`source=preproc`，
+  已过 Kconfig 门控），**不是** `suite.yaml` 的申报值，不会漂。
+- 形状：`itest-manifest/1` 的 `cores.cpuN.<suite>: [case, ...]`；下游拿"自己保留的
+  集合"做差即可：缺失 = 我们新增了它没装；多余 = 它有我们没有。
+- 两侧**套件模型可以不同**（我们 i2c/i3c target 是一用例一套件，prot 合并成单套件），
+  按用例名做集合运算即可，不必对齐套件名。
 
 ## 7. IO 复用（同一组引脚两种用途）
 
@@ -212,7 +236,7 @@ DST_TRAN，cpu2 的 dma 组必挂）。
 | 组合 | 耦合点 | 现状 |
 |---|---|---|
 | `spi` ↔ `spid` | 物理共用 spi1（spid 拿 spi1 作回环 master） | 两个包各自使能 `&spi1`，屏蔽任一不影响另一；但必须在**同一核**（cpu1） |
-| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | probe 为 manual/破坏性；iopmp 组已做 `MD_CFG` 保存/恢复 |
+| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | `iopmp` 组已从套件移除（cpu2 启动后不允许改策略）；`iopmp_probe` 保留为 manual |
 | `rtc` ↔ `rtc_timer` | 同一 RTC 硬件 | 默认只装 `rtc_timer`，`rtc` 不启用 |
 | `sec_iwdg` ↔ `sec_iwdg_reset` | 同一看门狗/复位源 | 后者 destructive，`run all` 不调度 |
 
@@ -228,7 +252,7 @@ otbn_deleg）在代码与协议层面已经强制成对，不在此列。
 | `itest list` 里某个对核组消失了 | 对核镜像确实没编它（静态候选被清单裁掉）；不是本核选择问题 |
 | `cpu2: 0 case expected ... no peer session` | 该组没有对核执行端，正常 |
 | `cpu2 results are incomplete (...)` | 看括号里 `collected/transport/identity/recv/missing`：常见是丢帧（通道满）、身份不符、或结果没到齐 |
-| 所有 cpu2 组 `missing`、cpu2 心跳冻结 | 对核卡死。检查是否跑过 iopmp（策略未恢复→对核访问被拒）；`all` 已固定把 iopmp 排最后 |
+| 所有 cpu2 组 `missing`、cpu2 心跳冻结 | 对核卡死。检查是否有人改过 IOPMP 策略（cpu2 启动后策略固定，不允许改） |
 | `peer not ready after 1000 ms` | 对核没起来/没报 READY。看 cpu2 串口是否有 `[itest-cpu2] peer ready` |
 | 烧录成功但起不来 | cpu1 用了普通 bin；必须 `bram_xip` 合并镜像 |
 | 启动后约 2 s 周期性复位 | 遗留已武装的看门狗。平台层 `CONFIG_WDT_DISABLE_AT_BOOT=y`，包不要覆盖成 n |

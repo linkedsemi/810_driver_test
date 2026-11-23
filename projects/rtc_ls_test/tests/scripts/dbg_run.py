@@ -58,8 +58,29 @@ def reader(ser, lines, stop):
     while not stop.is_set():
         try:
             chunk = ser.read(256)
-        except serial.SerialException:
-            break
+        except serial.SerialException as exc:
+            # KNOWN_ISSUES #193: 读异常不能静默 break —— reader 一死，主线程只看到
+            # 切片冻结，报告会被误读成"板子无输出"。关端口后按原参数重连并报错，
+            # 重连失败退避重试到 stop 置位。
+            print(f"[dbg] serial read error on {ser.port}: {exc}; reopening",
+                  flush=True)
+            try:
+                ser.close()
+            except Exception:
+                pass
+            backoff = 0.5
+            while not stop.is_set():
+                try:
+                    ser.open()
+                    print(f"[dbg] serial {ser.port} reopened", flush=True)
+                    break
+                except Exception as exc2:
+                    print(f"[dbg] serial {ser.port} reopen failed: {exc2}; "
+                          f"retry in {backoff:.1f}s", flush=True)
+                    stop.wait(backoff)
+                    backoff = min(backoff * 2, 5.0)
+            buf = b""
+            continue
         if not chunk:
             continue
         buf += chunk

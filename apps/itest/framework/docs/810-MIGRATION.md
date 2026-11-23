@@ -14,8 +14,11 @@ apps/itest/
 │   ├── platform.yaml       # 平台常量 + dtsguard 守卫表
 │   ├── cpu1/{app.overlay,prj.conf,CMakeLists.txt,src/}
 │   └── cpu2/{...}
-└── crypto_test/            # 加密测试 app（同上）
+└── crypto_test/            # 历史（2026-11-18 已删除，仅留痕；当时为加密测试 app）
 ```
+
+> 历史（2026-11-18 已删除，仅留痕）：`crypto_test` 已删除，当前唯一 app =
+> `driver_test`。本文后续涉及 `crypto_test` 的清单/计数均只作迁移背景保留。
 
 `cpuN/src/` 下只有两类东西：
 
@@ -32,6 +35,9 @@ apps/itest/
   只命中一侧或同核命中多个直接 FATAL。加/删一对只改这一行。
   现行 `_dual`：driver_test = `i3c` / `i3c_switch` / `i2c` / `iopmp_probe` /
   `mbox`；crypto_test = `perf`；otbn_deleg = `otbn_deleg`。
+  **历史（2026-11-18 已删除，仅留痕）**：`crypto_test` 已删除；现行 `_dual`
+  与包清单以 `driver_test/packs.cmake` 为准（现为 `i3c` / `i2c` / `mbox` /
+  `otbn_deleg`）。
   注意：`_dual` 只做“一行装两半”，不表示两边有 `peer:` 绑定；`peer:` 是另一套
   强绑定的可选声明（`_check_dual`），本树现有包都没用它。
 - **删除**：从 `packs.cmake` 删掉那一行（或整栏注释掉），再删目录。
@@ -65,7 +71,7 @@ test_<id>/
 - 需要 `/delete-property/`（如 i2c2/i2c3 的 `pinctrl-noinit`）时，改平台层，
   不留在包里。
 
-## 两个 app 的包清单
+## 两个 app 的包清单——历史（2026-11-18 已删除 crypto_test，仅留痕）
 
 ### driver_test（驱动）
 
@@ -89,7 +95,7 @@ test_<id>/
 | cpu2 | app_iwdg | 1 | projects/app_iwdg_cpu2_test |
 | cpu2 | i3c_target | 34（dispatch） | projects/i3c_dualcore_test（target 半边） |
 
-### crypto_test（加密）
+### crypto_test（加密）——历史（2026-11-18 已删除，仅留痕）
 
 | 核 | 包 | 套件数 | 来源工程 |
 |---|---|---|---|
@@ -149,7 +155,9 @@ itest summary
   漏拷后 ztest 全库编不过（`tc_util.h` 找不到覆盖头；`target_include_directories(app …)`
   也不成立，因为必须对所有 TU 可见）。
 - 判据：`cpuN/prj.conf` 有该 `CONFIG_` 行时，`cpuN/src/tc_util_user_override.h`
-  必须存在。现有三份 app（`driver_test` / `crypto_test` / `crypto_api`）都满足。
+  必须存在。**现行只有 `driver_test` 一个 app**；复制骨架时以
+  `driver_test` 为模板（历史记录曾含 `crypto_test` / `crypto_api`，二者已不在
+  现树：`crypto_test` 于 2026-11-18 删除）。
 - 该头文件顶部注释里的 `…/include` 是历史写法，实际包含目录就是 `cpuN/src/` 本身。
 
 ## 端口填充值（810，2os：cpu1 XIP + cpu2 RAM）
@@ -163,7 +171,7 @@ itest summary
 | `cpu2_slot` | 0x08100000 | `boot_cpu2()` 按绝对地址把 flash 搬到 0x10000000 |
 | `peer_image_format` | RAW | 对核镜像是裸 bin |
 | `peer_shm_addr` | 0x100BE000 | 两核 sram 末尾的保留 shmem 窗（旧套件已实测） |
-| `ctrl_channel_index` | driver_test 9 / crypto_test 10 | 板级 mbox 子节点占 0..4；driver 的 mode_ch 是第 9 个、crypto 新增的 itest_ctrl 是第 10 个 |
+| `ctrl_channel_index` | driver_test 9 / crypto_test 10（**历史：crypto_test 已删除，仅留痕；现行只有 driver_test 9**） | 板级 mbox 子节点占 0..4；driver 的 mode_ch 是第 9 个、crypto 新增的 itest_ctrl 是第 10 个 |
 
 `peer_shm_addr` 与 `ctrl_channel_index` 两核必须逐字相同；错位是静默串道。
 
@@ -172,7 +180,7 @@ itest summary
 | app | cpu1 | cpu2 |
 |---|---|---|
 | driver_test | 14 套件 / 181 用例，RAM 256/256 KB（100%） | 45 套件 / 132 用例，RAM 112/324 KB |
-| crypto_test | 7 套件 / 38 用例 | 13 套件 / 105 用例 |
+| crypto_test（历史：2026-11-18 已删除，仅留痕） | 7 套件 / 38 用例 | 13 套件 / 105 用例 |
 
 两核均通过“生成表 vs ELF 符号”链接后强校验。
 注意：driver_test cpu1 的 RAM 已 100% 用满——再加包/栈之前必须先减。

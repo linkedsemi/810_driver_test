@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# perf_test cpu2 (peer): minimal mbox echo companion for the perf_mbox suite.
+# perf_test cpu2 (peer): hardware crypto (AES/SM4/SHA256/SHA512/SM3),
+# memory-to-memory DMA and the flash paths (qspi1/qspi2/spif).
 # The cpu2 console/memory overlays must be injected before find_package().
 
 cmake_minimum_required(VERSION 3.20.0)
@@ -8,18 +9,36 @@ set(EXTRA_DTC_OVERLAY_FILE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/cpu2_console_uart5.overlay;
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../common/cpu2_mem_layout.overlay)
 
+# pfr_tpm is not registered in zephyr/west.yml.  The SPI NOR throughput path
+# needs its devicetree nodes (spif3/spif4) and the spi_filter driver, so the
+# module has to be registered before find_package(Zephyr).  Same pattern as
+# projects/spi_spif_test.
+get_filename_component(PFR_TPM_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/pfr_tpm" ABSOLUTE)
+set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_DIR})
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(cpu2_perf_peer)
 
-target_sources(app PRIVATE src/main.c)
+target_sources(app PRIVATE
+    src/main.c
+    src/perf_buf.c
+    src/perf_crypto.c
+    src/perf_dma.c
+    src/perf_flash.c
+    src/perf_flash_bench.c
+    src/perf_flash_qspi.c
+    src/perf_flash_spi.c
+    src/perf_flash_lock.c)
+
+set(COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../../../common)
+
+target_sources(app PRIVATE
+    ${COMMON}/test_results.c
+    ${COMMON}/ztest_glue.c)
 
 target_include_directories(app PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/../include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../otbn_test/cpu1_otbn_test/src)
-
-# Standalone build: both cores start together, so the 500-frame round trip has
-# already happened when peer_alive runs.  The integrated sets never define this
-# (their cpu1 sends frames only when the user asks for the perf_mbox suite).
-target_compile_definitions(app PRIVATE ITEST_PEER_STANDALONE=1)
-
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../../common/common_sources.cmake)
+    ${COMMON}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../tests/include)

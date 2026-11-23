@@ -1,0 +1,3 @@
+zip: itest_handoff-2026-11-16-final.zip
+sha256: fd5c98cfc6c80f403e6111c029b52d88cef46193bf88294ab241cc88b061e214
+manifest: handoff-2026-11-16-manifest.json (itest-handoff/1, 352 files)

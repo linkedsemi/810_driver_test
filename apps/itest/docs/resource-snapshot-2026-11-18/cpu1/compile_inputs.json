@@ -1,0 +1,955 @@
+{
+  "schema": "itest-compile-inputs/1",
+  "app": "driver_test",
+  "cpu": "cpu1",
+  "selection_hash": 4095104088,
+  "assembly_digest": 3572552065,
+  "count": 134,
+  "files": [
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\app.overlay",
+      "sha256": "36a1fde04a368062b1439a2d99ff544c50b4ab6a0073797fe0915a77d9b61b2a",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\prj.conf",
+      "sha256": "68ab9b66e2fd399f1fa958c902919794f314338628841c35fd912624bc25dfd3",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\glue\\gpio_toggle.c",
+      "sha256": "fe3f86706212fb57c593b04e6a3fc63f79c575d08226ab2ca20506d029e8a1f8",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\itest\\port\\itest_port_lsqsh_evb.c",
+      "sha256": "7f769c2b62a720f10b3493bdfa3488a9273edd294f897bc5353d932e686bee7b",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_app_iwdg_reset\\app_iwdg_reset_test.c",
+      "sha256": "441d17834cb2fbb1f85f5424b5b32efcdcb19e690959fca89f4445a60877995e",
+      "group": "pack:app_iwdg_reset"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_flash\\flash_test.c",
+      "sha256": "c93122184fa9cc2d400d5a94ac214ef2f49dba6fee061fd5c430121e382664f9",
+      "group": "pack:flash"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i2c_pure_controller\\i2c_pure_master.c",
+      "sha256": "39402dac3457159a805ba9a978b15db223273d27c3493d3ece85697c3f6e449c",
+      "group": "pack:i2c_pure_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i2c_pure_controller\\i2c_pure_test_protocol.h",
+      "sha256": "9725efb8d8aee088a10fb452d978779f68390c4196e9dde89661ee2bc9fc54da",
+      "group": "pack:i2c_pure_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i3c_controller\\i3c_controller_test.c",
+      "sha256": "b7dbc9c679053438fe07029ebd1007ed3ea321030b6a07d02c83a71b95ac8605",
+      "group": "pack:i3c_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i3c_controller\\i3c_controller_test.h",
+      "sha256": "dada5e5bbfc557c29e77cdfb817fe2a3f3bf973cda9e0cbab36869114f18e749",
+      "group": "pack:i3c_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i3c_controller\\i3c_ctrl_main.c",
+      "sha256": "5b451002badf78e36d5975f322c23436e0de20036a95409bfb1fc78ecce141aa",
+      "group": "pack:i3c_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_i3c_controller\\i3c_dualcore_test_protocol.h",
+      "sha256": "735005a97df51059a0ca67743470bf27edfbc610951fef33f602706db74a2730",
+      "group": "pack:i3c_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_iopmp_probe\\iopmp_peer_test.c",
+      "sha256": "de4285f241989d71f3ebfe3449edabc4e2e8c165b4786e33a53fe8b6a6f62948",
+      "group": "pack:iopmp_probe"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_iopmp_probe\\iopmp_probe_suite.c",
+      "sha256": "bb50d329e03f7363cc3fb4c3ef67d8e4accf388d874f86b1237a0d746341b077",
+      "group": "pack:iopmp_probe"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\cipher_test.c",
+      "sha256": "7d86bdb0779a2a9b9cd083054ac9b68952b4e0c17708243888e1dbe20d26726f",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\cipher_vectors.h",
+      "sha256": "1dc5d80be541c8b28c7c8269825254dd06401fc873fc9db96452efaa273d409e",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\cipher_vectors_extra.h",
+      "sha256": "1bbb26d02bfec151cba14dac7dd72fdefb826c43a176e37b93f1352f8a7232cc",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\concurrency_test.c",
+      "sha256": "e3af5168f9bf0491c4f3492963359f170adf2e82187afdfe706d8dab36d302a9",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\ecc_test.c",
+      "sha256": "775a01636e8f636f2ce187f21260c65bc61990ad395a03058bae7067abfcf163",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\ecdsa_vectors.h",
+      "sha256": "7cbb41e929185d847229f296de8fb05845e4415c15d25ac8f5da94edb6beab65",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\hash_test.c",
+      "sha256": "a608d0d3ff9b85a97b2415930efbf438ed182ca765d309b7d717fc4acdbaedf7",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\hash_vectors.h",
+      "sha256": "c1bc53883f9f49e69beb970022f786f9b03b706c2411565e4fc20aa70491acd4",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\mbedtls_test.h",
+      "sha256": "f7bd9cb1b9dcc7050adbb4022fce04de9aed8d40b17c0fb75639ce2a1b098902",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\mbedtls_test_common.c",
+      "sha256": "190598f6bc30bdb97274aab93aeb5d88f37477f5d14575742f537ce383e8fdc7",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\mbedtls_test_protocol.h",
+      "sha256": "5ee093d1d9c6b9fb76dc76e8d416a0a1d7286c77b72de35f2d18c012706e2570",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\pointops_test.c",
+      "sha256": "7b4c0e9d5d3670fc1a99722ed554e793a02c0b5c3eb72094632b94cfa2fcbb41",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\pointops_vectors.h",
+      "sha256": "137eb41bf3e2d43ef31ce35f30d3b1d6faac24c120da8e3d3919bd931d223d72",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\robustness_test.c",
+      "sha256": "d30e025f90ee352fdbdff1c70d8506dd00c06e1045dbae2f172937ccf60321b6",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\rsa_test.c",
+      "sha256": "26f51ff287fe0fbdd96f6a43b244d8f8969d05ee5e3e4fb1d58930b38097ac10",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\rsa_vectors.h",
+      "sha256": "a143e05f24c0928b5f1da46324b730ab44256de214a3c825956f752baf37c65e",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\rsa_vectors_3072_4096.h",
+      "sha256": "c31975498968956eff346967ff65dc5aca5279bec6c1283fa99c4d3208df0152",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbedtls\\thread_test.c",
+      "sha256": "663afeda16c3e72c0dc0390e415aae8fa3a7a0331fd5f71344ff4e489eeab42a",
+      "group": "pack:mbedtls"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbox\\mbox_target_resident.c",
+      "sha256": "7a7e15f4b94cd1703c50f432566afe115ef89af63e85838bc160e7c0b4a591fb",
+      "group": "pack:mbox"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbox\\mbox_target_state.h",
+      "sha256": "536a6f1178bec477650bcb3e327836762ccd57fc32042d074ee280a592d6ca62",
+      "group": "pack:mbox"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbox\\mbox_target_test.c",
+      "sha256": "5c4446e0cbd347f7cbb1e5c291f63e45995f03c49c1d388776bb17b87cfda8ed",
+      "group": "pack:mbox"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_mbox\\mbox_test_protocol.h",
+      "sha256": "caf4fa17aee5a8bd78bf2fcdb2fb0d8ee8ab7a590e4bc391f69b0ec3c25563c9",
+      "group": "pack:mbox"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_otbn_deleg_server\\otbn_deleg_init.c",
+      "sha256": "c3354cd84fc4f1af76ca876d3ef3ef2bd10625f944451bb444f4eafb752b0af0",
+      "group": "pack:otbn_deleg_server"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_otbn_deleg_server\\otbn_delegation_test.c",
+      "sha256": "fee30703c5062509257493b45ba54f5247fed9db6a146dc20757bbda09e49f7c",
+      "group": "pack:otbn_deleg_server"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_otbn_deleg_server\\otbn_delegation_test_protocol.h",
+      "sha256": "6da91ed27a92deb2127817d6755fceda361ccca5f5bcc2eadaa6cda01757bc28",
+      "group": "pack:otbn_deleg_server"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_otbn_selftest\\selftest_run.c",
+      "sha256": "e969930b3b8f7375836bf624e451aae505856894e8a941ce32de26729c11da51",
+      "group": "pack:otbn_selftest"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_rtc_timer\\rtc_timer_test.c",
+      "sha256": "b6d1f2297efa587b610f6b803be85ce77e690fa6aad456d847e0a9933902d943",
+      "group": "pack:rtc_timer"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_sec_iwdg\\wdt_boundary_test.c",
+      "sha256": "e7e99b17ebbf37858a87fac078aba1a149b0f40ae7e0e0648cfe666e9da36724",
+      "group": "pack:sec_iwdg"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_sec_iwdg\\wdt_test.c",
+      "sha256": "fc530511cac9fee44be6b8380fa61fb149b9e8a2df908279bc23dded07cf2dec",
+      "group": "pack:sec_iwdg"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_sec_iwdg_reset\\wdt_destructive_test.c",
+      "sha256": "8638dba3194f6e74ba42fce971d469bc228b6bc31f86987b5657f4e3331cfc24",
+      "group": "pack:sec_iwdg_reset"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_sec_iwdg_reset\\wdt_pmu_reset_test.c",
+      "sha256": "24c90fcb42fa79fe6930c747c8b5fe4b6466528a61d7defc8f029f72f3105da8",
+      "group": "pack:sec_iwdg_reset"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_sec_iwdg_reset\\wdt_reset_suites.c",
+      "sha256": "9e962a4aff6259cf3206b986865f8997aaf3f8acffacf1adda45f86acd66bc10",
+      "group": "pack:sec_iwdg_reset"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_spid\\spi_test.c",
+      "sha256": "8e50cc55963d864e663a20c776c9f1c848051ea111b3fb2db6f2a958711fdc32",
+      "group": "pack:spid"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_spid\\spi_test.h",
+      "sha256": "631d370713a0e9675e19430b0fefad3ec3ae8e069d9b5f6825ad494722774f6e",
+      "group": "pack:spid"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_spid\\spid_test.c",
+      "sha256": "80c4f600ab3b5b9e3b4561ba569dc68212cc84fb5f52f408b621eb524c372fb8",
+      "group": "pack:spid"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_spid\\spid_test.h",
+      "sha256": "c1b264e7c1d230a55b316a76ca28b2ef261ab65e42258f1c15d66496c6b58a8b",
+      "group": "pack:spid"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_trng\\trng_test.c",
+      "sha256": "fb1fc4b982fae500b07dde57f1ccfae2aafd88e91a366b6678cde8592f558cc4",
+      "group": "pack:trng"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu1\\src\\test_uart\\uart_test.c",
+      "sha256": "a1f520ba6354ca5e7632105a0f64f99d164a9e7d8c9c05c96e64ac535a8b9b34",
+      "group": "pack:uart"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\app.overlay",
+      "sha256": "b31b867a218c50c8185757d1adaf61f21482e5885dcb56c6719294a877d9332e",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\prj.conf",
+      "sha256": "bade09432809f21bdfbef1cc3b573afb034d192f4199232fa0ab94ddbb63fa9e",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\glue\\app_iwdg_reset.c",
+      "sha256": "b4442375183bfefe5ddb713d71f0ae43019bb6c9fd18068b3401d2e4c6564e06",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\glue\\echo_peer.c",
+      "sha256": "54d3101ecf4f42bbf9b23be771dbb19ad7102031a425ce5949711dd21106ef32",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\glue\\iopmp_probe.c",
+      "sha256": "feb239f36a2f719c06242166656f10b047f0d13be3b4ccb1f9b5569b3a4e4b86",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\glue\\peer_control.c",
+      "sha256": "3aea013e592178e40d78fed8696fa2d483a3bd03702290960c56c4db89bfbe2a",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\glue\\peer_ready.c",
+      "sha256": "e32b8fff04d90a66988eba50d424a4085f85a9608983e289de4d3ee1c4c4fcf2",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\itest\\port\\itest_port_lsqsh_evb.c",
+      "sha256": "cc24e6dd40c8ff8bfb9ce4835628f8625bd7a1281fd5084bd77977ee3c38a6f3",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\tc_util_user_override.h",
+      "sha256": "d56a4a64fdd2a5ac8d6fbfd670a075dbb53ffbd7cd13f58afd4c06ad4ac23be0",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_adc_temper\\adc_temper_test.c",
+      "sha256": "c12f9ba6981aa8f9586a5bb0615662a558193a9078fb4ca5c77e1aa02259449a",
+      "group": "pack:adc_temper"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_adc_temper\\adc_temper_test_protocol.h",
+      "sha256": "6b53137e1f85d19f5ba49a82838b1f0d0c7e2fad057c5f183cc838c2b0d041b4",
+      "group": "pack:adc_temper"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_app_iwdg\\app_iwdg_test.c",
+      "sha256": "1a1f2b54c14996c2b3386a80b33200df63387fca3436c5b92f3ac400130e7789",
+      "group": "pack:app_iwdg"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_app_iwdg\\app_iwdg_test_protocol.h",
+      "sha256": "73f803588f5d6db859266d31e87c15a8efb489f5ef95e244a878c20682439d49",
+      "group": "pack:app_iwdg"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\crypto_err_test.c",
+      "sha256": "69fbdef3d44ebf1580cf51a8dff1e718e205af99c4fe25d30fc2bc2b790a5244",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\hash_crypto_test.c",
+      "sha256": "0798ea22e770bc1228c687783516ca0dddc26825158d41ef212acbc1827e73b9",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\hash_crypto_vectors.h",
+      "sha256": "887d40266ab9b880c2be49047812e9acce7a1237e917eb5a994951813c2e72d5",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\sm4_crypto_test.c",
+      "sha256": "07015182f03a6320c497d543867868b8a7ab226b11d76ae4b2c916c53a50bdb0",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\sm4_crypto_vectors.h",
+      "sha256": "d3a00ed3bd5523794d5d6e71a18c816bfc1d9d004b67fe15489ee0dd55d43011",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_crypto_api\\sm4_ext_test.c",
+      "sha256": "a787b461c204583338c86b956cf15fbcf5d1d480bfaa0bed0f37ad2322ee3f35",
+      "group": "pack:crypto_api"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_dma\\dma_test.c",
+      "sha256": "ddfae83c7e1d584511a13578cc1b7246c5b1890b3575c21889fb98c3f4cec2ee",
+      "group": "pack:dma"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i2c_pure_target\\i2c_pure_target.c",
+      "sha256": "1400e226228b70f2a185c8e5680904effbb7b4c0be47452a0afb15ad016af26c",
+      "group": "pack:i2c_pure_target"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i2c_pure_target\\i2c_pure_test_protocol.h",
+      "sha256": "ce8939b83b322ef1953a99b755e4c6c039693ce77b8ba88fc7c48e3f9dc03c30",
+      "group": "pack:i2c_pure_target"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i2cf\\i2cf_enum.c",
+      "sha256": "acbb69c0bec977017cf2b1ee5b46827d39278efdd66f3e28d67aec7374071cc6",
+      "group": "pack:i2cf"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i2cf\\i2cf_test.c",
+      "sha256": "cfbc1087ca57b7fd91709e3977042af5e7aaf87d5af0d3e2bfc29c57e258f37b",
+      "group": "pack:i2cf"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i2cf\\i2cf_test.h",
+      "sha256": "8dd8ecf54808ac925ab39b10c48d03949f2d214488e5e5214ee6f085b64c36da",
+      "group": "pack:i2cf"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i3c_target\\i3c_dualcore_test_protocol.h",
+      "sha256": "735005a97df51059a0ca67743470bf27edfbc610951fef33f602706db74a2730",
+      "group": "pack:i3c_target"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i3c_target\\i3c_target_test.c",
+      "sha256": "1ba2b092691037251bdf053aa158c6b37c87746b5df86c066eea88bd69d3697f",
+      "group": "pack:i3c_target"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_i3c_target\\i3c_target_test.h",
+      "sha256": "1ff006744dfee0d7d25c5045381417989d1f8e8df92913dc76d636077fcbc10e",
+      "group": "pack:i3c_target"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_mbox_controller\\mbox_controller_test.c",
+      "sha256": "ea2edccf0311c5d59a9db4ee43b819f992d651d666de1afea9bf04b33e4270de",
+      "group": "pack:mbox_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_mbox_controller\\mbox_test_protocol.h",
+      "sha256": "caf4fa17aee5a8bd78bf2fcdb2fb0d8ee8ab7a590e4bc391f69b0ec3c25563c9",
+      "group": "pack:mbox_controller"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_otbn_deleg_client\\otbn_deleg_init.c",
+      "sha256": "33f4bd9eeb0a1b8629a86329367e0307317b61495c7a40edc27c00dc7d40a1b5",
+      "group": "pack:otbn_deleg_client"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_otbn_deleg_client\\otbn_delegation_test.c",
+      "sha256": "3e98633aee91ff27cbb2f6a200306a2d6d3cf5466d33528302fe93c7d1ebdace",
+      "group": "pack:otbn_deleg_client"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_otbn_deleg_client\\otbn_delegation_test_protocol.h",
+      "sha256": "6da91ed27a92deb2127817d6755fceda361ccca5f5bcc2eadaa6cda01757bc28",
+      "group": "pack:otbn_deleg_client"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_pwm\\pwm_test.c",
+      "sha256": "2d7859b9d956b78bf9e4e97a2b64adaf0711f7587e8962f87e02542be355a63c",
+      "group": "pack:pwm"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_qspi_flash\\qspi_flash_test.c",
+      "sha256": "d0a0a2d3c4301c252d86021e3b6d441021bade0b869cab0c3d63a605093445d7",
+      "group": "pack:qspi_flash"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_qspi_flash\\qspi_flash_test.h",
+      "sha256": "8026a30ff706d402d94b596298220362aa4bdf18451a74e0060b812c813b438b",
+      "group": "pack:qspi_flash"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_spi_spif\\spi_flash.c",
+      "sha256": "eb5637947a221b6d7f1bf0056952d0c453ef1aba8dd9e01e92a10edc2f0b1d1f",
+      "group": "pack:spi_spif"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_spi_spif\\spi_spif_test.h",
+      "sha256": "e57d9176903e0e1dee67a3d84c1eda66d2cf019280e8ee793edb276999c1d571",
+      "group": "pack:spi_spif"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_spi_spif\\spif_loopback.c",
+      "sha256": "3a2786dd92fdd0c73b981c6ca81b938084ee06763a7933e98a4d20ee51131acc",
+      "group": "pack:spi_spif"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\cpu2\\src\\test_spi_spif\\spif_test.c",
+      "sha256": "43bc70803fbd8b1b976b636e2c03bf6640b90a7b158334a8f1c246285ab8c034",
+      "group": "pack:spi_spif"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\packs.cmake",
+      "sha256": "fbea81b6464d83a45cfbdb56d8266c4eec7ae241d8a4ec84fdac9118bc45621e",
+      "group": "app"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\cmake\\itest_app.cmake",
+      "sha256": "e0f0e2b48107e09e0b28b78f93290ce11df4fa77f8635475e9c0e1e1308ac4eb",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\itest_res_agg.c",
+      "sha256": "c8dbe3dec573fdfcfc1ad7733906746110495b1bb8293ac244f8b376344c91dc",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\itest_res_agg.h",
+      "sha256": "9c250d94c20bc8e3931ac1116eeac76d7ba2bc9e6f523a64261321737934f5b3",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\itest_res_proto.h",
+      "sha256": "1eb8e2b88e8531aa6e7e4482093480c8b1e334d6b055c1fbcf4b3eed122748f8",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\test_results.c",
+      "sha256": "8c6c49b0db1a7cc8cb127eaab1a25300edd45a68ee4e2a9a3ced6a4156f17e45",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\test_results.h",
+      "sha256": "ded7b036b7bb2ca2e7a41cfff65b2747402a2f05f409e12d202efdd067ca821e",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\ztest_glue.c",
+      "sha256": "9b4d4e3f2fa6c07d6e1115354e560a3e78584224107a9e1c2f943aa064e11a88",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\common\\ztest_glue.h",
+      "sha256": "b3835445cf23cd6887755a7482e15a7ddfc097c32a8232e12ba1275a03adeeab",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_boot_wdt.c",
+      "sha256": "6c3bad3bf312627867f0de6a9f003e07f8260511d95b54b1bc16f31e7f4f812b",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_boot_wdt.h",
+      "sha256": "506fd85b65a2bc0a4d1118cee79346cbd61865130cf5558b9b355495a2a0bd22",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_casecap.c",
+      "sha256": "9bf1ab5901175fb41bca6f9f6abeaf3308692be97f12f46d9302cfa297d2f625",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_casecap.h",
+      "sha256": "4fb923a6464653e15dd0f6c02643fd254d734f841e16d7d1d7a1f7f0914d036c",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_gate.c",
+      "sha256": "d1846ab05175d7d4e80dfa493bbc15a55cd4cb56d62de01d98c9e36370c90090",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_gate.h",
+      "sha256": "4f9b8bcd232fea05b33d40c0a220574ef7ec08634edcf2460b8b607b7a5b8f00",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_inventory.c",
+      "sha256": "9c5553485f4fdd6e3cf4736a8f80990d62e144956c14d08a5fe662dbab51ba52",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_inventory.h",
+      "sha256": "55da5c50eda60ac56648a0fb5b55a169d79c99b68c6ff2a151d59b6aa80a8f4c",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_logic.c",
+      "sha256": "d0ff3c6ab11289b4c844f1efeae48209ba35a426c1f809b61b3f3529dc46328d",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_logic.h",
+      "sha256": "78a05e8db2d2349e0ee841e49d214d0eafd2f5cee8a2c130489bbb37832df014",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_pair.h",
+      "sha256": "1948f9f1fdc9963d7274a9657522ed06ece6c413760fa221c11e2e4a94ba45ca",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_peer.c",
+      "sha256": "b80bc3616d1b3cf52501663b9d9c4e0ca8c4028539d634ae2c44cf6176801187",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_peer.h",
+      "sha256": "01b126599df22dbc4aab6fa4ad07c87bb92aa0f18dff00c695ffe040e71e8c30",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_reset.c",
+      "sha256": "4713fd8073b1ce71b57bcd5e46f78f5bd8502ea536583731756f4c60fd879b4f",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_reset.h",
+      "sha256": "4053de56a1d89a8fdef0a2f61590a4df7924eca9034bc8d24fa09ef25664d597",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_rsync.c",
+      "sha256": "91d71abfcfb11ff3b93cb51393b153073277cdc353328c635fb3d5a7d8260459",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_rsync.h",
+      "sha256": "a5f74c7b860e6edcdab08bed957cbbc1bd38f7cd5957e81bbb60bc1d859a8f51",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_run.c",
+      "sha256": "6cae9bc0b0f377207a0d3505737f71edda8b9f1b1a80e7f2a010cdf48f3811f2",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_run.h",
+      "sha256": "c0efa833d49c864e3f18bae53ce301f5e0759532da647cf98f7e52dea5a71929",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_shell.c",
+      "sha256": "8720b9636fa780040111e6c9dea132051514ac9f1778a3790f12de55c64f91bf",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_stage.c",
+      "sha256": "b668f9d73919dfbcddc3f9d523a98d27750e516d3bb1edf23edb87d1b85164ab",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_watchdog.c",
+      "sha256": "31e76fab3d292e23169a06dca03dcd4df8008185c98b1a611bab3d71738e519a",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\core\\itest_watchdog.h",
+      "sha256": "4e1bcb2a98c384478014ea20a3afcddec4809471129c0e743dbec77c9962e6cd",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\port\\port.h",
+      "sha256": "6479d2bc3853b5fe3575ede399b851a6b1695e8f48f43f42200e71c50ae0dc3a",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\__init__.py",
+      "sha256": "721d2b28b4055f80d341817282e0d6e3bf836472ac116e17b487ec96f52b4ed6",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\cli.py",
+      "sha256": "25ab9fd36646a5ca1b7891d8512f88727600fa46e00546da88caef93868a835f",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\dtsguard.py",
+      "sha256": "c89da9b51d637bc48c904b96c8adef76dd4eea883ee39fc3b6ae7e9646351727",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\emit_manifest.py",
+      "sha256": "d1ed7254619707dfeac36c2c7366e61e36709fdbc7341dcd4e59596abf39f2fe",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\generate.py",
+      "sha256": "b35fa80cc5250753874c49c0c963c5c4d22bcbe272008663353a8c2229bc3bfc",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\model.py",
+      "sha256": "d9ed768603f5193595a2ea54f7fdb80db17c93ad4bb18be165939cb40b9e5cb2",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\registration.py",
+      "sha256": "ac91ea6a2d0fc4757e03458fa471e729671eecb4e0e16aa940634389082127bc",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\selftest.py",
+      "sha256": "0548c045ccffca95c0af2f30f153571e924ae34a7e49328d8a10ef8a4e401c63",
+      "group": "framework"
+    },
+    {
+      "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\framework\\tools\\itest_pkg\\yamlite.py",
+      "sha256": "6a72eb695d25cfd26f020d9b6453270a0e032f61fc5b489f8a9c38c7de7e5d56",
+      "group": "framework"
+    }
+  ],
+  "deps": {
+    "status": "ok",
+    "sources": 49,
+    "units": 49,
+    "dependencies": 7429,
+    "in_scope": 8,
+    "generated": [
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\errno.h",
+        "sha256": "f6982035356a829e206eec12eb919cbe8c3e853a0054930c1f20a7dbdb51d852"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\inttypes.h",
+        "sha256": "2a3730f15f16d0e0975459e86b7d42aedc1b06792b9ecede8a5365a6f258d595"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\limits.h",
+        "sha256": "baef3d097a3954e592a18c7bc37a8c117244166d625383a00aca736e213c4a38"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\_default_types.h",
+        "sha256": "a3d00e1f489b11f052305ce68b49a0ddbdb6a0c7338844ee3ba57b0acd942438"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\_endian.h",
+        "sha256": "cbe27fdb6bdf29ee067f99cbd11d10410b060dae5ab63616ceb0add7d8730e95"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\_types.h",
+        "sha256": "c56ad9a6339e8580a3d4e1fe5ac527a18bfb7d18d7d88bb64666db935d8427fd"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\endian.h",
+        "sha256": "5ebb5d86d89703901e80b1c53fb59872db59b1dbb6ad45396140b00c7abf50f0"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\ieeefp.h",
+        "sha256": "64d86c9166f03a1257b916e49349d5e427d4614eb4fd9c7876f11748c1c6666c"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\stdlib.h",
+        "sha256": "0ebf4b11a7df0189cc02e6122e913beec39419240536f8315990ab7a087181b8"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\machine\\types.h",
+        "sha256": "f4a3a0ed5d751fa4303b876396aa0a977a3180290887fcda925dba8d280a4ab0"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\picolibc.h",
+        "sha256": "d5af77a118bcc2abe5301c7a336a92e8cc0ec4765212705efeb9d6659173607e"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\stdint.h",
+        "sha256": "925c4fa54c34bb92d93b01312c32349990ace9c38badc2597eca484d74037865"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\stdio.h",
+        "sha256": "4af9a3fae41d8eb9ff701130addeeafaada9ea54c8869080eb9fdcc3e025799a"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\stdlib.h",
+        "sha256": "2293d5f7772284e6775e3267a53c1c3d305153c3455541b497aa4b7be6ab88c7"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\string.h",
+        "sha256": "0183e988e8d12a8fdb17cdce88be6d5e4b1f1d254e5b26314b99cc11c4a28a1b"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\strings.h",
+        "sha256": "2aa8d0753caa6f56305ecedf6689d94df93ff68ba1b817f8ddab07d9ce5497c3"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_intsup.h",
+        "sha256": "af602777f7686982e0c3d7c559f4fc5b38f603c44bf79100661f2b10ba06279b"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_locale.h",
+        "sha256": "8187ea207eb2b59ec296a128d528ab9c62b5f165ffb89fba7912b092d1701aee"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_stdint.h",
+        "sha256": "163167a10b66e7c9e4d7a2f0c6fa30d0ea6b9ce3e0ee0c6fadda3c489fb655a9"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_timespec.h",
+        "sha256": "3c005930ae0e3eb8f9ce9899c0b70cbe52de16e82bf65e99074e1e5dd9d5be58"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_types.h",
+        "sha256": "9c55df94d933520632c5bade7f2cb48d10a5f4d5d7c2504131d43e946fa6748c"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\_wait.h",
+        "sha256": "c6770b8eb167d525b3f03ec9461234286eb1ad8d3e0949c7848802797d4655b8"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\cdefs.h",
+        "sha256": "5d3b1d97b6884d9f24b16b72e15c90a0e8189479a1512c6a7c1c772b248255f7"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\config.h",
+        "sha256": "03166a27e4c753e24debe4bc40cdb27ba050e78bd408331079c413903aba4154"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\errno.h",
+        "sha256": "7b787eb77c3db5cd458834cd3fabf7fa6779adb5bca080d38c5038cbf5a31f02"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\features.h",
+        "sha256": "c78f127c50fc8318535f6dd6bc6633f388b152f51fbbb87e86e2c53c2e0eb748"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\string.h",
+        "sha256": "449bfbcd321cc07e1806dfe3bb9e923d4e97a5d07f1fb07d12e8224ae97542e7"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\syslimits.h",
+        "sha256": "56baddee49a6cae9105331910e26fd058c267f45a73d9d9e5d595e57b8e6d899"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\sys\\types.h",
+        "sha256": "d3a1290e18eb667eb08a85d13b300bcc5fd4bd7c8581998499bf3670d1c10058"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\modules\\picolibc\\picolibc\\include\\time.h",
+        "sha256": "945f4f27eeeecea8d1e43324822d5e3a15a75a72b2fbe6fa754cd97f9ea5d290"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\autoconf.h",
+        "sha256": "f5aa42e4a4f2d577c7474c5ad3b3eddb9038edac9cd5f2af7bec8173a369d570"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\devicetree_generated.h",
+        "sha256": "e53d08f758f7928b475d1439c284376de90992b517ad2080d0042c4eb57484e6"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\kobj-types-enum.h",
+        "sha256": "c37391fa700fb25b9162bd2f415def58ee61f2039fbad9b2024f33b1c2b6ffb8"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\offsets.h",
+        "sha256": "f309d625480471a92c356beb90fd619572c179decbf650021123bc28f1d354f8"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscall_list.h",
+        "sha256": "86594cf76c8b2a37df01e2452d89c0edb18d405c61af674825135ed92167ceb2"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\cache.h",
+        "sha256": "2f19ac6e6724ddf21efa0944b1e2c1867b8bb0e0f7955a71421adc008298f367"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\device.h",
+        "sha256": "0e448c9ba9e9b61d4687be9b6ff762312bb4e8c674cd59629c15365ee9d4efef"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\entropy.h",
+        "sha256": "d79e6bcf0248fef6fc82d56d025e032b967309cecaf109b18ca506cd2e2372a3"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\error.h",
+        "sha256": "0a64b238fa65396d9fdf4314c8ca83e81a9498338b676cb7320d36b69861c420"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\flash.h",
+        "sha256": "5c63a390ad7abde27d6a2fac42484d57b0df552905dfdd99165929fc23873438"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\gpio.h",
+        "sha256": "fc09f91275847a38d27bc659654ec0a2c44f15c6fa2390da9970e6a7200b0f15"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\i2c.h",
+        "sha256": "e417165dbff06f5991d85e91229bcf2fd2dcb9ced8eed5583f625bd7c9da2191"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\i3c.h",
+        "sha256": "2e72813ad53f0e505b5cc72e94a6b464c578b17b9116801417d27c2debbd8f85"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\kernel.h",
+        "sha256": "bb08fd73a67b9070fab3ea126472f36b649af37408a774c9f8fd39b97a753c4b"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\kobject.h",
+        "sha256": "6a99e8342dcf54ca4eb74440209b9fee40daa1ffed762222fd3fc53d2d7be9d1"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\log_msg.h",
+        "sha256": "5d3128d96356a8c5d79da470edef8b07114917ec49849779fdec117c322a2680"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\mbox.h",
+        "sha256": "1e1ac2a16e9d986b47e33fb364223a8f8cba588da89d484bbae79909744ce17c"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\reset.h",
+        "sha256": "69e60f7fa79f535e6ffc0f1f1277a3f6834d1a2fa7cfb2d2885ca05c914be6ac"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\rtc.h",
+        "sha256": "5c9f071f32b7dbefd9622470d6b158d2216e7c8f58e946ee8c9bf56d213ddfe7"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\rtio.h",
+        "sha256": "c144120166926ff59b2d5833f0c7da7da6c8de5962f4d4a6e8803c1096fa4abf"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\spi.h",
+        "sha256": "0afa7f1b1f4dc9b4df40e216816798e7575dd2ecd8d755321cad0a3adb6ce5fc"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\watchdog.h",
+        "sha256": "99790433539cb0158cdaca35490d6b11226cbdbe2606d6d731fa3762d1f8364d"
+      },
+      {
+        "scope": "app-build-tree",
+        "path": "D:\\zephyr4_0\\810_driver_test\\apps\\itest\\driver_test\\build\\cpu1\\zephyr\\include\\generated\\zephyr\\syscalls\\ztest_test.h",
+        "sha256": "a3b663c44847fac946e060448e9e7585f001c3da81985e30879c7ecd00435344"
+      }
+    ],
+    "unlisted": []
+  }
+}

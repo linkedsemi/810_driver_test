@@ -9,13 +9,10 @@ meta:
   kconfig: [cpu1_perf_test/prj.conf, cpu2_perf_peer/prj.conf]
   run: tests/run_test.py
   env: 无外部接线
-  title: 性能吞吐（TRNG / 加密 / DMA / mbox）
+  title: 性能吞吐（OTBN+TRNG / 硬件加密 / DMA / flash qspi+spi）
   coverage: tests/COVERAGE.md
 
 cases:
-  # Single case: cpu1 hardware engines + cpu2 OTBN; all output on cpu1.
+  # Single case: cpu1 OTBN crypto + TRNG, cpu2 hardware crypto + DMA + flash.
+  # Each core prints its own ztest stream (cpu1 UART1 = TGT, cpu2 UART5 = CTRL).
   - case_default
-  # MBOX layout-check 矩阵：同一套 21+11 项测量，两核分别显式设置
-  # CONFIG_MBOX_LINKEDSEMI_LAYOUT_CHECK=y / n（Kconfig 要求两核同值）。
-  - case_layout_check_on
-  - case_layout_check_off

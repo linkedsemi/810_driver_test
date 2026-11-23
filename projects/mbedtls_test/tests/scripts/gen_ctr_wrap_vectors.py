@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Generate AES-CTR vectors for the 2026-11-19 aes_alt.c CTR rewrite.
+
+Output: tests/expected/cipher_vectors_ctr_wrap.h
+
+Covered:
+  * NIST SP800-38A F.5.3 (AES-192-CTR) and F.5.5 (AES-256-CTR) KATs.
+    The key-size branches of aes_hw_setkey() were never exercised through
+    crypt_ctr before (only 128-bit CTR existed).
+  * Boundary vectors for the new "at most two hardware runs" wrap split:
+      W0  low word 0xFFFFFFFF, exactly 1 block      (no split, ends on wrap)
+      W1  multi-word carry: low=0xFFFFFFFE, 4 blocks
+      W2  full 128-bit wrap: counter all-ones, 2 blocks
+      W3  low word == 0, 3 blocks                   (split guard must not fire)
+      W4  low=0xFFFFFFFC, 4 blocks + 7-byte tail
+      W5  low=0xFFFFFFFC, 73 bytes, segmented 7+66  (stream_off + exact wrap)
+      W6  low=0xFFFFFFFC, 105 bytes, segmented 7+98 (stream_off + real split)
+
+Expected ciphertext is computed by an explicit counter sequence through
+AES-ECB (openssl CLI), never from library CTR code, so the reference does not
+share logic with the implementation under test.  NIST KATs are asserted
+against their published ciphertext as a generator self-check.
+"""
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / "expected" / "cipher_vectors_ctr_wrap.h"
+
+ALG = {16: "aes-128-ecb", 24: "aes-192-ecb", 32: "aes-256-ecb"}
+
+KEY128 = bytes.fromhex("2B7E151628AED2A6ABF7158809CF4F3C")
+
+NIST_IV = bytes.fromhex("F0F1F2F3F4F5F6F7F8F9FAFBFCFDFEFF")
+NIST_PT = bytes.fromhex(
+    "6BC1BEE22E409F96E93D7E117393172A"
+    "AE2D8A571E03AC9C9EB76FAC45AF8E51"
+    "30C81C46A35CE411E5FBC1191A0A52EF"
+    "F69F2445DF4F9B17AD2B417BE66C3710"
+)
+
+NIST = {
+    16: (
+        "2B7E151628AED2A6ABF7158809CF4F3C",
+        "874D6191B620E3261BEF6864990DB6CE"
+        "9806F66B7970FDFF8617187BB9FFFDFF"
+        "5AE4DF3EDBD5D35E5B4F09020DB03EAB"
+        "1E031DDA2FBE03D1792170A0F3009CEE",
+    ),
+    24: (
+        "8E73B0F7DA0E6452C810F32B809079E562F8EAD2522C6B7B",
+        "1ABC932417521CA24F2B0459FE7E6E0B"
+        "090339EC0AA6FAEFD5CCC2C6F4CE8E94"
+        "1E36B26BD1EBC670D1BD1D665620ABF7"
+        "4F78A7F6D29809585A97DAEC58C6B050",
+    ),
+    32: (
+        "603DEB1015CA71BE2B73AEF0857D7781"
+        "1F352C073B6108D72D9810A30914DFF4",
+        "601EC313775789A5B7A7F504BBF3D228"
+        "F443E3CA4D62B59ACA84E990CACAF5C5"
+        "2B0930DAA23DE94CE87017BA2D84988D"
+        "DFC9C58DB67AADA613C2DD08457941A6",
+    ),
+}
+
+
+def hexstr(data):
+    return data.hex().upper()
+
+
+def ecb_encrypt(key, block):
+    assert len(block) == 16
+    out = subprocess.run(
+        ["openssl", "enc", "-" + ALG[len(key)], "-K", key.hex(), "-nopad"],
+        input=block, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+    ).stdout
+    assert len(out) == 16, out
+    return out
+
+
+def increment(counter):
+    """mbedtls CTR semantics: the whole 128-bit big-endian counter increments."""
+    n = int.from_bytes(counter, "big") + 1
+    return (n % (1 << 128)).to_bytes(16, "big")
+
+
+def ctr_encrypt(key, counter, pt):
+    """Explicit counter sequence -> ECB -> XOR. Reference logic, no CTR lib."""
+    out = bytearray()
+    c = counter
+    for off in range(0, len(pt), 16):
+        chunk = pt[off:off + 16]
+        ks = ecb_encrypt(key, c)
+        out += bytes(a ^ b for a, b in zip(chunk, ks))
+        c = increment(c)
+    return bytes(out), c
+
+
+def pt_pattern(n):
+    return bytes((0x10 + i) & 0xFF for i in range(n))
+
+
+def nist_ctr():
+    out = []
+    for bits in (24, 32):
+        key_hex, want_hex = NIST[bits]
+        key = bytes.fromhex(key_hex)
+        ct, _ = ctr_encrypt(key, NIST_IV, NIST_PT)
+        assert hexstr(ct) == want_hex, f"AES-{bits} CTR NIST KAT mismatch"
+        out.append((key_hex, hexstr(NIST_IV), hexstr(NIST_PT), hexstr(ct)))
+    return out
+
+
+def wrap_cases():
+    """(name, counter int, total bytes) -> explicit-counter CTR reference."""
+    cases = [
+        ("W0", 0x000000000000000000000000FFFFFFFF, 16),
+        ("W1", 0x0000000000000000FFFFFFFFFFFFFFFE, 64),
+        ("W2", 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF, 32),
+        ("W3", 0x00000000000000000000000000000000, 48),
+        ("W4", 0x000000000000000000000000FFFFFFFC, 71),
+        ("W5", 0x000000000000000000000000FFFFFFFC, 73),
+        ("W6", 0x000000000000000000000000FFFFFFFC, 105),
+    ]
+    out = []
+    for name, cnt, n in cases:
+        c0 = cnt.to_bytes(16, "big")
+        pt = pt_pattern(n)
+        ct, post = ctr_encrypt(KEY128, c0, pt)
+        out.append((name, hexstr(c0), hexstr(pt), hexstr(ct), hexstr(post)))
+    return out
+
+
+def main():
+    nist192, nist256 = nist_ctr()
+    wrap = wrap_cases()
+
+    L = []
+    L.append("/*")
+    L.append(" * SPDX-License-Identifier: Apache-2.0")
+    L.append(" *")
+    L.append(" * AES-CTR vectors for the 2026-11-19 aes_alt.c rewrite.")
+    L.append(" * Auto-generated by tests/scripts/gen_ctr_wrap_vectors.py.")
+    L.append(" * Do not edit by hand.  Expected ciphertext comes from explicit")
+    L.append(" * counter sequences through AES-ECB (openssl), not from CTR code.")
+    L.append(" */")
+    L.append("#ifndef CIPHER_VECTORS_CTR_WRAP_H_")
+    L.append("#define CIPHER_VECTORS_CTR_WRAP_H_")
+    L.append("")
+    L.append("/* AES-192-CTR: NIST SP800-38A F.5.3 (4 blocks) */")
+    L.append(f'#define MT_AES192CTR_KEY "{nist192[0]}"')
+    L.append(f'#define MT_AES192CTR_IV  "{nist192[1]}"')
+    L.append(f'#define MT_AES192CTR_PT  "{nist192[2]}"')
+    L.append(f'#define MT_AES192CTR_CT  "{nist192[3]}"')
+    L.append("")
+    L.append("/* AES-256-CTR: NIST SP800-38A F.5.5 (4 blocks) */")
+    L.append(f'#define MT_AES256CTR_KEY "{nist256[0]}"')
+    L.append(f'#define MT_AES256CTR_IV  "{nist256[1]}"')
+    L.append(f'#define MT_AES256CTR_PT  "{nist256[2]}"')
+    L.append(f'#define MT_AES256CTR_CT  "{nist256[3]}"')
+    L.append("")
+    L.append("/* AES-128-CTR wrap-split boundaries (key = NIST F.5.1 key).")
+    L.append(" * POST = nonce_counter expected after the single call completes,")
+    L.append(" * i.e. full-block advance plus the trailing keystream block.")
+    L.append(" *   W0 low=0xFFFFFFFF  1 block  -> no split, ends exactly on the wrap")
+    L.append(" *   W1 multi-word carry low=0xFFFFFFFE, 4 blocks")
+    L.append(" *   W2 full 128-bit wrap, counter all ones, 2 blocks")
+    L.append(" *   W3 low=0, 3 blocks -> split guard must not fire")
+    L.append(" *   W4 low=0xFFFFFFFC, 4 blocks + 7-byte tail")
+    L.append(" *   W5 low=0xFFFFFFFC, 73 bytes  (segmented 7+66: exact wrap)")
+    L.append(" *   W6 low=0xFFFFFFFC, 105 bytes (segmented 7+98: real split 3+2)")
+    L.append(" * W0..W3 are whole blocks (nc_off stays 0); W4..W6 end mid-block")
+    L.append(" * with nc_off 7/9/9 respectively. */")
+    L.append(f'#define MT_AES128CTR_WRAP_KEY "{hexstr(KEY128)}"')
+    L.append("")
+    for name, c0, pt, ct, post in wrap:
+        L.append(f'#define MT_AES128CTR_{name}_CNT0 "{c0}"')
+        L.append(f'#define MT_AES128CTR_{name}_PT   "{pt}"')
+        L.append(f'#define MT_AES128CTR_{name}_CT   "{ct}"')
+        L.append(f'#define MT_AES128CTR_{name}_POST "{post}"')
+        L.append("")
+    L.append("#endif /* CIPHER_VECTORS_CTR_WRAP_H_ */")
+    L.append("")
+
+    text = "\n".join(L)
+    assert "�" not in text
+    OUT.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {OUT} ({len(text)} bytes)")
+    for name, c0, _, _, post in wrap:
+        print(f"  {name}: cnt0={c0} post={post}")
+
+
+if __name__ == "__main__":
+    main()

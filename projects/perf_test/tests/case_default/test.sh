@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# perf_test — single case, dual engine:
-#   cpu1 runs the hardware SHA/SM3/SHA512 + AES/SM4 engines and the system
-#        suites (DMA / flash / mbox / trng).
-#   cpu2 runs the OTBN SHA/SM3 interface (wrapped by mbedtls) and the local
-#        OTBN RSA modexp, plus the mbox echo peer and the flash proxy client.
-# All test data is relayed to cpu1 over perf_ch9; cpu1's UART is the single
-# outlet.  Neither engine uses the OTBN delegation path.
+# perf_test — single case, split by engine:
+#   cpu1 runs the OTBN crypto suites (mbedtls OTBN ALT: SHA256/SHA512/SM3 +
+#        RSA modexp) and the TRNG throughput items.
+#   cpu2 runs the hardware crypto engines (AES/SM4/SHA/SM3) and the DMA and
+#        flash (qspi1/qspi2/spif) throughput suites.
+# Each core prints its own ztest stream on its own UART (cpu1 = TGT,
+# cpu2 = CTRL); the mbox relay/proxy group is gone.
 #
 # Normal behavior:
-#   cpu1: 21/21 PASS + PROJECT EXECUTION SUCCESSFUL
-#   cpu2: 11/11 PASS + PROJECT EXECUTION SUCCESSFUL（经 perf_ch9 上报）
+#   cpu1: 11/11 PASS + PROJECT EXECUTION SUCCESSFUL（OTBN + TRNG）
+#   cpu2: 31/31 PASS + PROJECT EXECUTION SUCCESSFUL（硬件加密 + DMA + flash）
 #
 # Hardware IO connections:
-#   None (all engines/peripherals on-chip; mbox uses shared SRAM).
+#   None (all engines/peripherals on-chip).
 #
 # Usage:
 #   ./test.sh          # build only (both cores)

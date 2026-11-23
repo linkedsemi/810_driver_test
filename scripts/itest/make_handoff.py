@@ -27,6 +27,8 @@ SRC = os.path.join(ROOT, "apps", "itest")
 # 构建产物 / 本机缓存，一律不进交付包。
 EXCLUDE_DIRS = {"__pycache__", ".pytest_cache", "build", "itest_gen"}
 EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".o", ".obj", ".elf", ".bin", ".map")
+# 顶层记录文档始终随包交付（--apps 只限定测试 app 目录）。
+ALWAYS_DIRS = {"framework", "docs"}
 
 
 def _iter_files(base):
@@ -70,7 +72,7 @@ def main(argv):
             top = rel.split("/", 1)[0]
             # 顶层文件（README/TEST-GUIDE/...）与 framework 永远包含；
             # 其余只保留 --apps 点名的 app 目录。
-            if "/" in rel and top != "framework" and top not in keep_apps:
+            if "/" in rel and top not in ALWAYS_DIRS and top not in keep_apps:
                 continue
         files.append((path, rel))
     manifest = {

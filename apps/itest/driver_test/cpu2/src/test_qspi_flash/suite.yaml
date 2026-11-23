@@ -21,14 +21,10 @@ overlay:
 defines: []
 capabilities: []
 
+# 2026-11-18 套件收敛（prot Q1）：4 套件 → 1 套件，用例名前缀表达分组
+# （calib_ / id_ / rw_ / stg_，前缀字典序 = 执行序）。
 suites:
-  - name: qspi_flash_id
-    display: alone
-  - name: qspi_flash_rw
-    display: alone
-  - name: qspi_flash_stg
-    display: alone
-  - name: qspi_flash_calib
+  - name: qspi_flash
     display: alone
 
 execution:

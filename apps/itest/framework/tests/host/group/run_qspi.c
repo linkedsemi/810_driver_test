@@ -1,26 +1,26 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * 主机回归 2/5：QSPI 四套件父组（对应 driver_test cpu1 的 qspi_flash）。
+ * 主机回归 2/5：QSPI 单套件父组（对应 driver_test 的 qspi_flash）。
  *
  * 跑的代码与 driver 那份完全相同：core/itest_run.c + core/itest_logic.c +
  * core/itest_casecap.c + core/itest_watchdog.c + common/itest_res_agg.c。
- * 唯一不同的输入是 fixtures/qspi/itest_catalog.h —— 一个父组装着**四个**
- * 套件（id 8 / rw 10 / stg 10 / calib 6 = 34 条真实 ZTEST 用例）。
+ * 唯一不同的输入是 fixtures/qspi/itest_catalog.h —— 一个父组装着**一个**
+ * 同名套件 qspi_flash（calib 6 / id 8 / rw 10 / stg 10 = 34 条真实 ZTEST
+ * 用例，名字前缀只是分组）。
  *
- * 这份回归钉住“父组 ≠ 套件”这一层的契约：
- *   A. 四套件折叠成一条父组行：34 逻辑 case / 34 执行端 / 一个 selector，
+ * 这份回归钉住“父组仍是唯一可执行单元”这一层的契约：
+ *   A. 单套件折算成一条父组行：34 逻辑 case / 34 执行端 / 一个 selector，
  *      每个执行端的 case_id 都必须与运行期算出的逐条相等；
- *   B. 选择面只认 selection_id：套件名（qspi_flash_id 是真实套件名！）、
- *      包名、单 case 名、`qspi_flash]`（非法尾右方括号）、以及被
+ *   B. 选择面只认 selection_id：套件名以外的包名、单 case 名、
+ *      `qspi_flash]`（非法尾右方括号）、已退役的旧套件名、以及被
  *      selection 关闭的名字，一律 -ENOENT 且**零执行零发送**；
- *   C. 批量（run all）只跑 safe/peer：四个 manual 套件各自打一条 SKIP 并
+ *   C. 批量（run all）只跑 safe/peer：唯一的 manual 套件打一条 SKIP 并
  *      指明可执行单元是父组，父组保持 NOT RUN；
- *   D. `run qspi_flash` 按**真实 case 数**聚合：每套件一条自己的结果行
- *      （8/8、10/10、10/10、6/6），父组分数 34/34 —— 不是按套件数（4）、
- *      也不是按端点行数（34 条恰好相同，但分数的分母语义是逻辑 case）；
- *   E. 两个跨套件的失败同时展开、只降级它们自己那两条逻辑 case（32/34），
- *      其余 32 条仍是 PASS；
+ *   D. `run qspi_flash` 按**真实 case 数**聚合：一条套件结果行（34/34），
+ *      父组分数 34/34 —— 分母语义是逻辑 case，不是套件数；
+ *   E. 同一套件里的两个失败同时展开、只降级它们自己那两条逻辑 case
+ *      （32/34），其余 32 条仍是 PASS；
  *   F. 整组快照冻结：未涉及的父组保留上一份快照，重跑整份覆盖而不是
  *      跨批拼接（34/34 不会变成 36/34）。
  */
@@ -60,32 +60,28 @@ static int fails;
 	      "%s: transport / diagnostic fields leaked into the output",      \
 	      where)
 
-/* 四个真实套件的用例名，与 fixtures/qspi/itest_catalog.h 的 case 行逐字
- * 一致：casecap 用 <suite>/<test> 算 case_id，差一个字就归不到逻辑 case。 */
-static const char *const qspi_id_tests[] = {
-	"four_byte_mode_unknown_mfr", "get_parameters", "jedec_id_cached",
-	"jedec_id_match", "jedec_id_null_arg", "line_width_set",
-	"sfdp_header", "size_runtime",
-};
-
-static const char *const qspi_rw_tests[] = {
-	"erase_non_sector_multiple_rejected", "erase_sector_all_ff",
-	"erase_unaligned_addr_rejected", "read_past_end_rejected",
-	"write_past_end_rejected", "write_read_len1", "write_read_len255",
-	"write_read_len256", "write_read_len4096", "write_read_len8192",
-};
-
-static const char *const qspi_stg_tests[] = {
-	"mode_222_rejected", "raw_read_1_1_1_ok", "raw_read_1_1_4_ok",
-	"raw_read_1_4_4_ok", "spi_transceive_notsup", "stg_cmd_wren_ok",
-	"stg_read_chunked_over_4096", "stg_reg_read_len_4097_rejected",
-	"stg_write_len_4096_accepted", "stg_write_len_4097_rejected",
-};
-
-static const char *const qspi_calib_tests[] = {
+/* 真实套件 qspi_flash 的 34 个用例名，与 fixtures/qspi/itest_catalog.h 的
+ * case 行逐字一致：casecap 用 <suite>/<test> 算 case_id，差一个字就归不到
+ * 逻辑 case。名字里的 calib_ / id_ / rw_ / stg_ 只是分组前缀。 */
+static const char *const qspi_flash_tests[] = {
 	"calib_status_expected", "calib_status_null",
-	"set_freq_above_max_rejected", "set_freq_below_min_rejected",
-	"set_freq_boundary_6m25_accepted", "set_freq_zero_silent",
+	"calib_set_freq_above_max_rejected",
+	"calib_set_freq_below_min_rejected",
+	"calib_set_freq_boundary_6m25_accepted", "calib_set_freq_zero_silent",
+	"id_four_byte_mode_unknown_mfr", "id_get_parameters",
+	"id_jedec_id_cached", "id_jedec_id_match", "id_jedec_id_null_arg",
+	"id_line_width_set", "id_sfdp_header", "id_size_runtime",
+	"rw_erase_non_sector_multiple_rejected", "rw_erase_sector_all_ff",
+	"rw_erase_unaligned_addr_rejected", "rw_read_past_end_rejected",
+	"rw_write_past_end_rejected", "rw_write_read_len1",
+	"rw_write_read_len255", "rw_write_read_len256",
+	"rw_write_read_len4096", "rw_write_read_len8192",
+	"stg_mode_222_rejected", "stg_raw_read_1_1_1_ok",
+	"stg_raw_read_1_1_4_ok", "stg_raw_read_1_4_4_ok",
+	"stg_spi_transceive_notsup", "stg_cmd_wren_ok",
+	"stg_read_chunked_over_4096",
+	"stg_reg_read_len_4097_rejected",
+	"stg_write_len_4096_accepted", "stg_write_len_4097_rejected",
 };
 
 static const char *const spif_tests[] = {
@@ -93,10 +89,7 @@ static const char *const spif_tests[] = {
 };
 
 static const struct host_suite_def qspi_suites[] = {
-	{ "qspi_flash_id", 8, qspi_id_tests },
-	{ "qspi_flash_rw", 10, qspi_rw_tests },
-	{ "qspi_flash_stg", 10, qspi_stg_tests },
-	{ "qspi_flash_calib", 6, qspi_calib_tests },
+	{ "qspi_flash", 34, qspi_flash_tests },
 	{ "spif", 3, spif_tests },
 };
 
@@ -240,8 +233,8 @@ int main(void)
 			   (unsigned)(sizeof(qspi_suites) / sizeof(qspi_suites[0])));
 	feed_clean();
 
-	/* --- 1. 四套件折叠成一条父组行 -------------------------------- */
-	printf("[1] catalog: 1 parent folding 4 suites / 34 logical cases\n");
+	/* --- 1. 单套件折算成一条父组行 -------------------------------- */
+	printf("[1] catalog: 1 parent with 1 suite / 34 logical cases\n");
 	{
 		unsigned rows = 0;
 		unsigned pass = 0;
@@ -284,14 +277,11 @@ int main(void)
 			      itest_logic_group_budget(pc->group) == 120000u,
 		      "the parent budget is the whole-group budget (got %u)",
 		      (unsigned)pc->budget_ms);
-		/* 四个套件都必须在父组的 suites 列里，且命令列不产生套件短名。 */
-		CHECK(strstr(G(pc->group)->suites, "qspi_flash_id") != NULL &&
-			      strstr(G(pc->group)->suites, "qspi_flash_rw") != NULL &&
-			      strstr(G(pc->group)->suites, "qspi_flash_stg") !=
-				      NULL &&
-			      strstr(G(pc->group)->suites, "qspi_flash_calib") !=
-				      NULL,
-		      "all four suites must be members of the parent group");
+		/* 唯一套件必须在父组的 suites 列里，且没有别的成员。 */
+		CHECK(strcmp(G(pc->group)->suites, "qspi_flash") == 0,
+		      "the single suite must be the only member of the parent "
+		      "group (got '%s')",
+		      G(pc->group)->suites);
 		CHECK(strcmp(G(pc->group)->command, "qspi_flash") == 0,
 		      "the command column is the selection_id (got '%s')",
 		      G(pc->group)->command);
@@ -337,12 +327,12 @@ int main(void)
 		}
 	}
 
-	/* --- 2. 只认精确 selection_id：套件名 / 尾随方括号 / 关闭名 ---- */
+	/* --- 2. 只认精确 selection_id：旧套件名 / 尾随方括号 / 关闭名 --- */
 	printf("[2] only the exact selection_id runs; nothing is sent\n");
 	CHECK(itest_logic_name_state("qspi_flash") == ITEST_NAME_LOCAL,
 	      "qspi_flash is owned by this core");
 	CHECK(itest_logic_name_state("qspi_flash_id") == ITEST_NAME_UNKNOWN,
-	      "a real suite name is not a selection_id");
+	      "a retired suite name is not a selection_id");
 	CHECK(itest_logic_name_state("iopmp") == ITEST_NAME_DISABLED,
 	      "iopmp is turned off in this selection");
 	/* 同一个前缀：'flash' 被关闭、'qspi_flash' 是父组。只做精确比较的
@@ -357,14 +347,14 @@ int main(void)
 	CHECK(!itest_run_local_matches("qspi_flash]"),
 	      "a trailing ']' must not match");
 	CHECK(!itest_run_local_matches("qspi_flash_id"),
-	      "a suite name is not an executable unit");
-	CHECK(!itest_run_local_matches("qspi_flash_rw/write_read_len1"),
+	      "a retired suite name is not an executable unit");
+	CHECK(!itest_run_local_matches("qspi_flash/rw_write_read_len1"),
 	      "a single case name is not an executable unit");
 
 	{
 		static const char *const bad[] = {
-			"qspi_flash]", "qspi_flash_id", "qspi_flash_calib",
-			"qspi_flash_rw/write_read_len1", "qspi_flas", "iopmp",
+			"qspi_flash]", "qspi_flash_id",
+			"qspi_flash/rw_write_read_len1", "qspi_flas", "iopmp",
 			"flash",
 		};
 
@@ -393,7 +383,7 @@ int main(void)
 		}
 	}
 
-	/* --- 3. list：一条父组行 = 四套件之和 --------------------------- */
+	/* --- 3. list：一条父组行 = 单套件的 34 条 ----------------------- */
 	printf("[3] list: one row per parent, 34 logical / 34 endpoints\n");
 	host_log_reset();
 	itest_run_list();
@@ -407,16 +397,16 @@ int main(void)
 	      "the qspi_flash row must fold 34/34, got: %s",
 	      (row_of("qspi_flash") != NULL) ? row_of("qspi_flash") : "(none)");
 	CHECK(row_is("qspi_flash", "cpu1") && !row_is("qspi_flash", "cpu2"),
-	      "the four suites live on this core, got: %s",
+	      "the single suite lives on this core, got: %s",
 	      (row_of("qspi_flash") != NULL) ? row_of("qspi_flash") : "(none)");
 	CHECK(!row_is("qspi_flash", "[protocol key]"),
 	      "a single-end parent declares no protocol key");
 	CHECK(row_is("spif", "3 logical"),
 	      "then the safe parent, got: %s",
 	      (row_of("spif") != NULL) ? row_of("spif") : "(none)");
-	/* 四个套件名不得各自成为一行：父组是唯一可执行单元。 */
-	CHECK(host_log_count_of("[itest]   qspi_flash_id") == 0,
-	      "a member suite must never be listed as its own row");
+	/* 父组是唯一可执行单元：qspi_flash 只出现一条父组行。 */
+	CHECK(host_log_count_of("[itest]   qspi_flash") == 1,
+	      "qspi_flash must be listed exactly once as a parent row");
 	CHECK(host_log_has("not enabled in this selection: iopmp"),
 	      "a name closed by the selection is listed once");
 
@@ -430,8 +420,8 @@ int main(void)
 	      "2 NOT RUN rows (saw %d)", host_log_count_of("NOT RUN"));
 	CHECK_NO_HISTORY("fresh summary");
 
-	/* --- 4. run all：四个 manual 套件只提示、不启动 ------------------ */
-	printf("[4] run all: only the safe parent runs; manual suites are "
+	/* --- 4. run all：唯一的 manual 套件只提示、不启动 ---------------- */
+	printf("[4] run all: only the safe parent runs; the manual suite is "
 	       "named\n");
 	host_log_reset();
 	{
@@ -446,13 +436,10 @@ int main(void)
 	CHECK(host_ran_times("spif") == 1,
 	      "the safe suite runs once in a batch (got %d)",
 	      host_ran_times("spif"));
-	CHECK(host_ran_times("qspi_flash_id") == 0 &&
-		      host_ran_times("qspi_flash_rw") == 0 &&
-		      host_ran_times("qspi_flash_stg") == 0 &&
-		      host_ran_times("qspi_flash_calib") == 0,
-	      "no manual suite may start in a batch");
-	CHECK(host_log_count_of("manual: 'itest run qspi_flash'") == 4,
-	      "each manual suite must point at its parent selection_id "
+	CHECK(host_ran_times("qspi_flash") == 0,
+	      "the manual suite may not start in a batch");
+	CHECK(host_log_count_of("manual: 'itest run qspi_flash'") == 1,
+	      "the manual suite must point at its parent selection_id "
 	      "(saw %d)", host_log_count_of("manual: 'itest run qspi_flash'"));
 	itest_run_summary();
 	CHECK(row_is("spif", "PASS") && row_is("spif", "3/3"),
@@ -464,8 +451,8 @@ int main(void)
 						      "(none)");
 	CHECK_NO_DIAG("batch");
 
-	/* --- 5. run qspi_flash：四套件按真实 case 数聚合 ----------------- */
-	printf("[5] run qspi_flash: 8/8 + 10/10 + 10/10 + 6/6 = 34/34\n");
+	/* --- 5. run qspi_flash：单套件按真实 case 数聚合 ----------------- */
+	printf("[5] run qspi_flash: one suite, 34/34\n");
 	host_log_reset();
 	{
 		int calls = host_rsync_calls();
@@ -482,28 +469,16 @@ int main(void)
 	}
 	CHECK(host_log_has("cpu2: 0 case expected for 'qspi_flash'"),
 	      "the legal 0/0 shape must be stated");
-	CHECK(host_ran_times("qspi_flash_id") == 1 &&
-		      host_ran_times("qspi_flash_rw") == 1 &&
-		      host_ran_times("qspi_flash_stg") == 1 &&
-		      host_ran_times("qspi_flash_calib") == 1,
-	      "all four suites must run exactly once each");
-	/* 每套件一条自己的结果行，数字来自真实注册用例数。 */
-	CHECK(suite_row_is("qspi_flash_id", "PASS (8/8)"),
-	      "qspi_flash_id must report 8/8, got: %s",
-	      (suite_row_of("qspi_flash_id") != NULL) ?
-		      suite_row_of("qspi_flash_id") : "(none)");
-	CHECK(suite_row_is("qspi_flash_rw", "PASS (10/10)"),
-	      "qspi_flash_rw must report 10/10, got: %s",
-	      (suite_row_of("qspi_flash_rw") != NULL) ?
-		      suite_row_of("qspi_flash_rw") : "(none)");
-	CHECK(suite_row_is("qspi_flash_stg", "PASS (10/10)"),
-	      "qspi_flash_stg must report 10/10, got: %s",
-	      (suite_row_of("qspi_flash_stg") != NULL) ?
-		      suite_row_of("qspi_flash_stg") : "(none)");
-	CHECK(suite_row_is("qspi_flash_calib", "PASS (6/6)"),
-	      "qspi_flash_calib must report 6/6, got: %s",
-	      (suite_row_of("qspi_flash_calib") != NULL) ?
-		      suite_row_of("qspi_flash_calib") : "(none)");
+	CHECK(host_ran_times("qspi_flash") == 1,
+	      "the single suite must run exactly once");
+	/* 一条套件结果行，数字来自真实注册用例数。 */
+	CHECK(suite_row_is("qspi_flash", "PASS (34/34)"),
+	      "qspi_flash must report 34/34, got: %s",
+	      (suite_row_of("qspi_flash") != NULL) ?
+		      suite_row_of("qspi_flash") : "(none)");
+	CHECK(host_log_count_of("[itest] qspi_flash") == 1,
+	      "one suite result row for the single suite (saw %d)",
+	      host_log_count_of("[itest] qspi_flash"));
 	CHECK(host_log_has("===== 'qspi_flash' done -> PASS ====="),
 	      "a single parent run closes with its own line");
 
@@ -539,10 +514,10 @@ int main(void)
 		      host_log_find_last("summary:") : "(none)");
 	CHECK_NO_HISTORY("after one full group");
 
-	/* --- 6. 两个跨套件失败：32/34，两条都展开、其余不动 ------------- */
-	printf("[6] two failures in two suites -> 32/34, both expanded\n");
-	host_set_test_fail("qspi_flash_id", "sfdp_header");
-	host_set_test_fail("qspi_flash_calib", "set_freq_zero_silent");
+	/* --- 6. 同一套件两个失败：32/34，两条都展开、其余不动 ------------ */
+	printf("[6] two failures in the suite -> 32/34, both expanded\n");
+	host_set_test_fail("qspi_flash", "id_sfdp_header");
+	host_set_test_fail("qspi_flash", "calib_set_freq_zero_silent");
 	host_log_reset();
 	{
 		int rc = itest_run_group("qspi_flash");
@@ -559,40 +534,33 @@ int main(void)
 	CHECK(row_is("qspi_flash", "cpu1=fail"),
 	      "the endpoint status must be shown, got: %s",
 	      (row_of("qspi_flash") != NULL) ? row_of("qspi_flash") : "(none)");
-	/* 只有失败的那两条被展开，且各自指向自己的套件。 */
-	CHECK(logical_row_is("qspi_flash_id/sfdp_header", "FAIL") &&
-		      logical_row_is("qspi_flash_id/sfdp_header",
+	/* 只有失败的那两条被展开，且都指向唯一的套件。 */
+	CHECK(logical_row_is("qspi_flash/id_sfdp_header", "FAIL") &&
+		      logical_row_is("qspi_flash/id_sfdp_header",
 				     "reason=assertion failed") &&
-		      logical_row_is("qspi_flash_id/sfdp_header",
-				     "suite=qspi_flash_id"),
+		      logical_row_is("qspi_flash/id_sfdp_header",
+				     "suite=qspi_flash"),
 	      "the first failure must be expanded, got: %s",
-	      (logical_row_of("qspi_flash_id/sfdp_header") != NULL) ?
-		      logical_row_of("qspi_flash_id/sfdp_header") : "(none)");
-	CHECK(logical_row_is("qspi_flash_calib/set_freq_zero_silent", "FAIL") &&
-		      logical_row_is("qspi_flash_calib/set_freq_zero_silent",
-				     "suite=qspi_flash_calib"),
+	      (logical_row_of("qspi_flash/id_sfdp_header") != NULL) ?
+		      logical_row_of("qspi_flash/id_sfdp_header") : "(none)");
+	CHECK(logical_row_is("qspi_flash/calib_set_freq_zero_silent", "FAIL") &&
+		      logical_row_is("qspi_flash/calib_set_freq_zero_silent",
+				     "suite=qspi_flash"),
 	      "the second failure must be expanded too, got: %s",
-	      (logical_row_of("qspi_flash_calib/set_freq_zero_silent") !=
+	      (logical_row_of("qspi_flash/calib_set_freq_zero_silent") !=
 		       NULL) ?
-		      logical_row_of("qspi_flash_calib/set_freq_zero_silent") :
+		      logical_row_of("qspi_flash/calib_set_freq_zero_silent") :
 		      "(none)");
-	CHECK(logical_row_of("qspi_flash_rw/write_read_len1") == NULL,
+	CHECK(logical_row_of("qspi_flash/rw_write_read_len1") == NULL,
 	      "PASS logical cases must not be expanded");
 	CHECK(host_log_count_of("[itest]     ") == 2,
 	      "exactly two expanded logical rows (saw %d)",
 	      host_log_count_of("[itest]     "));
-	/* 套件层：只有出问题的两套件变红，另外两套仍是满分。 */
-	CHECK(suite_row_is("qspi_flash_id", "FAIL (7/8)"),
-	      "qspi_flash_id must read 7/8, got: %s",
-	      (suite_row_of("qspi_flash_id") != NULL) ?
-		      suite_row_of("qspi_flash_id") : "(none)");
-	CHECK(suite_row_is("qspi_flash_calib", "FAIL (5/6)"),
-	      "qspi_flash_calib must read 5/6, got: %s",
-	      (suite_row_of("qspi_flash_calib") != NULL) ?
-		      suite_row_of("qspi_flash_calib") : "(none)");
-	CHECK(suite_row_is("qspi_flash_rw", "PASS (10/10)") &&
-		      suite_row_is("qspi_flash_stg", "PASS (10/10)"),
-	      "the untouched suites must stay green");
+	/* 套件层：唯一套件变红，其余 32 条仍是 PASS。 */
+	CHECK(suite_row_is("qspi_flash", "FAIL (32/34)"),
+	      "qspi_flash must read 32/34, got: %s",
+	      (suite_row_of("qspi_flash") != NULL) ?
+		      suite_row_of("qspi_flash") : "(none)");
 	{
 		unsigned rows = 0, pass = 0, fail = 0, other = 0;
 

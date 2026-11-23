@@ -41,7 +41,7 @@
 	X(4u, "spif", "spif", "spif", "spif", 120000u, "") \
 	X(5u, "app_iwdg", "app_iwdg", "app_iwdg", "app_iwdg", 120000u, "") \
 	X(6u, "emmc", "emmc", "emmc", "emmc_app_cpu_guard,emmc_block_data", 240000u, "") \
-	X(7u, "qspi_flash", "qspi_flash", "qspi_flash", "qspi_flash_rw", 120000u, "") \
+	X(7u, "qspi_flash", "qspi_flash", "qspi_flash", "qspi_flash", 120000u, "") \
 
 #define ITEST_CATALOG_PARENT_COUNT 8
 
@@ -107,8 +107,8 @@
 	X(43u, 5u, "app_iwdg/test_load_ticks_1000ms", "single", 1u, 1u, 1u) \
 	X(44u, 6u, "emmc_block_data", "single", 1u, 2u, 1u) \
 	X(45u, 6u, "emmc_app_cpu_guard", "single", 1u, 1u, 1u) \
-	X(46u, 7u, "qspi_flash_rw/write_read_len1", "single", 1u, 1u, 1u) \
-	X(47u, 7u, "qspi_flash_rw/erase_sector_all_ff", "single", 1u, 1u, 1u) \
+	X(46u, 7u, "qspi_flash/rw_write_read_len1", "single", 1u, 1u, 1u) \
+	X(47u, 7u, "qspi_flash/rw_erase_sector_all_ff", "single", 1u, 1u, 1u) \
 
 #define ITEST_CATALOG_CASE_COUNT 83
 
@@ -195,8 +195,8 @@
 	X(0xb1c7451bu, 6u, 2u, "emmc_block_data", "disk_present_and_init", "manual", 0x08u, "emmc_block_data") \
 	X(0x85329c93u, 6u, 2u, "emmc_block_data", "write_read_scratch_single", "manual", 0x08u, "emmc_block_data") \
 	X(0xdbaece32u, 6u, 2u, "emmc_app_cpu_guard", "guard_matches_driver_behavior", "manual", 0x08u, "emmc_app_cpu_guard") \
-	X(0x6255e53fu, 7u, 2u, "qspi_flash_rw", "write_read_len1", "manual", 0x08u, "qspi_flash_rw/write_read_len1") \
-	X(0x450959d2u, 7u, 2u, "qspi_flash_rw", "erase_sector_all_ff", "manual", 0x08u, "qspi_flash_rw/erase_sector_all_ff") \
+	X(0xd5e5b65fu, 7u, 2u, "qspi_flash", "rw_write_read_len1", "manual", 0x08u, "qspi_flash/rw_write_read_len1") \
+	X(0xfaaef7b2u, 7u, 2u, "qspi_flash", "rw_erase_sector_all_ff", "manual", 0x08u, "qspi_flash/rw_erase_sector_all_ff") \
 
 #define ITEST_CATALOG_OFF_COUNT 9
 

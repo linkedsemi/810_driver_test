@@ -1,0 +1,135 @@
+=== cpu1 ===
+bin: zephyr_flash_bram_xip_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin  size=638976 md5=99846d6054ea0eab7f6f41c6276abbb0 sha256=5c4e5d56b765f121cea12e187b35c43fb8c9090bf7289e9591039a5d6201691f
+bin: zephyr_flash_lsqsh_evb_2os_cpu1_xip_lsqsh_cpu1.bin  size=573440 md5=f5d3da1828075003dc13b4a657528a39 sha256=c4d756e0587d8e50ffed08feb08b39a0656440d6bf83c5963144539f8e1b3be9
+map: _image_ram_start     0x100c0000
+map: _image_ram_end       0x10138000
+map: __rom_region_start   0x08010100
+map: __rom_region_end     0x0809c000
+map: _image_ram_size      0x00078000
+map: __rom_region_size    0x0008bf00
+
+--- DMA consumers (dmas=) ---
+spi@4006e000                 dmas=< &dmac2 0x6 0xa3 >, < &dmac2 0x6 0xa4 >  dma-names="rx", "tx"  status="disabled"  compatible="snps,designware-spi"
+spi@4006e400                 dmas=< &dmac2 0x7 0xa5 >, < &dmac2 0x7 0xa6 >  dma-names="rx", "tx"  status="disabled"  compatible="snps,designware-spi"
+spif@40070000                dmas=< &dmac1 0x0 0xae >  dma-names="rx"  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40072000                dmas=< &dmac1 0x1 0xaf >  dma-names="rx"  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40074000                dmas=< &dmac2 0x0 0xb0 >  dma-names="rx"  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40076000                dmas=< &dmac2 0x1 0xb1 >  dma-names="rx"  status="disabled"  compatible="linkedsemi,spi-filter"
+
+--- IRQ users (interrupts=) ---
+caseopen@4006f044            irq=< 0x15 0x3 >  status="disabled"  compatible="linkedsemi,caseopen"
+dmac@40041000                irq=< 0x22 0x3 >  status="disabled"  compatible="linkedsemi,dma", "snps,designware-dma-2.20a"
+dmac@40042000                irq=< 0x23 0x3 >  status="disabled"  compatible="linkedsemi,dma", "snps,designware-dma-2.20a"
+pin-controller@4006f080      irq=< 0x13 0x3 >, < 0x17 0x3 >  status=okay  compatible="linkedsemi,lsqsh-pinctrl"
+sgpiom@40097000              irq=< 0x97 0x3 >  status="disabled"  compatible="linkedsemi,sgpiom"
+sgpiom@40097400              irq=< 0x98 0x3 >  status="disabled"  compatible="linkedsemi,sgpiom"
+machine-timer@e0004000       irq=< 0x7 0x0 >  status=okay  compatible="linkedsemi,machine-timer"
+sha512@40005000              irq=< 0x50 0x3 >  status="disabled"  compatible="linkedsemi,sha512"
+otbn@40010000                irq=< 0x36 0x3 >  status="disabled"  compatible="linkedsemi,otbn-crypto"
+sha256@40002800              irq=< 0x33 0x3 >  status="disabled"  compatible="linkedsemi,sha256"
+dwtrng@40004000              irq=< 0x35 0x3 >  status="okay"  compatible="linkedsemi,ls-dwtrng"
+trng@400a2000                irq=< 0xaa 0x3 >  status="okay"  compatible="linkedsemi,ls-apb-trng"
+aes256@40029000              irq=< 0x32 0x3 >  status="disabled"  compatible="linkedsemi,aes256"
+cap@40082400                 irq=< 0x5f 0x3 >  status="disabled"  compatible="linkedsemi,ls-cap"
+sm4@40029400                 irq=< 0x34 0x3 >  status="disabled"  compatible="linkedsemi,sm4"
+espi@40045000                irq=< 0x24 0x3 >  status="disabled"  compatible="linkedsemi,ls-espi"
+host_vuart1@40087800         irq=< 0x80 0x3 >  status="disabled"  compatible="linkedsemi,ls-host-vuart"
+watchdog@400a1800            irq=< 0x93 0x4 >  status="okay"  compatible="linkedsemi,ls-watchdog"
+watchdog@40099000            irq=< 0x94 0x4 >  status="disabled"  compatible="linkedsemi,ls-watchdog"
+watchdog@4002f800            irq=< 0x11 0x4 >  status="okay"  compatible="linkedsemi,ls-watchdog"
+espi@40046000                irq=< 0x25 0x3 >  status="disabled"  compatible="linkedsemi,ls-espi"
+lpc@40047000                 irq=< 0x26 0x3 >  status="disabled"  compatible="linkedsemi,ls-lpc"
+lpc@40048000                 irq=< 0x27 0x3 >  status="disabled"  compatible="linkedsemi,ls-lpc"
+i2c@400a0000                 irq=< 0x60 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40083400                 irq=< 0x61 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40083800                 irq=< 0x62 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40083c00                 irq=< 0x63 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40084000                 irq=< 0x64 0x3 >  status="okay"  compatible="linkedsemi,ls-i2c"
+i2c@40084400                 irq=< 0x65 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40084800                 irq=< 0x66 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40084C00                 irq=< 0x67 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40085000                 irq=< 0x68 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40085400                 irq=< 0x69 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40085800                 irq=< 0x6a 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40085C00                 irq=< 0x6b 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40086000                 irq=< 0x6c 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40086400                 irq=< 0x6d 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40086800                 irq=< 0x6e 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+i2c@40086c00                 irq=< 0x6f 0x3 >  status="disabled"  compatible="linkedsemi,ls-i2c"
+rtc@4006fc00                 irq=< 0x10 0x3 >  status="disabled"  compatible="linkedsemi,ls-rtc"
+uart@400a1000                irq=< 0x7e 0x3 >  status="disabled"  compatible="linkedsemi,ls-uart"
+uart@40087400                irq=< 0x7f 0x3 >  status="disabled"  compatible="linkedsemi,ls-uart"
+uart@40087800                irq=< 0x80 0x3 >  status="okay"  compatible="ns16550"
+uart@40087c00                irq=< 0x81 0x3 >  status="disabled"  compatible="ns16550"
+uart@40088000                irq=< 0x82 0x3 >  status="disabled"  compatible="ns16550"
+uart@40088400                irq=< 0x83 0x3 >  status="disabled"  compatible="ns16550"
+uart@40088800                irq=< 0x84 0x3 >  status="disabled"  compatible="ns16550"
+uart@40088c00                irq=< 0x85 0x3 >  status="disabled"  compatible="ns16550"
+uart@40089000                irq=< 0x86 0x3 >  status="disabled"  compatible="ns16550"
+uart@40089400                irq=< 0x87 0x3 >  status="disabled"  compatible="ns16550"
+uart@40089800                irq=< 0x88 0x3 >  status="disabled"  compatible="ns16550"
+uart@40089c00                irq=< 0x89 0x3 >  status="disabled"  compatible="ns16550"
+ethernet@40064000            irq=< 0x28 0x3 >  status="okay"  compatible="linkedsemi,ethernet", "snps,designware-ethernet"
+ethernet@40066000            irq=< 0x2b 0x3 >  status="disabled"  compatible="linkedsemi,ethernet", "snps,designware-ethernet"
+qspi2@40040000               irq=< 0x20 0x3 >  status="disabled"  compatible="linkedsemi,ls-qspi"
+spi@4008a000                 irq=< 0x8a 0x3 >  status="okay"  compatible="linkedsemi,ls-spi"
+spi@4008a400                 irq=< 0x8b 0x3 >  status="okay"  compatible="linkedsemi,ls-spi"
+spi@4006e000                 irq=< 0x43 0x3 >  status="disabled"  compatible="snps,designware-spi"
+spi@4006e400                 irq=< 0x44 0x3 >  status="disabled"  compatible="snps,designware-spi"
+peci@4008d800                irq=< 0xa8 0x3 >  status="disabled"  compatible="linkedsemi,ls-peci"
+peci@4008dc00                irq=< 0xa9 0x3 >  status="disabled"  compatible="linkedsemi,ls-peci"
+sdhci@40049000               irq=< 0x2e 0x3 >  status="okay"  compatible="linkedsemi,sdhci"
+sdhci@4004a000               irq=< 0x30 0x3 >  status="disabled"  compatible="linkedsemi,sdhci"
+jtag@40092000                irq=< 0x9f 0x3 >  status="disabled"  compatible="linkedsemi,ls-jtag"
+jtag@40092400                irq=< 0xa0 0x3 >  status="disabled"  compatible="linkedsemi,ls-jtag"
+jtag@40092800                irq=< 0xa1 0x3 >  status="disabled"  compatible="linkedsemi,ls-jtag"
+i3c@400a0800                 irq=< 0x70 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40093400                 irq=< 0x71 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40093800                 irq=< 0x72 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40093c00                 irq=< 0x73 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40094000                 irq=< 0x74 0x6 >  status="okay"  compatible="linkedsemi,i3c"
+i3c@40094400                 irq=< 0x75 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40094800                 irq=< 0x76 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40094c00                 irq=< 0x77 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40095000                 irq=< 0x78 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40095400                 irq=< 0x79 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40095800                 irq=< 0x7a 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40095c00                 irq=< 0x7b 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40096000                 irq=< 0x7c 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+i3c@40096400                 irq=< 0x7d 0x7 >  status="disabled"  compatible="linkedsemi,i3c"
+usb2: zephyr_udc0: usb@40050000 irq=< 0x1d 0x3 >  status="okay"  compatible="snps,dwc3"
+usb@40043000                 irq=< 0x1c 0x3 >  status="disabled"  compatible="linkedsemi,ls-fs-usb"
+adc@4008b000                 irq=< 0x8c 0x3 >  status="disabled"  compatible="linkedsemi,ls-adc"
+adc@4008b400                 irq=< 0x8d 0x3 >  status="disabled"  compatible="linkedsemi,ls-adc"
+mbox                         irq=< 0x1a 0x3 >  status=okay  compatible="linkedsemi,mbox"
+qspi@40000000                irq=< 0x3 0x3 >  status=okay  compatible="linkedsemi,ls-flash-controller"
+i2cf@40090000                irq=< 0x9b 0x3 >  status="disabled"  compatible="linkedsemi,i2c-filter"
+i2cf@40090800                irq=< 0x9c 0x3 >  status="disabled"  compatible="linkedsemi,i2c-filter"
+i2cf@40091000                irq=< 0x9d 0x3 >  status="disabled"  compatible="linkedsemi,i2c-filter"
+i2cf@40091800                irq=< 0x9e 0x3 >  status="disabled"  compatible="linkedsemi,i2c-filter"
+spif@40070000                irq=< 0x47 0x3 >  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40072000                irq=< 0x48 0x3 >  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40074000                irq=< 0x49 0x3 >  status="disabled"  compatible="linkedsemi,spi-filter"
+spif@40076000                irq=< 0x4a 0x3 >  status="disabled"  compatible="linkedsemi,spi-filter"
+tpm_spis@4000c000            irq=< 0x38 0x3 >, < 0x39 0x3 >  status="okay"  compatible="linkedsemi,spid"
+tpm_spis@4000e000            irq=< 0x3a 0x3 >, < 0x3b 0x3 >  status="okay"  compatible="linkedsemi,spid"
+
+--- flash partitions ---
+partition@0                  label="sbl"  reg=< 0x0 0xe000 >  status=-
+partition@e000               label="sbl_env"  reg=< 0xe000 0x2000 >  status=-
+partition@10000              label="a_sec_image"  reg=< 0x10000 0xf0000 >  status=-
+partition@100000             label="a_app_image"  reg=< 0x100000 0xc00000 >  status=-
+partition@d00000             label="a_rofs"  reg=< 0xd00000 0x200000 >  status=-
+partition@f00000             label="rwfs"  reg=< 0xf00000 0x210000 >  status=-
+partition@1110000            label="b_sec_image"  reg=< 0x1110000 0xf0000 >  status=-
+partition@1200000            label="b_app_image"  reg=< 0x1200000 0xc00000 >  status=-
+partition@1e00000            label="b_rofs"  reg=< 0x1e00000 0x200000 >  status=-
+partition@200000             label="test_scratch"  reg=< 0x200000 0x80000 >  status=-
+iopmp_peer_partitions@100c0000 label="cpu1_sram"  reg=< 0x100c0000 0x0 0x80000 >  status=-
+iopmp_peer_partitions@0      label="all_peer"  reg=< 0x0 0x4 0x0 >  status=-
+iopmp_self_partitions@40002800 label="calc_sha_trng"  reg=< 0x40002800 0x0 0x5800 >  status=-
+iopmp_self_partitions@40022028 label="sec_cpu_intr"  reg=< 0x40022028 0x0 0x8 >  status=-
+iopmp_self_partitions@40029000 label="calc_aes"  reg=< 0x40029000 0x0 0x800 >  status=-
+iopmp_self_partitions@400a0000 label="i2c1"  reg=< 0x400a0000 0x0 0x1000 >  status=-
+iopmp_self_partitions@40000000 label="per1"  reg=< 0x40000000 0x0 0x40000 >  status=-
+iopmp_self_partitions@0      label="all_self"  reg=< 0x0 0x4 0x0 >  status=-

@@ -6,6 +6,11 @@
 
 > 本包取代 `itest_handoff-driver_test-2026-11-16-r2.zip`（仅 driver_test 范围）。
 
+> **历史（2026-11-18 已删除，仅留痕）**：本文中的 `crypto_test` 段落记录的是
+> 2026-11-16 交付包的内容；`crypto_test` app 已于 2026-11-18 删除（归档在
+> `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`）。当前唯一 app =
+> `driver_test`，现行交付面以 `apps/itest/README.md` 为准。
+
 ## 1. 变更文件
 
 ### 1.1 framework —— 需整批同步
@@ -35,8 +40,9 @@
 | `cpu1/src/test_i2c_pure_controller/{i2c_pure_master.c,i2c_pure_test_protocol.h,suite.yaml}` | 测试代码 | `I2C_WAVE_ROUNDS 100→20`；多 restart 用例暂时屏蔽 |
 | `cpu2/src/test_i2c_pure_target/{i2c_pure_target.c,i2c_pure_test_protocol.h}` | 测试代码 | 同上（target 侧） |
 | `cpu1/src/test_app_iwdg_reset/`、`cpu2/src/glue/app_iwdg_reset.c` | 测试包 | cpu1 经控制面让 cpu2 的 app_iwdg 复位并核对 RESET_INFO |
+| `packs.cmake`（cpu1） | 装配 | **移除 `iopmp` 组**：IOPMP 在 cpu2 启动后由 SoC 驱动固定使能，不允许再改寄存器；`iopmp_probe`（只做越权访问探针）保留为手动组 |
 
-### 1.3 crypto_test
+### 1.3 crypto_test ——历史（2026-11-18 已删除，仅留痕）
 
 | 文件 | 类别 | 说明 |
 |---|---|---|

@@ -1,0 +1,14 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * OTBN scheme test overlay: single-core console on uart1 (the harness reads
+ * this port) and the shared GPIO toggle fragment.
+ */
+
+/ {
+	chosen {
+		zephyr,console = &uart1;
+	};
+};
+
+#include "../../../common/gpio_toggle.dtsi"

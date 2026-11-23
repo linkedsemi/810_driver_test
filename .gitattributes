@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# 2026-11-18（prot Q6）：测试源码统一 LF。
+#
+# 跨仓 diff（prot ↔ itest）此前被 CRLF/LF 噪声淹没：`core.autocrlf=true` 的
+# Windows checkout 让两侧同名文件在每个行尾都不同（spif_test.c 的 8 行真实
+# 差异被虚增为 2066 行）。这里把测试层与框架源码钉成 LF，平台/构建文件保持
+# 仓库现状。
+#
+# 注意：规则只影响新的 checkout / `git add --renormalize`；已存在的工作区
+# 文件不会自动改写。
+
+apps/itest/**/src/test_*/**/*.c   text eol=lf
+apps/itest/**/src/test_*/**/*.h   text eol=lf
+apps/itest/framework/**/*.c       text eol=lf
+apps/itest/framework/**/*.h       text eol=lf
+apps/itest/framework/**/*.py      text eol=lf
+*.yaml                            text eol=lf

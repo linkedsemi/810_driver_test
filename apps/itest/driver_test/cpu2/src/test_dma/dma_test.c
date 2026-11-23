@@ -21,6 +21,7 @@
 #include "ztest_glue.h"
 
 #define DMA_NODE DT_NODELABEL(dmac1)
+#define DMA2_NODE DT_NODELABEL(dmac2)
 #define DMA_CHANNEL 0  /* 固定通道号，规避 dma_request_channel magic bug */
 #define TRANSFER_SIZE 256
 /* block_size 按官方 API = 字节数（source_data_size=1 时字节数==block_ts 次数，
@@ -41,6 +42,24 @@ static void *dma_test_setup(void)
 {
 	dma_dev = DEVICE_DT_GET(DMA_NODE);
 	zassert_true(device_is_ready(dma_dev), "dmac1 not ready");
+
+	/* 资源隔离（prot feedback §2.4 D / KNOWN_ISSUES #201）：
+	 * dmac1 的 ch0/ch1 在 DT 里归 spif1/spif2；spif 的 cyclic DMA 只有
+	 * start、没有 stop，跑过 spi_spif 后这两个通道会永久停在
+	 * DW_DMA_ACTIVE。之后本组再 dma_config/start 就会失败。
+	 * 这里先无条件 stop 一次回收（通道空闲时 dma_stop 是 no-op）。 */
+	(void)dma_stop(dma_dev, 0);
+	(void)dma_stop(dma_dev, 1);
+
+	/* 同一坑在 dmac2 上也存在：spif3/spif4 的 cyclic DMA 用 dmac2 ch0/ch1，
+	 * 而本套件的 dmac2 用例固定用 ch0。一并回收，保证组顺序无关。 */
+	const struct device *dev2 = DEVICE_DT_GET(DMA2_NODE);
+
+	if (device_is_ready(dev2)) {
+		(void)dma_stop(dev2, 0);
+		(void)dma_stop(dev2, 1);
+	}
+
 	return NULL;
 }
 
@@ -264,8 +283,6 @@ ZTEST(dma, test_dma_invalid_channel)
 
 /* dmac2（0x40042000，与 dmac1 同 compatible、同 8 通道）：
  * 既有用例全部只跑 dmac1；本项需 app.overlay 追加 `&dmac2 { status="okay"; };`。 */
-#define DMA2_NODE DT_NODELABEL(dmac2)
-
 static volatile bool dma2_done;
 static volatile int dma2_status;
 
@@ -289,7 +306,8 @@ static void dma_ch_callback(const struct device *dev, void *arg,
 	ARG_UNUSED(dev);
 	ARG_UNUSED(arg);
 
-	if (id < 2) {
+	/* 只认本套件用的 ch0/ch1；按显式通道号比较（prot §2.4 D 的等价重写）。 */
+	if (id == 0 || id == 1) {
 		dma_ch_status[id] = status;
 		dma_ch_done[id] = true;
 	}

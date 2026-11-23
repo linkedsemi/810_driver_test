@@ -72,13 +72,42 @@ class Capture:
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
+    def _reopen(self, exc):
+        """读异常后按原端口/波特率重连（KNOWN_ISSUES #193）。
+
+        静默 break 会让 reader 线程无声死亡，主线程只看到切片冻结，报告易被
+        误读成"板子无输出"。返回 False 表示 stop 已置位（调用方应退出）。
+        """
+        print(f"[capture] serial read error on {self.port}: {exc}; reopening",
+              flush=True)
+        try:
+            if self._ser:
+                self._ser.close()
+        except Exception:
+            pass
+        backoff = 0.5
+        while not self._stop.is_set():
+            try:
+                self._ser.open()
+                print(f"[capture] serial {self.port} reopened", flush=True)
+                return True
+            except Exception as exc2:
+                print(f"[capture] serial {self.port} reopen failed: {exc2}; "
+                      f"retry in {backoff:.1f}s", flush=True)
+                self._stop.wait(backoff)
+                backoff = min(backoff * 2, 5.0)
+        return False
+
     def _run(self):
         buf = b""
         while not self._stop.is_set():
             try:
                 chunk = self._ser.read(256)
-            except Exception:
-                break
+            except Exception as exc:
+                if not self._reopen(exc):
+                    break
+                buf = b""
+                continue
             if not chunk:
                 continue
             buf += chunk

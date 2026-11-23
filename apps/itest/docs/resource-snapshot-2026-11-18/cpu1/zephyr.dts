@@ -1,0 +1,3871 @@
+/dts-v1/;
+
+/ {
+	#address-cells = < 0x1 >;
+	#size-cells = < 0x1 >;
+	cpus {
+		#address-cells = < 0x1 >;
+		#size-cells = < 0x0 >;
+		cpu1: cpu@0 {
+			device_type = "cpu";
+			compatible = "linkedsemi,riscv";
+			riscv,isa = "rv32imafcxp";
+			reg = < 0x0 >;
+			clock-frequency = < 0x23c34600 >;
+			cpu-power-states = < &idle &lp0 >;
+			status = "okay";
+		};
+		cpu2: cpu@1 {
+			device_type = "cpu";
+			compatible = "linkedsemi,riscv";
+			riscv,isa = "rv32imafcxp";
+			reg = < 0x1 >;
+			clock-frequency = < 0x23c34600 >;
+			cpu-power-states = < &idle &lp0 >;
+			status = "disabled";
+		};
+	};
+	soc: soc {
+		compatible = "simpe-bus";
+		#address-cells = < 0x1 >;
+		#size-cells = < 0x1 >;
+		interrupt-parent = < &intc >;
+		psram: memory@18000000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = < 0x18000000 0x800000 >;
+			zephyr,memory-region = "PSRAM";
+			status = "disabled";
+		};
+		intc: interrupt-controller {
+			compatible = "linkedsemi,riscv,e906-intc";
+			#address-cells = < 0x0 >;
+			#interrupt-cells = < 0x2 >;
+			interrupt-controller;
+			phandle = < 0x3 >;
+		};
+		cctl_sysc_sec_cpu: clock-controller@40022000 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x40022000 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x10 >;
+		};
+		cctl_sysc_sec_per: clock-controller@400a7c00 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x400a7c00 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x13 >;
+		};
+		cctl_sysc_sec_pmu: clock-controller@4002f000 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x4002f000 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x2e >;
+		};
+		cctl_sysc_app_cpu: clock-controller@40062000 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x40062000 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x4 >;
+		};
+		cctl_sysc_app_per: clock-controller@4008fc00 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x4008fc00 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x6 >;
+		};
+		cctl_sysc_app_pmu: clock-controller@4006f000 {
+			compatible = "linkedsemi,ls-cctl";
+			reg = < 0x4006f000 0x400 >;
+			#clock-cells = < 0x3 >;
+			status = "okay";
+			phandle = < 0x74 >;
+		};
+		caseopen: caseopen@4006f044 {
+			compatible = "linkedsemi,caseopen";
+			reg = < 0x4006f044 0x4 >;
+			interrupts = < 0x15 0x3 >;
+			#hwmon-in-cells = < 0x1 >;
+			status = "disabled";
+		};
+		rctl_sysc_sec_cpu: reset-controller@40022000 {
+			compatible = "linkedsemi,rctl";
+			reg = < 0x40022000 0x400 >;
+			#reset-cells = < 0x1 >;
+			status = "okay";
+			phandle = < 0x11 >;
+		};
+		rctl_sysc_sec_per: reset-controller@400a7c00 {
+			compatible = "linkedsemi,rctl";
+			reg = < 0x400a7c00 0x400 >;
+			#reset-cells = < 0x1 >;
+			status = "okay";
+			phandle = < 0x14 >;
+		};
+		rctl_sysc_app_cpu: reset-controller@40062000 {
+			compatible = "linkedsemi,rctl";
+			reg = < 0x40062000 0x400 >;
+			#reset-cells = < 0x1 >;
+			status = "okay";
+			phandle = < 0x5 >;
+		};
+		rctl_sysc_app_per: reset-controller@4008fc00 {
+			compatible = "linkedsemi,rctl";
+			reg = < 0x4008fc00 0x400 >;
+			#reset-cells = < 0x1 >;
+			status = "okay";
+			phandle = < 0x7 >;
+		};
+		dmac1: dmac@40041000 {
+			compatible = "linkedsemi,dma", "snps,designware-dma-2.20a";
+			reg = < 0x40041000 0x1000 >;
+			#dma-cells = < 0x2 >;
+			interrupts = < 0x22 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0xe 0xf >;
+			resets = < &rctl_sysc_app_cpu 0x7b800018 >;
+			interrupt-parent = < &intc >;
+			dma-channels = < 0x8 >;
+			dma-buf-addr-alignment = < 0x4 >;
+			dma-buf-size-alignment = < 0x20 >;
+			dma-copy-alignment = < 0x20 >;
+			ctlh-block-ts-mask = < 0x7ff >;
+			status = "disabled";
+			phandle = < 0xd3 >;
+		};
+		dmac2: dmac@40042000 {
+			compatible = "linkedsemi,dma", "snps,designware-dma-2.20a";
+			reg = < 0x40042000 0x1000 >;
+			#dma-cells = < 0x2 >;
+			interrupts = < 0x23 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0x10 0x11 >;
+			resets = < &rctl_sysc_app_cpu 0x8c000018 >;
+			interrupt-parent = < &intc >;
+			dma-channels = < 0x8 >;
+			dma-buf-addr-alignment = < 0x4 >;
+			dma-buf-size-alignment = < 0x20 >;
+			dma-copy-alignment = < 0x20 >;
+			ctlh-block-ts-mask = < 0x7ff >;
+			status = "disabled";
+			phandle = < 0xac >;
+		};
+		pinctrl: pin-controller@4006f080 {
+			compatible = "linkedsemi,lsqsh-pinctrl";
+			reg = < 0x4006f080 0x200 >;
+			interrupts = < 0x13 0x3 >, < 0x17 0x3 >;
+			interrupt-names = "cpu1", "cpu2";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x1 >;
+			gpioa: gpio@4006f180 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f180 0x20 >, < 0x4006f360 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0xa5 >;
+			};
+			gpiob: gpio@4006f1a0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f1a0 0x20 >, < 0x4006f368 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x2f >;
+			};
+			gpioc: gpio@4006f1c0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f1c0 0x20 >, < 0x4006f370 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+			};
+			gpiod: gpio@4006f1e0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f1e0 0x20 >, < 0x4006f378 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+			};
+			gpioe: gpio@4006f200 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f200 0x20 >, < 0x4006f380 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x3c >;
+			};
+			gpiof: gpio@4006f220 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f220 0x20 >, < 0x4006f388 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+			};
+			gpiog: gpio@4006f240 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f240 0x20 >, < 0x4006f390 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x8f >;
+			};
+			gpioh: gpio@4006f260 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f260 0x20 >, < 0x4006f398 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0xc0 >;
+			};
+			gpioi: gpio@4006f280 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f280 0x20 >, < 0x4006f3a0 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x25 >;
+			};
+			gpioj: gpio@4006f2a0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f2a0 0x20 >, < 0x4006f3a8 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x41 >;
+			};
+			gpiok: gpio@4006f2c0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f2c0 0x20 >, < 0x4006f3b0 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x5a >;
+			};
+			gpiom: gpio@4006f2e0 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f2e0 0x20 >, < 0x4006f3b8 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+			};
+			gpion: gpio@4006f300 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f300 0x20 >, < 0x4006f3c0 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0x5f >;
+			};
+			gpioq: gpio@4006f320 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f320 0x20 >, < 0x4006f3c8 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+				phandle = < 0xad >;
+			};
+			gpiot: gpio@4006f340 {
+				compatible = "linkedsemi,lsqsh-gpio";
+				gpio-controller;
+				#gpio-cells = < 0x2 >;
+				reg = < 0x4006f340 0x20 >, < 0x4006f3d0 0x8 >;
+				reg-names = "io_cfg", "io_val";
+				status = "okay";
+			};
+			sgpio1_mst_ck_pb07: sgpio1_mst_ck_pb07 {
+				pinmux = < 0x8217 >;
+				input-enable;
+				phandle = < 0x8 >;
+			};
+			sgpio1_mst_di_pb08: sgpio1_mst_di_pb08 {
+				pinmux = < 0x8218 >;
+				input-enable;
+				phandle = < 0x9 >;
+			};
+			i3c5_scl_pj10: i3c5_scl_pj10 {
+				pinmux = < 0x829a >;
+				input-enable;
+				drive-push-pull;
+				drive-strength = < 0x1 >;
+				bias-pull-up2;
+				phandle = < 0xba >;
+			};
+			i3c5_sda_pj11: i3c5_sda_pj11 {
+				pinmux = < 0x829b >;
+				input-enable;
+				drive-push-pull;
+				drive-strength = < 0x1 >;
+				bias-pull-up2;
+				phandle = < 0xbb >;
+			};
+			sgpio1_mst_do_pn00: sgpio1_mst_do_pn00 {
+				pinmux = < 0x82c0 >;
+				input-enable;
+				phandle = < 0xa >;
+			};
+			sgpio1_mst_ld_pn01: sgpio1_mst_ld_pn01 {
+				pinmux = < 0x82c1 >;
+				input-enable;
+				phandle = < 0xb >;
+			};
+			rgmii2_mdc_pa10: rgmii2_mdc_pa10 {
+				pinmux = < 0x830a >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x9c >;
+			};
+			rgmii2_mdio_pa11: rgmii2_mdio_pa11 {
+				pinmux = < 0x830b >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x9d >;
+			};
+			qspi2_csn_pc05: qspi2_csn_pc05 {
+				pinmux = < 0x8325 >;
+				input-enable;
+				phandle = < 0x9f >;
+			};
+			qspi2_dat0_pc06: qspi2_dat0_pc06 {
+				pinmux = < 0x8326 >;
+				input-enable;
+				phandle = < 0xa0 >;
+			};
+			qspi2_dat1_pc07: qspi2_dat1_pc07 {
+				pinmux = < 0x8327 >;
+				input-enable;
+				phandle = < 0xa1 >;
+			};
+			qspi2_dat2_pc08: qspi2_dat2_pc08 {
+				pinmux = < 0x8328 >;
+				input-enable;
+				phandle = < 0xa2 >;
+			};
+			qspi2_dat3_pc09: qspi2_dat3_pc09 {
+				pinmux = < 0x8329 >;
+				input-enable;
+				phandle = < 0xa3 >;
+			};
+			qspi2_sck_pc10: qspi2_sck_pc10 {
+				pinmux = < 0x832a >;
+				input-enable;
+				phandle = < 0xa4 >;
+			};
+			espi1_alert_n_pi09: espi1_alert_n_pi09 {
+				pinmux = < 0x8389 >;
+				input-enable;
+				phandle = < 0x26 >;
+			};
+			espi1_csn_pi10: espi1_csn_pi10 {
+				pinmux = < 0x838a >;
+				input-enable;
+				phandle = < 0x27 >;
+			};
+			espi1_sck_pi11: espi1_sck_pi11 {
+				pinmux = < 0x838b >;
+				input-enable;
+				phandle = < 0x28 >;
+			};
+			espi1_dat3_pi12: espi1_dat3_pi12 {
+				pinmux = < 0x838c >;
+				input-enable;
+				phandle = < 0x29 >;
+			};
+			espi1_dat2_pi13: espi1_dat2_pi13 {
+				pinmux = < 0x838d >;
+				input-enable;
+				phandle = < 0x2a >;
+			};
+			espi1_dat1_pi14: espi1_dat1_pi14 {
+				pinmux = < 0x838e >;
+				input-enable;
+				phandle = < 0x2b >;
+			};
+			espi1_dat0_pi15: espi1_dat0_pi15 {
+				pinmux = < 0x838f >;
+				input-enable;
+				phandle = < 0x2c >;
+			};
+			rgmii1_mdc_pk04: rgmii1_mdc_pk04 {
+				pinmux = < 0x83a4 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x8b >;
+			};
+			rgmii1_mdio_pk05: rgmii1_mdio_pk05 {
+				pinmux = < 0x83a5 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x8c >;
+			};
+			sgpio2_mst_ck_pk08: sgpio2_mst_ck_pk08 {
+				pinmux = < 0x83a8 >;
+				input-enable;
+				phandle = < 0xc >;
+			};
+			sgpio2_mst_ld_pk09: sgpio2_mst_ld_pk09 {
+				pinmux = < 0x83a9 >;
+				input-enable;
+				phandle = < 0xd >;
+			};
+			sgpio2_mst_do_pk10: sgpio2_mst_do_pk10 {
+				pinmux = < 0x83aa >;
+				input-enable;
+				phandle = < 0xe >;
+			};
+			sgpio2_mst_di_pk11: sgpio2_mst_di_pk11 {
+				pinmux = < 0x83ab >;
+				input-enable;
+				phandle = < 0xf >;
+			};
+			emmc_dat0_pm04: emmc_dat0_pm04 {
+				pinmux = < 0x83b4 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xae >;
+			};
+			emmc_dat1_pm05: emmc_dat1_pm05 {
+				pinmux = < 0x83b5 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xaf >;
+			};
+			emmc_dat2_pm06: emmc_dat2_pm06 {
+				pinmux = < 0x83b6 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb0 >;
+			};
+			emmc_dat3_pm07: emmc_dat3_pm07 {
+				pinmux = < 0x83b7 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb1 >;
+			};
+			emmc_dat4_pm08: emmc_dat4_pm08 {
+				pinmux = < 0x83b8 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb2 >;
+			};
+			emmc_dat5_pm09: emmc_dat5_pm09 {
+				pinmux = < 0x83b9 >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb3 >;
+			};
+			emmc_dat6_pm10: emmc_dat6_pm10 {
+				pinmux = < 0x83ba >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb4 >;
+			};
+			emmc_dat7_pm11: emmc_dat7_pm11 {
+				pinmux = < 0x83bb >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb5 >;
+			};
+			emmc_clk_pm12: emmc_clk_pm12 {
+				pinmux = < 0x83bc >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb6 >;
+			};
+			emmc_cmd_pm13: emmc_cmd_pm13 {
+				pinmux = < 0x83bd >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb7 >;
+			};
+			emmc_ds_pm14: emmc_ds_pm14 {
+				pinmux = < 0x83be >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb8 >;
+			};
+			emmc_rstn_pm15: emmc_rstn_pm15 {
+				pinmux = < 0x83bf >;
+				input-enable;
+				bias-pull-up;
+				drive-strength = < 0x3 >;
+				phandle = < 0xb9 >;
+			};
+			rgmii2_txck_pq07: rgmii2_txck_pq07 {
+				pinmux = < 0x83d7 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x90 >;
+			};
+			rgmii2_txctl_pq08: rgmii2_txctl_pq08 {
+				pinmux = < 0x83d8 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x91 >;
+			};
+			rgmii2_txd0_pq09: rgmii2_txd0_pq09 {
+				pinmux = < 0x83d9 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x92 >;
+			};
+			rgmii2_txd1_pq10: rgmii2_txd1_pq10 {
+				pinmux = < 0x83da >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x93 >;
+			};
+			rgmii2_txd2_pq11: rgmii2_txd2_pq11 {
+				pinmux = < 0x83db >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x94 >;
+			};
+			rgmii2_txd3_pq12: rgmii2_txd3_pq12 {
+				pinmux = < 0x83dc >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x95 >;
+			};
+			rgmii2_rxck_pq13: rgmii2_rxck_pq13 {
+				pinmux = < 0x83dd >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x96 >;
+			};
+			rgmii2_rxctl_pq14: rgmii2_rxctl_pq14 {
+				pinmux = < 0x83de >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x97 >;
+			};
+			rgmii2_rxd0_pq15: rgmii2_rxd0_pq15 {
+				pinmux = < 0x83df >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x98 >;
+			};
+			rgmii2_rxd1_pt00: rgmii2_rxd1_pt00 {
+				pinmux = < 0x83e0 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x99 >;
+			};
+			rgmii2_rxd2_pt01: rgmii2_rxd2_pt01 {
+				pinmux = < 0x83e1 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x9a >;
+			};
+			rgmii2_rxd3_pt02: rgmii2_rxd3_pt02 {
+				pinmux = < 0x83e2 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x9b >;
+			};
+			rgmii1_txck_pt03: rgmii1_txck_pt03 {
+				pinmux = < 0x83e3 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x7f >;
+			};
+			rgmii1_txctl_pt04: rgmii1_txctl_pt04 {
+				pinmux = < 0x83e4 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x80 >;
+			};
+			rgmii1_txd0_pt05: rgmii1_txd0_pt05 {
+				pinmux = < 0x83e5 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x81 >;
+			};
+			rgmii1_txd1_pt06: rgmii1_txd1_pt06 {
+				pinmux = < 0x83e6 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x82 >;
+			};
+			rgmii1_txd2_pt07: rgmii1_txd2_pt07 {
+				pinmux = < 0x83e7 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x83 >;
+			};
+			rgmii1_txd3_pt08: rgmii1_txd3_pt08 {
+				pinmux = < 0x83e8 >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x84 >;
+			};
+			rgmii1_rxck_pt10: rgmii1_rxck_pt10 {
+				pinmux = < 0x83ea >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x85 >;
+			};
+			rgmii1_rxctl_pt11: rgmii1_rxctl_pt11 {
+				pinmux = < 0x83eb >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x86 >;
+			};
+			rgmii1_rxd0_pt12: rgmii1_rxd0_pt12 {
+				pinmux = < 0x83ec >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x87 >;
+			};
+			rgmii1_rxd1_pt13: rgmii1_rxd1_pt13 {
+				pinmux = < 0x83ed >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x88 >;
+			};
+			rgmii1_rxd2_pt14: rgmii1_rxd2_pt14 {
+				pinmux = < 0x83ee >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x89 >;
+			};
+			rgmii1_rxd3_pt15: rgmii1_rxd3_pt15 {
+				pinmux = < 0x83ef >;
+				input-enable;
+				drive-strength = < 0x3 >;
+				phandle = < 0x8a >;
+			};
+			uart1_tx_pn04: uart1_tx_pn04 {
+				pinmux = < 0xc0c4 >;
+				phandle = < 0x75 >;
+			};
+			uart1_rx_pn03: uart1_rx_pn03 {
+				pinmux = < 0xc4c3 >;
+				input-enable;
+				phandle = < 0x76 >;
+			};
+			uart3_tx_pn04: uart3_tx_pn04 {
+				pinmux = < 0xd0c4 >;
+				phandle = < 0x77 >;
+			};
+			uart3_rx_pn03: uart3_rx_pn03 {
+				pinmux = < 0xd4c3 >;
+				input-enable;
+				phandle = < 0x78 >;
+			};
+			uart4_tx_pa12: uart4_tx_pa12 {
+				pinmux = < 0x830c >;
+				phandle = < 0x79 >;
+			};
+			uart4_rx_pa13: uart4_rx_pa13 {
+				pinmux = < 0x830d >;
+				input-enable;
+				phandle = < 0x7a >;
+			};
+			uart6_tx_pf13: uart6_tx_pf13 {
+				pinmux = < 0xa05d >;
+				phandle = < 0x7b >;
+			};
+			uart6_rx_pf14: uart6_rx_pf14 {
+				pinmux = < 0xa45e >;
+				input-enable;
+				phandle = < 0x7c >;
+			};
+			uart7_tx_pg08: uart7_tx_pg08 {
+				pinmux = < 0xb468 >;
+				phandle = < 0x7d >;
+			};
+			uart7_rx_pg06: uart7_rx_pg06 {
+				pinmux = < 0xb866 >;
+				input-enable;
+				phandle = < 0x7e >;
+			};
+			cap1_rx_pa08: cap1_rx_pa08 {
+				pinmux = < 0xf008 >;
+				input-enable;
+				phandle = < 0x15 >;
+			};
+			cap2_rx_pb00: cap2_rx_pb00 {
+				pinmux = < 0xf410 >;
+				input-enable;
+				phandle = < 0x16 >;
+			};
+			cap3_rx_pc00: cap3_rx_pc00 {
+				pinmux = < 0xf420 >;
+				input-enable;
+				phandle = < 0x17 >;
+			};
+			cap4_rx_pc01: cap4_rx_pc01 {
+				pinmux = < 0xf821 >;
+				input-enable;
+				phandle = < 0x18 >;
+			};
+			cap5_rx_pf00: cap5_rx_pf00 {
+				pinmux = < 0xf850 >;
+				input-enable;
+				phandle = < 0x19 >;
+			};
+			cap6_rx_pf01: cap6_rx_pf01 {
+				pinmux = < 0xfc51 >;
+				input-enable;
+				phandle = < 0x1a >;
+			};
+			cap7_rx_pg02: cap7_rx_pg02 {
+				pinmux = < 0xf062 >;
+				input-enable;
+				phandle = < 0x1b >;
+			};
+			cap8_rx_pm00: cap8_rx_pm00 {
+				pinmux = < 0xf4b0 >;
+				input-enable;
+				phandle = < 0x1c >;
+			};
+			cap9_rx_pi00: cap9_rx_pi00 {
+				pinmux = < 0xf480 >;
+				input-enable;
+				phandle = < 0x1d >;
+			};
+			cap10_rx_pi01: cap10_rx_pi01 {
+				pinmux = < 0xf881 >;
+				input-enable;
+				phandle = < 0x1e >;
+			};
+			cap11_rx_pn14: cap11_rx_pn14 {
+				pinmux = < 0xecce >;
+				input-enable;
+				phandle = < 0x1f >;
+			};
+			cap12_rx_pn15: cap12_rx_pn15 {
+				pinmux = < 0xf0cf >;
+				input-enable;
+				phandle = < 0x20 >;
+			};
+			cap13_rx_pn02: cap13_rx_pn02 {
+				pinmux = < 0xf4c2 >;
+				input-enable;
+				phandle = < 0x21 >;
+			};
+			cap14_rx_pq00: cap14_rx_pq00 {
+				pinmux = < 0xecd0 >;
+				input-enable;
+				phandle = < 0x22 >;
+			};
+			cap15_rx_pq01: cap15_rx_pq01 {
+				pinmux = < 0xf0d1 >;
+				input-enable;
+				phandle = < 0x23 >;
+			};
+			cap16_rx_pq02: cap16_rx_pq02 {
+				pinmux = < 0xf4d2 >;
+				input-enable;
+				phandle = < 0x24 >;
+			};
+			I2C1_scl_PB06: I2C1_scl_PB06 {
+				pinmux = < 0x8116 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x30 >;
+			};
+			I2C1_sda_PB10: I2C1_sda_PB10 {
+				pinmux = < 0x811a >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x31 >;
+			};
+			I2C1_scl_gpio_PB06: I2C1_scl_gpio_PB06 {
+				pinmux = < 0x16 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x32 >;
+			};
+			I2C1_sda_gpio_PB10: I2C1_sda_gpio_PB10 {
+				pinmux = < 0x1a >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x33 >;
+			};
+			I2C2_scl_PB04: I2C2_scl_PB04 {
+				pinmux = < 0x8114 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x34 >;
+			};
+			I2C2_sda_PB01: I2C2_sda_PB01 {
+				pinmux = < 0x8111 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x35 >;
+			};
+			I2C2_scl_gpio_PB04: I2C2_scl_gpio_PB04 {
+				pinmux = < 0x14 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x36 >;
+			};
+			I2C2_sda_gpio_PB01: I2C2_sda_gpio_PB01 {
+				pinmux = < 0x11 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x37 >;
+			};
+			I2C3_scl_PB15: I2C3_scl_PB15 {
+				pinmux = < 0x811f >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x38 >;
+			};
+			I2C3_sda_PB14: I2C3_sda_PB14 {
+				pinmux = < 0x811e >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x39 >;
+			};
+			I2C3_scl_gpio_PB15: I2C3_scl_gpio_PB15 {
+				pinmux = < 0x1f >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x3a >;
+			};
+			I2C3_sda_gpio_PB14: I2C3_sda_gpio_PB14 {
+				pinmux = < 0x1e >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x3b >;
+			};
+			I2C4_sda_PB00: I2C4_sda_PB00 {
+				pinmux = < 0x8110 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x3e >;
+			};
+			I2C4_sda_gpio_PB00: I2C4_sda_gpio_PB00 {
+				pinmux = < 0x10 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x40 >;
+			};
+			I2C5_scl_PJ10: I2C5_scl_PJ10 {
+				pinmux = < 0x819a >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x42 >;
+			};
+			I2C5_sda_PJ11: I2C5_sda_PJ11 {
+				pinmux = < 0x819b >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x43 >;
+			};
+			I2C5_scl_gpio_PJ10: I2C5_scl_gpio_PJ10 {
+				pinmux = < 0x9a >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x44 >;
+			};
+			I2C5_sda_gpio_PJ11: I2C5_sda_gpio_PJ11 {
+				pinmux = < 0x9b >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x45 >;
+			};
+			I2C6_scl_PJ08: I2C6_scl_PJ08 {
+				pinmux = < 0x8198 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x46 >;
+			};
+			I2C6_sda_PJ09: I2C6_sda_PJ09 {
+				pinmux = < 0x8199 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x47 >;
+			};
+			I2C6_scl_gpio_PJ08: I2C6_scl_gpio_PJ08 {
+				pinmux = < 0x98 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x48 >;
+			};
+			I2C6_sda_gpio_PJ09: I2C6_sda_gpio_PJ09 {
+				pinmux = < 0x99 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x49 >;
+			};
+			I2C7_scl_PJ06: I2C7_scl_PJ06 {
+				pinmux = < 0x8196 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x4a >;
+			};
+			I2C7_sda_PJ07: I2C7_sda_PJ07 {
+				pinmux = < 0x8197 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x4b >;
+			};
+			I2C7_scl_gpio_PJ06: I2C7_scl_gpio_PJ06 {
+				pinmux = < 0x96 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x4c >;
+			};
+			I2C7_sda_gpio_PJ07: I2C7_sda_gpio_PJ07 {
+				pinmux = < 0x97 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x4d >;
+			};
+			I2C8_scl_PJ04: I2C8_scl_PJ04 {
+				pinmux = < 0x8194 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x4e >;
+			};
+			I2C8_sda_PJ05: I2C8_sda_PJ05 {
+				pinmux = < 0x8195 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x4f >;
+			};
+			I2C8_scl_gpio_PJ04: I2C8_scl_gpio_PJ04 {
+				pinmux = < 0x94 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x50 >;
+			};
+			I2C8_sda_gpio_PJ05: I2C8_sda_gpio_PJ05 {
+				pinmux = < 0x95 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x51 >;
+			};
+			I2C9_scl_PJ02: I2C9_scl_PJ02 {
+				pinmux = < 0x8192 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x52 >;
+			};
+			I2C9_sda_PJ03: I2C9_sda_PJ03 {
+				pinmux = < 0x8193 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x53 >;
+			};
+			I2C9_scl_gpio_PJ02: I2C9_scl_gpio_PJ02 {
+				pinmux = < 0x92 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x54 >;
+			};
+			I2C9_sda_gpio_PJ03: I2C9_sda_gpio_PJ03 {
+				pinmux = < 0x93 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x55 >;
+			};
+			I2C10_scl_PJ00: I2C10_scl_PJ00 {
+				pinmux = < 0x8190 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x56 >;
+			};
+			I2C10_sda_PJ01: I2C10_sda_PJ01 {
+				pinmux = < 0x8191 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x57 >;
+			};
+			I2C10_scl_gpio_PJ00: I2C10_scl_gpio_PJ00 {
+				pinmux = < 0x90 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x58 >;
+			};
+			I2C10_sda_gpio_PJ01: I2C10_sda_gpio_PJ01 {
+				pinmux = < 0x91 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x59 >;
+			};
+			I2C11_scl_PK00: I2C11_scl_PK00 {
+				pinmux = < 0x98a0 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x5b >;
+			};
+			I2C11_sda_PK01: I2C11_sda_PK01 {
+				pinmux = < 0x9ca1 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x5c >;
+			};
+			I2C11_scl_gpio_PK00: I2C11_scl_gpio_PK00 {
+				pinmux = < 0xa0 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x5d >;
+			};
+			I2C11_sda_gpio_PK01: I2C11_sda_gpio_PK01 {
+				pinmux = < 0xa1 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x5e >;
+			};
+			I2C14_scl_PN02: I2C14_scl_PN02 {
+				pinmux = < 0xb4c2 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x60 >;
+			};
+			I2C14_sda_PN05: I2C14_sda_PN05 {
+				pinmux = < 0xb8c5 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x61 >;
+			};
+			I2C14_scl_gpio_PN02: I2C14_scl_gpio_PN02 {
+				pinmux = < 0xc2 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x62 >;
+			};
+			I2C14_sda_gpio_PN05: I2C14_sda_gpio_PN05 {
+				pinmux = < 0xc5 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x63 >;
+			};
+			spi1_clk_pa00: spi1_clk_pa00 {
+				pinmux = < 0xc800 >;
+				phandle = < 0xa6 >;
+			};
+			spi1_miso_pa02: spi1_miso_pa02 {
+				pinmux = < 0xd402 >;
+				input-enable;
+				phandle = < 0xa7 >;
+			};
+			spi1_mosi_pa01: spi1_mosi_pa01 {
+				pinmux = < 0xd001 >;
+				phandle = < 0xa8 >;
+			};
+			spi2_clk_pj12: spi2_clk_pj12 {
+				pinmux = < 0xcc9c >;
+				phandle = < 0xa9 >;
+			};
+			spi2_miso_pj14: spi2_miso_pj14 {
+				pinmux = < 0xd89e >;
+				input-enable;
+				phandle = < 0xaa >;
+			};
+			spi2_mosi_pj13: spi2_mosi_pj13 {
+				pinmux = < 0xd49d >;
+				phandle = < 0xab >;
+			};
+			usb1_dp_ph14: usb1_dp_ph14 {
+				pinmux = < 0xdc7e >;
+				input-enable;
+				phandle = < 0xbc >;
+			};
+			usb1_dm_ph15: usb1_dm_ph15 {
+				pinmux = < 0xe07f >;
+				input-enable;
+				phandle = < 0xbd >;
+			};
+			usb1_dp_gpio_ph14: usb1_dp_gpio_ph14 {
+				pinmux = < 0x7e >;
+				gpio;
+				output-enable;
+				phandle = < 0xbe >;
+			};
+			usb1_dm_gpio_ph15: usb1_dm_gpio_ph15 {
+				pinmux = < 0x7f >;
+				gpio;
+				output-enable;
+				phandle = < 0xbf >;
+			};
+			tpm_spis1_miso_pi04: tpm_spis1_miso_pi04 {
+				pinmux = < 0x8184 >;
+				input-enable;
+				phandle = < 0x162 >;
+			};
+			tpm_spis1_mosi_pi05: tpm_spis1_mosi_pi05 {
+				pinmux = < 0x8185 >;
+				input-enable;
+				phandle = < 0x163 >;
+			};
+			tpm_spis1_sck_pi06: tpm_spis1_sck_pi06 {
+				pinmux = < 0x8186 >;
+				input-enable;
+				phandle = < 0x164 >;
+			};
+			tpm_spis1_csn_pi07: tpm_spis1_csn_pi07 {
+				pinmux = < 0x8187 >;
+				input-enable;
+				phandle = < 0x165 >;
+			};
+			tpm_spis2_mosi_pq01: tpm_spis2_mosi_pq01 {
+				pinmux = < 0x82d1 >;
+				input-enable;
+				phandle = < 0x166 >;
+			};
+			tpm_spis2_miso_pq02: tpm_spis2_miso_pq02 {
+				pinmux = < 0x82d2 >;
+				input-enable;
+				phandle = < 0x167 >;
+			};
+			tpm_spis2_sck_pq03: tpm_spis2_sck_pq03 {
+				pinmux = < 0x82d3 >;
+				input-enable;
+				phandle = < 0x168 >;
+			};
+			tpm_spis2_csn_pq04: tpm_spis2_csn_pq04 {
+				pinmux = < 0x82d4 >;
+				input-enable;
+				phandle = < 0x169 >;
+			};
+			i2cf4_sdao_pb00: i2cf4_sdao_pb00 {
+				pinmux = < 0x8210 >;
+				input-enable;
+				phandle = < 0xd0 >;
+			};
+			i2cf2_sdao_pb01: i2cf2_sdao_pb01 {
+				pinmux = < 0x8211 >;
+				input-enable;
+				phandle = < 0xca >;
+			};
+			i2cf4_sdai_pb02: i2cf4_sdai_pb02 {
+				pinmux = < 0x8212 >;
+				input-enable;
+				phandle = < 0xd2 >;
+			};
+			i2cf2_sdai_pb03: i2cf2_sdai_pb03 {
+				pinmux = < 0x8213 >;
+				input-enable;
+				phandle = < 0xc8 >;
+			};
+			i2cf2_sclo_pb04: i2cf2_sclo_pb04 {
+				pinmux = < 0x8214 >;
+				input-enable;
+				phandle = < 0xc9 >;
+			};
+			i2cf2_scli_pb05: i2cf2_scli_pb05 {
+				pinmux = < 0x8215 >;
+				input-enable;
+				phandle = < 0xc7 >;
+			};
+			i2cf1_sclo_pb06: i2cf1_sclo_pb06 {
+				pinmux = < 0x8216 >;
+				input-enable;
+				phandle = < 0xc5 >;
+			};
+			i2cf1_scli_pb09: i2cf1_scli_pb09 {
+				pinmux = < 0x8219 >;
+				input-enable;
+				phandle = < 0xc3 >;
+			};
+			i2cf1_sdao_pb10: i2cf1_sdao_pb10 {
+				pinmux = < 0x821a >;
+				input-enable;
+				phandle = < 0xc6 >;
+			};
+			i2cf1_sdai_pb11: i2cf1_sdai_pb11 {
+				pinmux = < 0x821b >;
+				input-enable;
+				phandle = < 0xc4 >;
+			};
+			i2cf3_sdai_pb12: i2cf3_sdai_pb12 {
+				pinmux = < 0x821c >;
+				input-enable;
+				phandle = < 0xce >;
+			};
+			i2cf3_scli_pb13: i2cf3_scli_pb13 {
+				pinmux = < 0x821d >;
+				input-enable;
+				phandle = < 0xcd >;
+			};
+			i2cf3_sdao_pb14: i2cf3_sdao_pb14 {
+				pinmux = < 0x821e >;
+				input-enable;
+				phandle = < 0xcc >;
+			};
+			i2cf3_sclo_pb15: i2cf3_sclo_pb15 {
+				pinmux = < 0x821f >;
+				input-enable;
+				phandle = < 0xcb >;
+			};
+			i2cf4_sclo_pe02: i2cf4_sclo_pe02 {
+				pinmux = < 0x8242 >;
+				input-enable;
+				phandle = < 0xcf >;
+			};
+			i2cf4_scli_pe03: i2cf4_scli_pe03 {
+				pinmux = < 0x8243 >;
+				input-enable;
+				phandle = < 0xd1 >;
+			};
+			I2C4_scl_PE02: I2C4_scl_PE02 {
+				pinmux = < 0x8142 >;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				phandle = < 0x3d >;
+			};
+			I2C4_scl_gpio_PE02: I2C4_scl_gpio_PE02 {
+				pinmux = < 0x42 >;
+				gpio;
+				bias-pull-up;
+				drive-open-drain;
+				input-enable;
+				output-enable;
+				phandle = < 0x3f >;
+			};
+			spif1_csn_in_pi10: spif1_csn_in_pi10 {
+				pinmux = < 0x818a >;
+				input-enable;
+				phandle = < 0xd5 >;
+			};
+			spif1_clk_in_pg04: spif1_clk_in_pg04 {
+				pinmux = < 0x8364 >;
+				input-enable;
+				phandle = < 0xd6 >;
+			};
+			spif1_io0_in_pf14: spif1_io0_in_pf14 {
+				pinmux = < 0x835e >;
+				input-enable;
+				phandle = < 0xd7 >;
+			};
+			spif1_io1_in_pg06: spif1_io1_in_pg06 {
+				pinmux = < 0x8366 >;
+				input-enable;
+				phandle = < 0xd8 >;
+			};
+			spif1_io2_in_ph00: spif1_io2_in_ph00 {
+				pinmux = < 0x8370 >;
+				input-enable;
+				phandle = < 0xd9 >;
+			};
+			spif1_io3_in_ph02: spif1_io3_in_ph02 {
+				pinmux = < 0x8372 >;
+				input-enable;
+				phandle = < 0xda >;
+			};
+			spif1_csn_in_pi10_input: spif1_csn_in_pi10_input {
+				pinmux = < 0x8a >;
+				input-enable;
+				phandle = < 0xeb >;
+			};
+			spif1_clk_in_pg04_input: spif1_clk_in_pg04_input {
+				pinmux = < 0x64 >;
+				input-enable;
+				phandle = < 0xec >;
+			};
+			spif1_io0_in_pf14_input: spif1_io0_in_pf14_input {
+				pinmux = < 0x5e >;
+				input-enable;
+				phandle = < 0xed >;
+			};
+			spif1_io1_in_pg06_input: spif1_io1_in_pg06_input {
+				pinmux = < 0x66 >;
+				input-enable;
+				phandle = < 0xee >;
+			};
+			spif1_io2_in_ph00_input: spif1_io2_in_ph00_input {
+				pinmux = < 0x70 >;
+				input-enable;
+				phandle = < 0xef >;
+			};
+			spif1_io3_in_ph02_input: spif1_io3_in_ph02_input {
+				pinmux = < 0x72 >;
+				input-enable;
+				phandle = < 0xf0 >;
+			};
+			spif1_csn_out_pi08: spif1_csn_out_pi08 {
+				pinmux = < 0x8388 >;
+				input-enable;
+				phandle = < 0xdb >;
+			};
+			spif1_csn_out_pi08_pullup: spif1_csn_out_pi08_pullup {
+				pinmux = < 0x88 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0xf7 >;
+			};
+			spif1_clk_out_pg00: spif1_clk_out_pg00 {
+				pinmux = < 0x60 >;
+				input-enable;
+				phandle = < 0xdc >;
+			};
+			spif1_io0_out_pf15: spif1_io0_out_pf15 {
+				pinmux = < 0x5f >;
+				input-enable;
+				phandle = < 0xdd >;
+			};
+			spif1_io1_out_pf13: spif1_io1_out_pf13 {
+				pinmux = < 0x5d >;
+				input-enable;
+				phandle = < 0xde >;
+			};
+			spif1_io2_out_ph01: spif1_io2_out_ph01 {
+				pinmux = < 0x71 >;
+				input-enable;
+				phandle = < 0xdf >;
+			};
+			spif1_io3_out_ph03: spif1_io3_out_ph03 {
+				pinmux = < 0x73 >;
+				input-enable;
+				phandle = < 0xe0 >;
+			};
+			spif2_csn_in_pg03: spif2_csn_in_pg03 {
+				pinmux = < 0x8263 >;
+				input-enable;
+				phandle = < 0xf8 >;
+			};
+			spif2_clk_in_pg08: spif2_clk_in_pg08 {
+				pinmux = < 0x8368 >;
+				input-enable;
+				phandle = < 0xf9 >;
+			};
+			spif2_io0_in_ph04: spif2_io0_in_ph04 {
+				pinmux = < 0x8374 >;
+				input-enable;
+				phandle = < 0xfa >;
+			};
+			spif2_io1_in_ph06: spif2_io1_in_ph06 {
+				pinmux = < 0x8376 >;
+				input-enable;
+				phandle = < 0xfb >;
+			};
+			spif2_io2_in_pg14: spif2_io2_in_pg14 {
+				pinmux = < 0x836e >;
+				input-enable;
+				phandle = < 0xfc >;
+			};
+			spif2_io3_in_pg12: spif2_io3_in_pg12 {
+				pinmux = < 0x836c >;
+				input-enable;
+				phandle = < 0xfd >;
+			};
+			spif2_csn_in_pg03_input: spif2_csn_in_pg03_input {
+				pinmux = < 0x63 >;
+				input-enable;
+				phandle = < 0x10e >;
+			};
+			spif2_clk_in_pg08_input: spif2_clk_in_pg08_input {
+				pinmux = < 0x68 >;
+				input-enable;
+				phandle = < 0x10f >;
+			};
+			spif2_io0_in_ph04_input: spif2_io0_in_ph04_input {
+				pinmux = < 0x74 >;
+				input-enable;
+				phandle = < 0x110 >;
+			};
+			spif2_io1_in_ph06_input: spif2_io1_in_ph06_input {
+				pinmux = < 0x76 >;
+				input-enable;
+				phandle = < 0x111 >;
+			};
+			spif2_io2_in_pg14_input: spif2_io2_in_pg14_input {
+				pinmux = < 0x6e >;
+				input-enable;
+				phandle = < 0x112 >;
+			};
+			spif2_io3_in_pg12_input: spif2_io3_in_pg12_input {
+				pinmux = < 0x6c >;
+				input-enable;
+				phandle = < 0x113 >;
+			};
+			spif2_csn_out_pg02: spif2_csn_out_pg02 {
+				pinmux = < 0x8262 >;
+				input-enable;
+				phandle = < 0xfe >;
+			};
+			spif2_csn_out_pg02_pullup: spif2_csn_out_pg02_pullup {
+				pinmux = < 0x62 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x11a >;
+			};
+			spif2_clk_out_pg09: spif2_clk_out_pg09 {
+				pinmux = < 0x69 >;
+				input-enable;
+				phandle = < 0xff >;
+			};
+			spif2_io0_out_ph05: spif2_io0_out_ph05 {
+				pinmux = < 0x75 >;
+				input-enable;
+				phandle = < 0x100 >;
+			};
+			spif2_io1_out_ph07: spif2_io1_out_ph07 {
+				pinmux = < 0x77 >;
+				input-enable;
+				phandle = < 0x101 >;
+			};
+			spif2_io2_out_pg15: spif2_io2_out_pg15 {
+				pinmux = < 0x6f >;
+				input-enable;
+				phandle = < 0x102 >;
+			};
+			spif2_io3_out_pg13: spif2_io3_out_pg13 {
+				pinmux = < 0x6d >;
+				input-enable;
+				phandle = < 0x103 >;
+			};
+			spif3_csn_in_pi02: spif3_csn_in_pi02 {
+				pinmux = < 0x8182 >;
+				input-enable;
+				phandle = < 0x11c >;
+			};
+			spif3_clk_in_pf08: spif3_clk_in_pf08 {
+				pinmux = < 0x8358 >;
+				input-enable;
+				phandle = < 0x11d >;
+			};
+			spif3_io0_in_pf04: spif3_io0_in_pf04 {
+				pinmux = < 0x8354 >;
+				input-enable;
+				phandle = < 0x11e >;
+			};
+			spif3_io1_in_pf02: spif3_io1_in_pf02 {
+				pinmux = < 0x8352 >;
+				input-enable;
+				phandle = < 0x11f >;
+			};
+			spif3_io2_in_pf10: spif3_io2_in_pf10 {
+				pinmux = < 0x835a >;
+				input-enable;
+				phandle = < 0x120 >;
+			};
+			spif3_io3_in_pf06: spif3_io3_in_pf06 {
+				pinmux = < 0x8356 >;
+				input-enable;
+				phandle = < 0x121 >;
+			};
+			spif3_csn_in_pi02_input: spif3_csn_in_pi02_input {
+				pinmux = < 0x82 >;
+				input-enable;
+				phandle = < 0x132 >;
+			};
+			spif3_clk_in_pf08_input: spif3_clk_in_pf08_input {
+				pinmux = < 0x58 >;
+				input-enable;
+				phandle = < 0x133 >;
+			};
+			spif3_io0_in_pf04_input: spif3_io0_in_pf04_input {
+				pinmux = < 0x54 >;
+				input-enable;
+				phandle = < 0x134 >;
+			};
+			spif3_io1_in_pf02_input: spif3_io1_in_pf02_input {
+				pinmux = < 0x52 >;
+				input-enable;
+				phandle = < 0x135 >;
+			};
+			spif3_io2_in_pf10_input: spif3_io2_in_pf10_input {
+				pinmux = < 0x5a >;
+				input-enable;
+				phandle = < 0x136 >;
+			};
+			spif3_io3_in_pf06_input: spif3_io3_in_pf06_input {
+				pinmux = < 0x56 >;
+				input-enable;
+				phandle = < 0x137 >;
+			};
+			spif3_csn_out_pi00: spif3_csn_out_pi00 {
+				pinmux = < 0x8380 >;
+				input-enable;
+				phandle = < 0x122 >;
+			};
+			spif3_csn_out_pi00_pullup: spif3_csn_out_pi00_pullup {
+				pinmux = < 0x80 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x13e >;
+			};
+			spif3_clk_out_pf09: spif3_clk_out_pf09 {
+				pinmux = < 0x59 >;
+				input-enable;
+				phandle = < 0x123 >;
+			};
+			spif3_io0_out_pf05: spif3_io0_out_pf05 {
+				pinmux = < 0x55 >;
+				input-enable;
+				phandle = < 0x124 >;
+			};
+			spif3_io1_out_pf03: spif3_io1_out_pf03 {
+				pinmux = < 0x53 >;
+				input-enable;
+				phandle = < 0x125 >;
+			};
+			spif3_io2_out_pf11: spif3_io2_out_pf11 {
+				pinmux = < 0x5b >;
+				input-enable;
+				phandle = < 0x126 >;
+			};
+			spif3_io3_out_pf07: spif3_io3_out_pf07 {
+				pinmux = < 0x57 >;
+				input-enable;
+				phandle = < 0x127 >;
+			};
+			spif4_csn_in_pq05: spif4_csn_in_pq05 {
+				pinmux = < 0x82d5 >;
+				input-enable;
+				phandle = < 0x13f >;
+			};
+			spif4_clk_in_ph12: spif4_clk_in_ph12 {
+				pinmux = < 0x837c >;
+				input-enable;
+				phandle = < 0x140 >;
+			};
+			spif4_io0_in_ph10: spif4_io0_in_ph10 {
+				pinmux = < 0x837a >;
+				input-enable;
+				phandle = < 0x141 >;
+			};
+			spif4_io1_in_ph08: spif4_io1_in_ph08 {
+				pinmux = < 0x8378 >;
+				input-enable;
+				phandle = < 0x142 >;
+			};
+			spif4_io2_in_pf12: spif4_io2_in_pf12 {
+				pinmux = < 0x835c >;
+				input-enable;
+				phandle = < 0x143 >;
+			};
+			spif4_io3_in_pg07: spif4_io3_in_pg07 {
+				pinmux = < 0x8367 >;
+				input-enable;
+				phandle = < 0x144 >;
+			};
+			spif4_csn_in_pq05_input: spif4_csn_in_pq05_input {
+				pinmux = < 0xd5 >;
+				input-enable;
+				phandle = < 0x155 >;
+			};
+			spif4_clk_in_ph12_input: spif4_clk_in_ph12_input {
+				pinmux = < 0x7c >;
+				input-enable;
+				phandle = < 0x156 >;
+			};
+			spif4_io0_in_ph10_input: spif4_io0_in_ph10_input {
+				pinmux = < 0x7a >;
+				input-enable;
+				phandle = < 0x157 >;
+			};
+			spif4_io1_in_ph08_input: spif4_io1_in_ph08_input {
+				pinmux = < 0x78 >;
+				input-enable;
+				phandle = < 0x158 >;
+			};
+			spif4_io2_in_pf12_input: spif4_io2_in_pf12_input {
+				pinmux = < 0x5c >;
+				input-enable;
+				phandle = < 0x159 >;
+			};
+			spif4_io3_in_pg07_input: spif4_io3_in_pg07_input {
+				pinmux = < 0x67 >;
+				input-enable;
+				phandle = < 0x15a >;
+			};
+			spif4_csn_out_pq00: spif4_csn_out_pq00 {
+				pinmux = < 0x82d0 >;
+				input-enable;
+				phandle = < 0x145 >;
+			};
+			spif4_csn_out_pq00_pullup: spif4_csn_out_pq00_pullup {
+				pinmux = < 0xd0 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x161 >;
+			};
+			spif4_clk_out_ph13: spif4_clk_out_ph13 {
+				pinmux = < 0x7d >;
+				input-enable;
+				phandle = < 0x146 >;
+			};
+			spif4_io0_out_ph11: spif4_io0_out_ph11 {
+				pinmux = < 0x7b >;
+				input-enable;
+				phandle = < 0x147 >;
+			};
+			spif4_io1_out_ph09: spif4_io1_out_ph09 {
+				pinmux = < 0x79 >;
+				input-enable;
+				phandle = < 0x148 >;
+			};
+			spif4_io2_out_pg01: spif4_io2_out_pg01 {
+				pinmux = < 0x61 >;
+				input-enable;
+				phandle = < 0x149 >;
+			};
+			spif4_io3_out_pg05: spif4_io3_out_pg05 {
+				pinmux = < 0x65 >;
+				input-enable;
+				phandle = < 0x14a >;
+			};
+			spif1_clk_in_pg04_analog: spif1_clk_in_pg04_analog {
+				pinmux = < 0x8364 >;
+				input-enable;
+				analog;
+				phandle = < 0xe1 >;
+			};
+			spif1_io0_in_pf14_analog: spif1_io0_in_pf14_analog {
+				pinmux = < 0x835e >;
+				input-enable;
+				analog;
+				phandle = < 0xe2 >;
+			};
+			spif1_io1_in_pg06_analog: spif1_io1_in_pg06_analog {
+				pinmux = < 0x8366 >;
+				input-enable;
+				analog;
+				phandle = < 0xe3 >;
+			};
+			spif1_io2_in_ph00_analog: spif1_io2_in_ph00_analog {
+				pinmux = < 0x8370 >;
+				input-enable;
+				analog;
+				phandle = < 0xe4 >;
+			};
+			spif1_io3_in_ph02_analog: spif1_io3_in_ph02_analog {
+				pinmux = < 0x8372 >;
+				input-enable;
+				analog;
+				phandle = < 0xe5 >;
+			};
+			spif1_clk_out_pg00_analog: spif1_clk_out_pg00_analog {
+				pinmux = < 0x60 >;
+				input-enable;
+				analog;
+				phandle = < 0xe6 >;
+			};
+			spif1_io0_out_pf15_analog: spif1_io0_out_pf15_analog {
+				pinmux = < 0x5f >;
+				input-enable;
+				analog;
+				phandle = < 0xe7 >;
+			};
+			spif1_io1_out_pf13_analog: spif1_io1_out_pf13_analog {
+				pinmux = < 0x5d >;
+				input-enable;
+				analog;
+				phandle = < 0xe8 >;
+			};
+			spif1_io2_out_ph01_analog: spif1_io2_out_ph01_analog {
+				pinmux = < 0x71 >;
+				input-enable;
+				analog;
+				phandle = < 0xe9 >;
+			};
+			spif1_io3_out_ph03_analog: spif1_io3_out_ph03_analog {
+				pinmux = < 0x73 >;
+				input-enable;
+				analog;
+				phandle = < 0xea >;
+			};
+			spif2_clk_in_pg08_analog: spif2_clk_in_pg08_analog {
+				pinmux = < 0x8368 >;
+				input-enable;
+				analog;
+				phandle = < 0x104 >;
+			};
+			spif2_io0_in_ph04_analog: spif2_io0_in_ph04_analog {
+				pinmux = < 0x8374 >;
+				input-enable;
+				analog;
+				phandle = < 0x105 >;
+			};
+			spif2_io1_in_ph06_analog: spif2_io1_in_ph06_analog {
+				pinmux = < 0x8376 >;
+				input-enable;
+				analog;
+				phandle = < 0x106 >;
+			};
+			spif2_io2_in_pg14_analog: spif2_io2_in_pg14_analog {
+				pinmux = < 0x836e >;
+				input-enable;
+				analog;
+				phandle = < 0x107 >;
+			};
+			spif2_io3_in_pg12_analog: spif2_io3_in_pg12_analog {
+				pinmux = < 0x836c >;
+				input-enable;
+				analog;
+				phandle = < 0x108 >;
+			};
+			spif2_clk_out_pg09_analog: spif2_clk_out_pg09_analog {
+				pinmux = < 0x69 >;
+				input-enable;
+				analog;
+				phandle = < 0x109 >;
+			};
+			spif2_io0_out_ph05_analog: spif2_io0_out_ph05_analog {
+				pinmux = < 0x75 >;
+				input-enable;
+				analog;
+				phandle = < 0x10a >;
+			};
+			spif2_io1_out_ph07_analog: spif2_io1_out_ph07_analog {
+				pinmux = < 0x77 >;
+				input-enable;
+				analog;
+				phandle = < 0x10b >;
+			};
+			spif2_io2_out_pg15_analog: spif2_io2_out_pg15_analog {
+				pinmux = < 0x6f >;
+				input-enable;
+				analog;
+				phandle = < 0x10c >;
+			};
+			spif2_io3_out_pg13_analog: spif2_io3_out_pg13_analog {
+				pinmux = < 0x6d >;
+				input-enable;
+				analog;
+				phandle = < 0x10d >;
+			};
+			spif3_clk_in_pf08_analog: spif3_clk_in_pf08_analog {
+				pinmux = < 0x8358 >;
+				input-enable;
+				analog;
+				phandle = < 0x128 >;
+			};
+			spif3_io0_in_pf04_analog: spif3_io0_in_pf04_analog {
+				pinmux = < 0x8354 >;
+				input-enable;
+				analog;
+				phandle = < 0x129 >;
+			};
+			spif3_io1_in_pf02_analog: spif3_io1_in_pf02_analog {
+				pinmux = < 0x8352 >;
+				input-enable;
+				analog;
+				phandle = < 0x12a >;
+			};
+			spif3_io2_in_pf10_analog: spif3_io2_in_pf10_analog {
+				pinmux = < 0x835a >;
+				input-enable;
+				analog;
+				phandle = < 0x12b >;
+			};
+			spif3_io3_in_pf06_analog: spif3_io3_in_pf06_analog {
+				pinmux = < 0x8356 >;
+				input-enable;
+				analog;
+				phandle = < 0x12c >;
+			};
+			spif3_clk_out_pf09_analog: spif3_clk_out_pf09_analog {
+				pinmux = < 0x59 >;
+				input-enable;
+				analog;
+				phandle = < 0x12d >;
+			};
+			spif3_io0_out_pf05_analog: spif3_io0_out_pf05_analog {
+				pinmux = < 0x55 >;
+				input-enable;
+				analog;
+				phandle = < 0x12e >;
+			};
+			spif3_io1_out_pf03_analog: spif3_io1_out_pf03_analog {
+				pinmux = < 0x53 >;
+				input-enable;
+				analog;
+				phandle = < 0x12f >;
+			};
+			spif3_io2_out_pf11_analog: spif3_io2_out_pf11_analog {
+				pinmux = < 0x5b >;
+				input-enable;
+				analog;
+				phandle = < 0x130 >;
+			};
+			spif3_io3_out_pf07_analog: spif3_io3_out_pf07_analog {
+				pinmux = < 0x57 >;
+				input-enable;
+				analog;
+				phandle = < 0x131 >;
+			};
+			spif4_clk_in_ph12_analog: spif4_clk_in_ph12_analog {
+				pinmux = < 0x837c >;
+				input-enable;
+				analog;
+				phandle = < 0x14b >;
+			};
+			spif4_io0_in_ph10_analog: spif4_io0_in_ph10_analog {
+				pinmux = < 0x837a >;
+				input-enable;
+				analog;
+				phandle = < 0x14c >;
+			};
+			spif4_io1_in_ph08_analog: spif4_io1_in_ph08_analog {
+				pinmux = < 0x8378 >;
+				input-enable;
+				analog;
+				phandle = < 0x14d >;
+			};
+			spif4_io2_in_pf12_analog: spif4_io2_in_pf12_analog {
+				pinmux = < 0x835c >;
+				input-enable;
+				analog;
+				phandle = < 0x14e >;
+			};
+			spif4_io3_in_pg07_analog: spif4_io3_in_pg07_analog {
+				pinmux = < 0x8367 >;
+				input-enable;
+				analog;
+				phandle = < 0x14f >;
+			};
+			spif4_clk_out_ph13_analog: spif4_clk_out_ph13_analog {
+				pinmux = < 0x7d >;
+				input-enable;
+				analog;
+				phandle = < 0x150 >;
+			};
+			spif4_io0_out_ph11_analog: spif4_io0_out_ph11_analog {
+				pinmux = < 0x7b >;
+				input-enable;
+				analog;
+				phandle = < 0x151 >;
+			};
+			spif4_io1_out_ph09_analog: spif4_io1_out_ph09_analog {
+				pinmux = < 0x79 >;
+				input-enable;
+				analog;
+				phandle = < 0x152 >;
+			};
+			spif4_io2_out_pg01_analog: spif4_io2_out_pg01_analog {
+				pinmux = < 0x61 >;
+				input-enable;
+				analog;
+				phandle = < 0x153 >;
+			};
+			spif4_io3_out_pg05_analog: spif4_io3_out_pg05_analog {
+				pinmux = < 0x65 >;
+				input-enable;
+				analog;
+				phandle = < 0x154 >;
+			};
+			spi1_mst_clk_pg00: spi1_mst_clk_pg00 {
+				pinmux = < 0x8260 >;
+				input-enable;
+				phandle = < 0xf2 >;
+			};
+			spi1_mst_io0_pf15: spi1_mst_io0_pf15 {
+				pinmux = < 0x825f >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0xf3 >;
+			};
+			spi1_mst_io1_pf13: spi1_mst_io1_pf13 {
+				pinmux = < 0x825d >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0xf4 >;
+			};
+			spi1_mst_io2_ph01: spi1_mst_io2_ph01 {
+				pinmux = < 0x8271 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0xf5 >;
+			};
+			spi1_mst_io3_ph03: spi1_mst_io3_ph03 {
+				pinmux = < 0x8273 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0xf6 >;
+			};
+			spi2_mst_clk_pg09: spi2_mst_clk_pg09 {
+				pinmux = < 0x8269 >;
+				input-enable;
+				phandle = < 0x115 >;
+			};
+			spi2_mst_io0_ph05: spi2_mst_io0_ph05 {
+				pinmux = < 0x8275 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x116 >;
+			};
+			spi2_mst_io1_ph07: spi2_mst_io1_ph07 {
+				pinmux = < 0x8277 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x117 >;
+			};
+			spi2_mst_io3_pg13: spi2_mst_io3_pg13 {
+				pinmux = < 0x826d >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x119 >;
+			};
+			spi2_mst_io2_pg15: spi2_mst_io2_pg15 {
+				pinmux = < 0x826f >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x118 >;
+			};
+			spi3_mst_clk_pf09: spi3_mst_clk_pf09 {
+				pinmux = < 0x8259 >;
+				input-enable;
+				phandle = < 0x139 >;
+			};
+			spi3_mst_io0_pf05: spi3_mst_io0_pf05 {
+				pinmux = < 0x8255 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x13a >;
+			};
+			spi3_mst_io1_pf03: spi3_mst_io1_pf03 {
+				pinmux = < 0x8253 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x13b >;
+			};
+			spi3_mst_io2_pf11: spi3_mst_io2_pf11 {
+				pinmux = < 0x825b >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x13c >;
+			};
+			spi3_mst_io3_pf07: spi3_mst_io3_pf07 {
+				pinmux = < 0x8257 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x13d >;
+			};
+			spi4_mst_clk_ph13: spi4_mst_clk_ph13 {
+				pinmux = < 0x827d >;
+				input-enable;
+				phandle = < 0x15c >;
+			};
+			spi4_mst_io0_ph11: spi4_mst_io0_ph11 {
+				pinmux = < 0x827b >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x15d >;
+			};
+			spi4_mst_io1_ph09: spi4_mst_io1_ph09 {
+				pinmux = < 0x8279 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x15e >;
+			};
+			spi4_mst_io2_pg01: spi4_mst_io2_pg01 {
+				pinmux = < 0x8261 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x15f >;
+			};
+			spi4_mst_io3_pg05: spi4_mst_io3_pg05 {
+				pinmux = < 0x8265 >;
+				input-enable;
+				bias-pull-up;
+				phandle = < 0x160 >;
+			};
+			spi1_mst_csn_gpio_pi08: spi1_mst_csn_gpio_pi08 {
+				pinmux = < 0x88 >;
+				gpio;
+				input-enable;
+				output-enable;
+				bias-pull-up;
+				phandle = < 0xf1 >;
+			};
+			spi2_mst_csn_gpio_pg02: spi2_mst_csn_gpio_pg02 {
+				pinmux = < 0x62 >;
+				gpio;
+				input-enable;
+				output-enable;
+				bias-pull-up;
+				phandle = < 0x114 >;
+			};
+			spi3_mst_csn_gpio_pi00: spi3_mst_csn_gpio_pi00 {
+				pinmux = < 0x80 >;
+				gpio;
+				input-enable;
+				output-enable;
+				bias-pull-up;
+				phandle = < 0x138 >;
+			};
+			spi4_mst_csn_gpio_pq00: spi4_mst_csn_gpio_pq00 {
+				pinmux = < 0xd0 >;
+				gpio;
+				input-enable;
+				output-enable;
+				bias-pull-up;
+				phandle = < 0x15b >;
+			};
+		};
+		pwm: pwm@40082000 {
+			compatible = "linkedsemi,ls-pwm";
+			reg = < 0x40082000 0x100 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x10 0x11 >;
+			resets = < &rctl_sysc_app_per 0x8c000010 >;
+			clock-frequency = < 0x47868c0 >;
+			#pwm-cells = < 0x3 >;
+			status = "disabled";
+		};
+		sgpiom1: sgpiom@40097000 {
+			compatible = "linkedsemi,sgpiom";
+			reg = < 0x40097000 0x400 >;
+			interrupts = < 0x97 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x20 0x12 0x13 >;
+			resets = < &rctl_sysc_app_per 0x9c800028 >;
+			ngpios = < 0x100 >;
+			linkedsemi,bus-freq = < 0xf4240 >;
+			status = "disabled";
+			pinctrl-0 = < &sgpio1_mst_ck_pb07 &sgpio1_mst_di_pb08 &sgpio1_mst_do_pn00 &sgpio1_mst_ld_pn01 >;
+			pinctrl-names = "default";
+			sgpiom_a_d: sgpiom_a_d {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x0 >;
+				status = "disabled";
+			};
+			sgpiom_e_h: sgpiom_e_h {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x20 >;
+				status = "disabled";
+			};
+			sgpiom_i_l: sgpiom_i_l {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x40 >;
+				status = "disabled";
+			};
+			sgpiom_m_p: sgpiom_m_p {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x60 >;
+				status = "disabled";
+			};
+		};
+		sgpiom2: sgpiom@40097400 {
+			compatible = "linkedsemi,sgpiom";
+			reg = < 0x40097400 0x400 >;
+			interrupts = < 0x98 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x20 0x14 0x15 >;
+			resets = < &rctl_sysc_app_per 0xad000028 >;
+			ngpios = < 0x100 >;
+			linkedsemi,bus-freq = < 0xf4240 >;
+			status = "disabled";
+			pinctrl-0 = < &sgpio2_mst_ck_pk08 &sgpio2_mst_ld_pk09 &sgpio2_mst_do_pk10 &sgpio2_mst_di_pk11 >;
+			pinctrl-names = "default";
+			sgpiom2_a_d: sgpiom2_a_d {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x0 >;
+				status = "disabled";
+			};
+			sgpiom2_e_h: sgpiom2_e_h {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x20 >;
+				status = "disabled";
+			};
+			sgpiom2_i_l: sgpiom2_i_l {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x40 >;
+				status = "disabled";
+			};
+			sgpiom2_m_p: sgpiom2_m_p {
+				#gpio-cells = < 0x2 >;
+				gpio-controller;
+				ngpios = < 0x20 >;
+				#address-cells = < 0x0 >;
+				interrupt-controller;
+				#interrupt-cells = < 0x2 >;
+				pin-offset = < 0x60 >;
+				status = "disabled";
+			};
+		};
+		mtimer: machine-timer@e0004000 {
+			compatible = "linkedsemi,machine-timer";
+			reg = < 0xe0004000 0x8000 >;
+			interrupts = < 0x7 0x0 >;
+		};
+		sha512: sha512@40005000 {
+			compatible = "linkedsemi,sha512";
+			reg = < 0x40005000 0x400 >;
+			interrupts = < 0x50 0x3 >;
+			clocks = < &cctl_sysc_sec_cpu 0x10 0x8 0x9 >;
+			resets = < &rctl_sysc_sec_cpu 0x4a000018 >;
+			status = "disabled";
+		};
+		otbn: otbn@40010000 {
+			compatible = "linkedsemi,otbn-crypto";
+			reg = < 0x40010000 0x400 >;
+			interrupts = < 0x36 0x3 >;
+			clocks = < &cctl_sysc_sec_cpu 0x14 0xc 0xd >;
+			status = "disabled";
+			phandle = < 0x12 >;
+			sm2: otbn-sm2 {
+				compatible = "linkedsemi,otbn-sm2";
+				otbn-parent = < &otbn >;
+				status = "disabled";
+			};
+			ecc_p256: otbn-p256 {
+				compatible = "linkedsemi,otbn-ecc-p256";
+				otbn-parent = < &otbn >;
+				status = "disabled";
+			};
+			ecc_p384: otbn-p384 {
+				compatible = "linkedsemi,otbn-ecc-p384";
+				otbn-parent = < &otbn >;
+				status = "disabled";
+			};
+		};
+		sha256: sha256@40002800 {
+			compatible = "linkedsemi,sha256";
+			reg = < 0x40002800 0x400 >;
+			interrupts = < 0x33 0x3 >;
+			clocks = < &cctl_sysc_sec_cpu 0x14 0x8 0x9 >;
+			resets = < &rctl_sysc_sec_cpu 0x4a00001c >;
+			status = "disabled";
+		};
+		trng1: dwtrng@40004000 {
+			compatible = "linkedsemi,ls-dwtrng";
+			reg = < 0x40004000 0x400 >;
+			status = "okay";
+			clocks = < &cctl_sysc_sec_cpu 0x14 0x1e 0x1f >;
+			resets = < &rctl_sysc_sec_cpu 0xff80001c >;
+			interrupts = < 0x35 0x3 >;
+		};
+		trng0: trng@400a2000 {
+			compatible = "linkedsemi,ls-apb-trng";
+			reg = < 0x400a2000 0x38 >;
+			status = "okay";
+			interrupts = < 0xaa 0x3 >;
+			clocks = < &cctl_sysc_sec_per 0x0 0x10 0x11 >;
+			resets = < &rctl_sysc_sec_per 0x8c000010 >;
+		};
+		aes256: aes256@40029000 {
+			compatible = "linkedsemi,aes256";
+			reg = < 0x40029000 0x400 >;
+			interrupts = < 0x32 0x3 >;
+			clocks = < &cctl_sysc_sec_cpu 0x14 0x4 0x5 >;
+			resets = < &rctl_sysc_sec_cpu 0x2900001c >;
+			status = "disabled";
+		};
+		cap: cap@40082400 {
+			compatible = "linkedsemi,ls-cap";
+			reg = < 0x40082400 0x400 >;
+			status = "disabled";
+			interrupts = < 0x5f 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x12 0x13 >;
+			clock-frequency = < 0x47868c0 >;
+			prescaler = < 0x7 >;
+			channels = < 0x3 0x0 0x0 0x0 0x0 0x0 0x3 0x0 0x0 0x0 0x3 0x3 0x0 0x0 0x0 0x0 >;
+			pinctrl-0 = < &cap1_rx_pa08 &cap2_rx_pb00 &cap3_rx_pc00 &cap4_rx_pc01 &cap5_rx_pf00 &cap6_rx_pf01 &cap7_rx_pg02 &cap8_rx_pm00 &cap9_rx_pi00 &cap10_rx_pi01 &cap11_rx_pn14 &cap12_rx_pn15 &cap13_rx_pn02 &cap14_rx_pq00 &cap15_rx_pq01 &cap16_rx_pq02 >;
+			pinctrl-names = "default";
+		};
+		sm4: sm4@40029400 {
+			compatible = "linkedsemi,sm4";
+			reg = < 0x40029400 0x400 >;
+			interrupts = < 0x34 0x3 >;
+			clocks = < &cctl_sysc_sec_cpu 0x14 0xa 0xb >;
+			resets = < &rctl_sysc_sec_cpu 0x5a80001c >;
+			status = "disabled";
+		};
+		host_bmc_container_espi1: host_bmc_container_espi1 {
+			compatible = "linkedsemi,host-bmc-container";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x1 >;
+			espi1: espi@40045000 {
+				compatible = "linkedsemi,ls-espi";
+				reg = < 0x40045000 0x1000 >;
+				interrupts = < 0x24 0x3 >;
+				clocks = < &cctl_sysc_app_cpu 0x10 0x12 0x13 >;
+				resets = < &rctl_sysc_app_cpu 0x9c800018 >;
+				h2b-vw-base = < 0x40045ff0 >;
+				status = "disabled";
+				reset-gpios = < &gpioi 0x8 0x1 >;
+				pinctrl-0 = < &espi1_alert_n_pi09 &espi1_csn_pi10 &espi1_sck_pi11 &espi1_dat3_pi12 &espi1_dat2_pi13 &espi1_dat1_pi14 &espi1_dat0_pi15 >;
+				pinctrl-names = "default";
+				phandle = < 0x2d >;
+				sio1: sio1 {
+					compatible = "linkedsemi,ls-sio";
+					port = < 0x2e >;
+					status = "disabled";
+				};
+			};
+			espibmc1: espibmc1 {
+				compatible = "linkedsemi,ls-espi-bmc";
+				h2b-vw-base = < 0x40045ff0 >;
+				status = "disabled";
+			};
+		};
+		host_bmc_container_vuart1: host_bmc_container_vuart1 {
+			compatible = "linkedsemi,host-bmc-container";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x1 >;
+			status = "disabled";
+			host_vuart1: host_vuart1@40087800 {
+				compatible = "linkedsemi,ls-host-vuart";
+				reg = < 0x40087800 0x400 >;
+				interrupts = < 0x80 0x3 >;
+				clocks = < &cctl_sysc_app_per 0x4 0x14 0x15 >;
+				resets = < &rctl_sysc_app_per 0xad000014 >;
+				clock-source = < 0x5 >;
+				port = < 0x3f8 >;
+				up-irq = < 0x4 0x0 >;
+				espi_lpc = < &espi1 >;
+				fifo_base = < 0x40045c00 >;
+				status = "disabled";
+			};
+			vuart1: vuart1 {
+				compatible = "linkedsemi,ls-vuart";
+				fifo_base = < 0x40045c00 >;
+				status = "disabled";
+			};
+			uart_agent: uart_agent {
+				compatible = "linkedsemi,uart-agent";
+				fifo_base = < 0x40045c00 >;
+				status = "disabled";
+			};
+		};
+		host_bmc_container_pcc1: host_bmc_container_pcc1 {
+			compatible = "linkedsemi,host-bmc-container";
+			status = "disabled";
+			host_pcc1: host_pcc1 {
+				compatible = "linkedsemi,ls-host-pcc";
+				ports = < 0x80 0x81 0x82 0x83 >;
+				pcc-env-addr = < 0x40045e00 >;
+				espi_lpc = < &espi1 >;
+				status = "disabled";
+			};
+			pcc1: pcc1 {
+				compatible = "linkedsemi,ls-pcc";
+				pcc-env-addr = < 0x40045e00 >;
+				status = "disabled";
+			};
+		};
+		host_bmc_container_mmbi1: host_bmc_container_mmbi1 {
+			compatible = "linkedsemi,host-bmc-container";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x1 >;
+			status = "disabled";
+			host_mmbi1: host_mmbi1 {
+				compatible = "linkedsemi,ls-host-mmbi";
+				espi_lpc = < &espi1 >;
+				status = "disabled";
+			};
+			mmbi1: mmbi1@10000000 {
+				compatible = "linkedsemi,ls-mmbi";
+				reg = < 0x10000000 0x100 >;
+				status = "disabled";
+			};
+		};
+		sec_iwdg: watchdog@400a1800 {
+			compatible = "linkedsemi,ls-watchdog";
+			reg = < 0x400a1800 0x400 >;
+			interrupts = < 0x93 0x4 >;
+			status = "okay";
+			clocks = < &cctl_sysc_sec_per 0x0 0xc 0xd >;
+			resets = < &rctl_sysc_sec_per 0x6b000010 >;
+			clock-frequency = < 0x8000 >;
+		};
+		app_iwdg: watchdog@40099000 {
+			compatible = "linkedsemi,ls-watchdog";
+			reg = < 0x40099000 0x400 >;
+			interrupts = < 0x94 0x4 >;
+			status = "disabled";
+			clocks = < &cctl_sysc_app_per 0x8 0x1e 0x1f >;
+			resets = < &rctl_sysc_app_per 0xff800018 >;
+			clock-frequency = < 0x8000 >;
+		};
+		pmu_iwdg: watchdog@4002f800 {
+			compatible = "linkedsemi,ls-watchdog";
+			reg = < 0x4002f800 0x400 >;
+			interrupts = < 0x11 0x4 >;
+			status = "okay";
+			clocks = < &cctl_sysc_sec_pmu 0x2c 0x2 0x3 >;
+			clock-frequency = < 0x8000 >;
+		};
+		espi2: espi@40046000 {
+			compatible = "linkedsemi,ls-espi";
+			reg = < 0x40046000 0x1000 >;
+			interrupts = < 0x25 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0x14 0x15 >;
+			resets = < &rctl_sysc_app_cpu 0xad000018 >;
+			status = "disabled";
+		};
+		lpc1: lpc@40047000 {
+			compatible = "linkedsemi,ls-lpc";
+			reg = < 0x40047000 0x1000 >;
+			interrupts = < 0x26 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0x16 0x17 >;
+			resets = < &rctl_sysc_app_cpu 0xbd800018 >;
+			status = "disabled";
+		};
+		lpc2: lpc@40048000 {
+			compatible = "linkedsemi,ls-lpc";
+			reg = < 0x40048000 0x1000 >;
+			interrupts = < 0x27 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0x18 0x19 >;
+			resets = < &rctl_sysc_app_cpu 0xce000018 >;
+			status = "disabled";
+		};
+		ipmi_kcs: ipmi_kcs {
+			compatible = "linkedsemi,ls-ipmi-kcs";
+			status = "disabled";
+		};
+		i2c1: i2c@400a0000 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x400a0000 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x60 0x3 >;
+			clocks = < &cctl_sysc_sec_per 0x0 0x0 0x1 >;
+			resets = < &rctl_sysc_sec_per 0x8000010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpiob 0x6 0x16 >;
+			sda-gpios = < &gpiob 0xa 0x16 >;
+			pinctrl-0 = < &I2C1_scl_PB06 &I2C1_sda_PB10 >;
+			pinctrl-1 = < &I2C1_scl_gpio_PB06 &I2C1_sda_gpio_PB10 >;
+			pinctrl-names = "default", "priv_start";
+			pinctrl-noinit;
+			phandle = < 0x64 >;
+		};
+		i2c2: i2c@40083400 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40083400 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x61 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x14 0x15 >;
+			resets = < &rctl_sysc_app_per 0xad000010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpiob 0x4 0x16 >;
+			sda-gpios = < &gpiob 0x1 0x16 >;
+			pinctrl-0 = < &I2C2_scl_PB04 &I2C2_sda_PB01 >;
+			pinctrl-1 = < &I2C2_scl_gpio_PB04 &I2C2_sda_gpio_PB01 >;
+			pinctrl-names = "default", "priv_start";
+			pinctrl-noinit;
+			phandle = < 0x65 >;
+		};
+		i2c3: i2c@40083800 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40083800 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x62 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x16 0x17 >;
+			resets = < &rctl_sysc_app_per 0xbd800010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpiob 0xf 0x16 >;
+			sda-gpios = < &gpiob 0xe 0x16 >;
+			pinctrl-0 = < &I2C3_scl_PB15 &I2C3_sda_PB14 >;
+			pinctrl-1 = < &I2C3_scl_gpio_PB15 &I2C3_sda_gpio_PB14 >;
+			pinctrl-names = "default", "priv_start";
+			pinctrl-noinit;
+			phandle = < 0x66 >;
+		};
+		i2c4: i2c@40083c00 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40083c00 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x63 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x18 0x19 >;
+			resets = < &rctl_sysc_app_per 0xce000010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioe 0x2 0x16 >;
+			sda-gpios = < &gpiob 0x0 0x16 >;
+			pinctrl-0 = < &I2C4_scl_PE02 &I2C4_sda_PB00 >;
+			pinctrl-1 = < &I2C4_scl_gpio_PE02 &I2C4_sda_gpio_PB00 >;
+			pinctrl-names = "default", "priv_start";
+			pinctrl-noinit;
+			phandle = < 0x67 >;
+		};
+		i2c5: i2c@40084000 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40084000 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x64 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x1a 0x1b >;
+			resets = < &rctl_sysc_app_per 0xde800010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "okay";
+			scl-gpios = < &gpioj 0xa 0x16 >;
+			sda-gpios = < &gpioj 0xb 0x16 >;
+			pinctrl-0 = < &I2C5_scl_PJ10 &I2C5_sda_PJ11 >;
+			pinctrl-1 = < &I2C5_scl_gpio_PJ10 &I2C5_sda_gpio_PJ11 >;
+			pinctrl-names = "default", "priv_start";
+			pinctrl-noinit;
+			bus-frequency = < 0x61a80 >;
+			phandle = < 0x68 >;
+		};
+		i2c6: i2c@40084400 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40084400 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x65 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x1c 0x1d >;
+			resets = < &rctl_sysc_app_per 0xef000010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioj 0x8 0x16 >;
+			sda-gpios = < &gpioj 0x9 0x16 >;
+			pinctrl-0 = < &I2C6_scl_PJ08 &I2C6_sda_PJ09 >;
+			pinctrl-1 = < &I2C6_scl_gpio_PJ08 &I2C6_sda_gpio_PJ09 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x69 >;
+		};
+		i2c7: i2c@40084800 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40084800 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x66 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x0 0x1e 0x1f >;
+			resets = < &rctl_sysc_app_per 0xff800010 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioj 0x6 0x16 >;
+			sda-gpios = < &gpioj 0x7 0x16 >;
+			pinctrl-0 = < &I2C7_scl_PJ06 &I2C7_sda_PJ07 >;
+			pinctrl-1 = < &I2C7_scl_gpio_PJ06 &I2C7_sda_gpio_PJ07 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x6a >;
+		};
+		i2c8: i2c@40084C00 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40084c00 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x67 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x0 0x1 >;
+			resets = < &rctl_sysc_app_per 0x8000014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioj 0x4 0x16 >;
+			sda-gpios = < &gpioj 0x5 0x16 >;
+			pinctrl-0 = < &I2C8_scl_PJ04 &I2C8_sda_PJ05 >;
+			pinctrl-1 = < &I2C8_scl_gpio_PJ04 &I2C8_sda_gpio_PJ05 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x6b >;
+		};
+		i2c9: i2c@40085000 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40085000 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x68 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x2 0x3 >;
+			resets = < &rctl_sysc_app_per 0x18800014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioj 0x2 0x16 >;
+			sda-gpios = < &gpioj 0x3 0x16 >;
+			pinctrl-0 = < &I2C9_scl_PJ02 &I2C9_sda_PJ03 >;
+			pinctrl-1 = < &I2C9_scl_gpio_PJ02 &I2C9_sda_gpio_PJ03 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x6c >;
+		};
+		i2c10: i2c@40085400 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40085400 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x69 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x4 0x5 >;
+			resets = < &rctl_sysc_app_per 0x29000014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpioj 0x0 0x16 >;
+			sda-gpios = < &gpioj 0x1 0x16 >;
+			pinctrl-0 = < &I2C10_scl_PJ00 &I2C10_sda_PJ01 >;
+			pinctrl-1 = < &I2C10_scl_gpio_PJ00 &I2C10_sda_gpio_PJ01 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x6d >;
+		};
+		i2c11: i2c@40085800 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40085800 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6a 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x6 0x7 >;
+			resets = < &rctl_sysc_app_per 0x39800014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpiok 0x0 0x16 >;
+			sda-gpios = < &gpiok 0x1 0x16 >;
+			pinctrl-0 = < &I2C11_scl_PK00 &I2C11_sda_PK01 >;
+			pinctrl-1 = < &I2C11_scl_gpio_PK00 &I2C11_sda_gpio_PK01 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x6e >;
+		};
+		i2c12: i2c@40085C00 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40085c00 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6b 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x8 0x9 >;
+			resets = < &rctl_sysc_app_per 0x4a000014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			phandle = < 0x6f >;
+		};
+		i2c13: i2c@40086000 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40086000 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6c 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0xa 0xb >;
+			resets = < &rctl_sysc_app_per 0x5a800014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			phandle = < 0x70 >;
+		};
+		i2c14: i2c@40086400 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40086400 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6d 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0xc 0xd >;
+			resets = < &rctl_sysc_app_per 0x6b000014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			scl-gpios = < &gpion 0x2 0x16 >;
+			sda-gpios = < &gpion 0x5 0x16 >;
+			pinctrl-0 = < &I2C14_scl_PN02 &I2C14_sda_PN05 >;
+			pinctrl-1 = < &I2C14_scl_gpio_PN02 &I2C14_sda_gpio_PN05 >;
+			pinctrl-names = "default", "priv_start";
+			phandle = < 0x71 >;
+		};
+		i2c15: i2c@40086800 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40086800 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6e 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0xe 0xf >;
+			resets = < &rctl_sysc_app_per 0x7b800014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			phandle = < 0x72 >;
+		};
+		i2c16: i2c@40086c00 {
+			compatible = "linkedsemi,ls-i2c";
+			reg = < 0x40086c00 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0x6f 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x10 0x11 >;
+			resets = < &rctl_sysc_app_per 0x8c000014 >;
+			clock-frequency = < 0x47868c0 >;
+			scl-overhead-ns = < 0xc8 >;
+			status = "disabled";
+			phandle = < 0x73 >;
+		};
+		smbus1: smbus1 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c1 >;
+			status = "disabled";
+		};
+		smbus2: smbus2 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c2 >;
+			status = "disabled";
+		};
+		smbus3: smbus3 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c3 >;
+			status = "disabled";
+		};
+		smbus4: smbus4 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c4 >;
+			status = "disabled";
+		};
+		smbus5: smbus5 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c5 >;
+			status = "disabled";
+		};
+		smbus6: smbus6 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c6 >;
+			status = "disabled";
+		};
+		smbus7: smbus7 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c7 >;
+			status = "disabled";
+		};
+		smbus8: smbus8 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c8 >;
+			status = "disabled";
+		};
+		smbus9: smbus9 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c9 >;
+			status = "disabled";
+		};
+		smbus10: smbus10 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c10 >;
+			status = "disabled";
+		};
+		smbus11: smbus11 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c11 >;
+			status = "disabled";
+		};
+		smbus12: smbus12 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c12 >;
+			status = "disabled";
+		};
+		smbus13: smbus13 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c13 >;
+			status = "disabled";
+		};
+		smbus14: smbus14 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c14 >;
+			status = "disabled";
+		};
+		smbus15: smbus15 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c15 >;
+			status = "disabled";
+		};
+		smbus16: smbus16 {
+			compatible = "linkedsemi,smbus";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			i2c = < &i2c16 >;
+			status = "disabled";
+		};
+		rtc: rtc@4006fc00 {
+			compatible = "linkedsemi,ls-rtc";
+			reg = < 0x4006fc00 0x400 >;
+			interrupts = < 0x10 0x3 >;
+			clock-frequency = < 0x8000 >;
+			clocks = < &cctl_sysc_app_pmu 0x2c 0x4 0x5 >;
+			cyc-1hz = < 0x8000 >;
+			calib-cyc = < 0x0 >;
+			calib-enable;
+			status = "disabled";
+		};
+		rtc_timer: rtc-timer {
+			compatible = "linkedsemi,ls-rtc-timer";
+			status = "okay";
+		};
+		uart1: uart@400a1000 {
+			compatible = "linkedsemi,ls-uart";
+			reg = < 0x400a1000 0x400 >;
+			interrupts = < 0x7e 0x3 >;
+			clock-frequency = < 0x47868c0 >;
+			clocks = < &cctl_sysc_sec_per 0x0 0x8 0x9 >;
+			resets = < &rctl_sysc_sec_per 0x4a000010 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+			pinctrl-0 = < &uart1_tx_pn04 &uart1_rx_pn03 >;
+			pinctrl-names = "default";
+		};
+		uart2: uart@40087400 {
+			compatible = "linkedsemi,ls-uart";
+			reg = < 0x40087400 0x400 >;
+			interrupts = < 0x7f 0x3 >;
+			clock-frequency = < 0x47868c0 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x12 0x13 >;
+			resets = < &rctl_sysc_app_per 0x9c800014 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart3: uart@40087800 {
+			compatible = "ns16550";
+			reg = < 0x40087800 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x80 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x14 0x15 >;
+			resets = < &rctl_sysc_app_per 0xad000014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "okay";
+			pinctrl-0 = < &uart3_tx_pn04 &uart3_rx_pn03 >;
+			pinctrl-names = "default";
+		};
+		uart4: uart@40087c00 {
+			compatible = "ns16550";
+			reg = < 0x40087c00 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x81 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x16 0x17 >;
+			resets = < &rctl_sysc_app_per 0xbd800014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+			pinctrl-0 = < &uart4_tx_pa12 &uart4_rx_pa13 >;
+			pinctrl-names = "default";
+		};
+		uart5: uart@40088000 {
+			compatible = "ns16550";
+			reg = < 0x40088000 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x82 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x18 0x19 >;
+			resets = < &rctl_sysc_app_per 0xce000014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart6: uart@40088400 {
+			compatible = "ns16550";
+			reg = < 0x40088400 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x83 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x1a 0x1b >;
+			resets = < &rctl_sysc_app_per 0xde800014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+			pinctrl-0 = < &uart6_tx_pf13 &uart6_rx_pf14 >;
+			pinctrl-names = "default";
+		};
+		uart7: uart@40088800 {
+			compatible = "ns16550";
+			reg = < 0x40088800 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x84 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x1c 0x1d >;
+			resets = < &rctl_sysc_app_per 0xef000014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+			pinctrl-0 = < &uart7_tx_pg08 &uart7_rx_pg06 >;
+			pinctrl-names = "default";
+		};
+		uart8: uart@40088c00 {
+			compatible = "ns16550";
+			reg = < 0x40088c00 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x85 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x4 0x1e 0x1f >;
+			resets = < &rctl_sysc_app_per 0xff800014 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart9: uart@40089000 {
+			compatible = "ns16550";
+			reg = < 0x40089000 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x86 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x0 0x1 >;
+			resets = < &rctl_sysc_app_per 0x8000018 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart10: uart@40089400 {
+			compatible = "ns16550";
+			reg = < 0x40089400 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x87 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x2 0x3 >;
+			resets = < &rctl_sysc_app_per 0x18800018 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart11: uart@40089800 {
+			compatible = "ns16550";
+			reg = < 0x40089800 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x88 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x4 0x5 >;
+			resets = < &rctl_sysc_app_per 0x29000018 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		uart12: uart@40089c00 {
+			compatible = "ns16550";
+			reg = < 0x40089c00 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x89 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x6 0x7 >;
+			resets = < &rctl_sysc_app_per 0x39800018 >;
+			reg-shift = < 0x2 >;
+			current-speed = < 0x1c200 >;
+			status = "disabled";
+		};
+		mdio1: mdio@40064000 {
+			compatible = "snps,dwmac-mdio";
+			reg = < 0x40064000 0x2000 >;
+			clock-frequency = < 0x11e1a300 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x10 0x11 >;
+			resets = < &rctl_sysc_app_cpu 0x8c00001c >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			status = "okay";
+			pinctrl-0 = < &rgmii1_txck_pt03 &rgmii1_txctl_pt04 &rgmii1_txd0_pt05 &rgmii1_txd1_pt06 &rgmii1_txd2_pt07 &rgmii1_txd3_pt08 &rgmii1_rxck_pt10 &rgmii1_rxctl_pt11 &rgmii1_rxd0_pt12 &rgmii1_rxd1_pt13 &rgmii1_rxd2_pt14 &rgmii1_rxd3_pt15 &rgmii1_mdc_pk04 &rgmii1_mdio_pk05 >;
+			pinctrl-names = "default";
+			phandle = < 0x8d >;
+			eth1: ethernet@40064000 {
+				compatible = "linkedsemi,ethernet", "snps,designware-ethernet";
+				reg = < 0x40064000 0x2000 >;
+				interrupts = < 0x28 0x3 >;
+				clock-frequency = < 0x11e1a300 >;
+				clocks = < &cctl_sysc_app_cpu 0x14 0x10 0x11 >;
+				resets = < &rctl_sysc_app_cpu 0x8c00001c >;
+				mdio-handle = < &mdio1 >;
+				status = "okay";
+				pinctrl-0;
+				pinctrl-names = "default";
+				phy-handle = < &eth1_phy >;
+			};
+			eth1_phy: ethernet-phy@0 {
+				compatible = "realtek,rtl8211f";
+				reg = < 0x0 >;
+				reset-gpios = < &gpiog 0x1 0x0 >;
+				int-gpios = < &gpiog 0x5 0x1 >;
+				status = "okay";
+				phandle = < 0x8e >;
+			};
+		};
+		mdio2: mdio@40066000 {
+			compatible = "snps,dwmac-mdio";
+			reg = < 0x40066000 0x2000 >;
+			clock-frequency = < 0x11e1a300 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x12 0x13 >;
+			resets = < &rctl_sysc_app_cpu 0x9c80001c >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			status = "disabled";
+			pinctrl-0 = < &rgmii2_txck_pq07 &rgmii2_txctl_pq08 &rgmii2_txd0_pq09 &rgmii2_txd1_pq10 &rgmii2_txd2_pq11 &rgmii2_txd3_pq12 &rgmii2_rxck_pq13 &rgmii2_rxctl_pq14 &rgmii2_rxd0_pq15 &rgmii2_rxd1_pt00 &rgmii2_rxd2_pt01 &rgmii2_rxd3_pt02 &rgmii2_mdc_pa10 &rgmii2_mdio_pa11 >;
+			pinctrl-names = "default";
+			phandle = < 0x9e >;
+			eth2: ethernet@40066000 {
+				compatible = "linkedsemi,ethernet", "snps,designware-ethernet";
+				reg = < 0x40066000 0x2000 >;
+				interrupts = < 0x2b 0x3 >;
+				clock-frequency = < 0x11e1a300 >;
+				clocks = < &cctl_sysc_app_cpu 0x14 0x12 0x13 >;
+				resets = < &rctl_sysc_app_cpu 0x9c80001c >;
+				mdio-handle = < &mdio2 >;
+				status = "disabled";
+				pinctrl-0;
+				pinctrl-names = "default";
+			};
+		};
+		qspi2: qspi2@40040000 {
+			compatible = "linkedsemi,ls-qspi";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40040000 0x400 >;
+			clock-frequency = < 0xbebc200 >;
+			interrupts = < 0x20 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0x8 0x9 >;
+			resets = < &rctl_sysc_app_cpu 0x4a000018 >;
+			fifo-depth = < 0x8 >;
+			spi-ctrl-caps-mask = < 0x40000 >;
+			status = "disabled";
+			pinctrl-0 = < &qspi2_csn_pc05 &qspi2_dat0_pc06 &qspi2_dat1_pc07 &qspi2_dat2_pc08 &qspi2_dat3_pc09 &qspi2_sck_pc10 >;
+			pinctrl-names = "default";
+		};
+		spi1: spi@4008a000 {
+			compatible = "linkedsemi,ls-spi";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x4008a000 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x8a 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x8 0x9 >;
+			resets = < &rctl_sysc_app_per 0x4a000018 >;
+			status = "okay";
+			cs-gpios = < &gpioa 0x3 0x1 >;
+			pinctrl-0 = < &spi1_clk_pa00 &spi1_miso_pa02 &spi1_mosi_pa01 >;
+			pinctrl-names = "default";
+		};
+		spi2: spi@4008a400 {
+			compatible = "linkedsemi,ls-spi";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x4008a400 0x400 >;
+			clock-frequency = < 0x47868c0 >;
+			interrupts = < 0x8b 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0xa 0xb >;
+			resets = < &rctl_sysc_app_per 0x5a800018 >;
+			status = "okay";
+			cs-gpios = < &gpioj 0xf 0x1 >;
+			pinctrl-0 = < &spi2_clk_pj12 &spi2_miso_pj14 &spi2_mosi_pj13 >;
+			pinctrl-names = "default";
+		};
+		spi3: spi@4006e000 {
+			compatible = "snps,designware-spi";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x4006e000 0x400 >;
+			clock-frequency = < 0x11e1a300 >;
+			interrupts = < 0x43 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x0 0x1 >;
+			resets = < &rctl_sysc_app_cpu 0x800001c >;
+			fifo-depth = < 0x4 >;
+			max-xfer-size = < 0x20 >;
+			spi-ctrl-caps-mask = < 0x40000 >;
+			dmas = < &dmac2 0x6 0xa3 >, < &dmac2 0x6 0xa4 >;
+			dma-names = "rx", "tx";
+			status = "disabled";
+			cs-gpios = < &gpiog 0xd 0x1 >, < &gpiog 0xc 0x1 >;
+			pinctrl-0;
+			pinctrl-names = "default";
+			phandle = < 0xd4 >;
+		};
+		spi4: spi@4006e400 {
+			compatible = "snps,designware-spi";
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x4006e400 0x400 >;
+			clock-frequency = < 0x11e1a300 >;
+			interrupts = < 0x44 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x2 0x3 >;
+			resets = < &rctl_sysc_app_cpu 0x1880001c >;
+			fifo-depth = < 0x4 >;
+			max-xfer-size = < 0x20 >;
+			spi-ctrl-caps-mask = < 0x40000 >;
+			dmas = < &dmac2 0x7 0xa5 >, < &dmac2 0x7 0xa6 >;
+			dma-names = "rx", "tx";
+			status = "disabled";
+			cs-gpios = < &gpioq 0x2 0x1 >, < &gpioq 0x1 0x1 >;
+			pinctrl-0;
+			pinctrl-names = "default";
+			phandle = < 0x11b >;
+		};
+		peci1: peci@4008d800 {
+			compatible = "linkedsemi,ls-peci";
+			reg = < 0x4008d800 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			interrupts = < 0xa8 0x3 >;
+			clock-source = < 0x5 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x1a 0x1b >;
+			resets = < &rctl_sysc_app_per 0xde80001c >;
+			peci-frequence = < 0x30d40 >;
+			status = "disabled";
+		};
+		peci2: peci@4008dc00 {
+			compatible = "linkedsemi,ls-peci";
+			reg = < 0x4008dc00 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x0 >;
+			clock-source = < 0x5 >;
+			interrupts = < 0xa9 0x3 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x1c 0x1d >;
+			resets = < &rctl_sysc_app_per 0xef00001c >;
+			peci-frequence = < 0x30d40 >;
+			status = "disabled";
+		};
+		sdhci1: sdhci@40049000 {
+			compatible = "linkedsemi,sdhci";
+			reg = < 0x40049000 0x1000 >;
+			interrupts = < 0x2e 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x14 0x15 >;
+			resets = < &rctl_sysc_app_cpu 0xad00001c >;
+			clock-frequency = < 0xbebc200 >;
+			max-bus-freq = < 0xbebc200 >;
+			min-bus-freq = < 0xc350 >;
+			status = "okay";
+			pinctrl-0 = < &emmc_dat0_pm04 &emmc_dat1_pm05 &emmc_dat2_pm06 &emmc_dat3_pm07 &emmc_dat4_pm08 &emmc_dat5_pm09 &emmc_dat6_pm10 &emmc_dat7_pm11 &emmc_clk_pm12 &emmc_cmd_pm13 &emmc_ds_pm14 &emmc_rstn_pm15 >;
+			pinctrl-names = "default";
+			mmc_disk1: disk {
+				compatible = "zephyr,mmc-disk";
+				disk-name = "SD2";
+				bus-width = < 0x8 >;
+				status = "okay";
+			};
+		};
+		sdhci2: sdhci@4004a000 {
+			compatible = "linkedsemi,sdhci";
+			reg = < 0x4004a000 0x1000 >;
+			interrupts = < 0x30 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x16 0x17 >;
+			resets = < &rctl_sysc_app_cpu 0xbd80001c >;
+			clock-frequency = < 0xbebc200 >;
+			max-bus-freq = < 0xbebc200 >;
+			min-bus-freq = < 0xc350 >;
+			status = "disabled";
+		};
+		jtag1: jtag@40092000 {
+			compatible = "linkedsemi,ls-jtag";
+			reg = < 0x40092000 0x400 >;
+			interrupts = < 0x9f 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x18 0x19 >;
+			resets = < &rctl_sysc_app_per 0xce000018 >;
+			clock-source = < 0x5 >;
+			bus-frequency = < 0xf4240 >;
+			status = "disabled";
+		};
+		jtag2: jtag@40092400 {
+			compatible = "linkedsemi,ls-jtag";
+			reg = < 0x40092400 0x400 >;
+			interrupts = < 0xa0 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x1a 0x1b >;
+			resets = < &rctl_sysc_app_per 0xde800018 >;
+			clock-source = < 0x5 >;
+			bus-frequency = < 0xf4240 >;
+			status = "disabled";
+		};
+		jtag3: jtag@40092800 {
+			compatible = "linkedsemi,ls-jtag";
+			reg = < 0x40092800 0x400 >;
+			interrupts = < 0xa1 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0x1c 0x1d >;
+			resets = < &rctl_sysc_app_per 0xef000018 >;
+			clock-source = < 0x5 >;
+			bus-frequency = < 0xf4240 >;
+			status = "disabled";
+		};
+		i3c1: i3c@400a0800 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x400a0800 0x2000 >;
+			interrupts = < 0x70 0x7 >;
+			clocks = < &cctl_sysc_sec_per 0x0 0x4 0x5 >;
+			resets = < &rctl_sysc_sec_per 0x29000010 >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c2: i3c@40093400 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40093400 0x2000 >;
+			interrupts = < 0x71 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x0 0x1 >;
+			resets = < &rctl_sysc_app_per 0x800001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c3: i3c@40093800 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40093800 0x2000 >;
+			interrupts = < 0x72 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x2 0x3 >;
+			resets = < &rctl_sysc_app_per 0x1880001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c4: i3c@40093c00 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40093c00 0x2000 >;
+			interrupts = < 0x73 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x4 0x5 >;
+			resets = < &rctl_sysc_app_per 0x2900001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c5: i3c@40094000 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40094000 0x2000 >;
+			interrupts = < 0x74 0x6 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x6 0x7 >;
+			resets = < &rctl_sysc_app_per 0x3980001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "okay";
+			no-bus-init;
+			tgt-pid = < 0x5 0x55 >;
+			dcr = < 0x4 >;
+			bcr = < 0x42 >;
+			pinctrl-0 = < &i3c5_scl_pj10 &i3c5_sda_pj11 >;
+			pinctrl-1 = < &I2C5_scl_PJ10 &I2C5_sda_PJ11 >;
+			pinctrl-names = "default", "pinmux_i2c";
+			i3ctarget6: i3ctarget@20813811000 {
+				compatible = "vnd,i3c-device";
+				reg = < 0x0 0x208 0x13811000 >;
+				assigned-address = < 0x32 >;
+				status = "okay";
+			};
+		};
+		i3c6: i3c@40094400 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40094400 0x2000 >;
+			interrupts = < 0x75 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x8 0x9 >;
+			resets = < &rctl_sysc_app_per 0x4a00001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c7: i3c@40094800 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40094800 0x2000 >;
+			interrupts = < 0x76 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0xa 0xb >;
+			resets = < &rctl_sysc_app_per 0x5a80001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c8: i3c@40094c00 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40094c00 0x2000 >;
+			interrupts = < 0x77 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0xc 0xd >;
+			resets = < &rctl_sysc_app_per 0x6b00001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c9: i3c@40095000 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40095000 0x2000 >;
+			interrupts = < 0x78 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0xe 0xf >;
+			resets = < &rctl_sysc_app_per 0x7b80001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c10: i3c@40095400 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40095400 0x2000 >;
+			interrupts = < 0x79 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x10 0x11 >;
+			resets = < &rctl_sysc_app_per 0x8c00001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c11: i3c@40095800 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40095800 0x2000 >;
+			interrupts = < 0x7a 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x12 0x13 >;
+			resets = < &rctl_sysc_app_per 0x9c80001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c12: i3c@40095c00 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40095c00 0x2000 >;
+			interrupts = < 0x7b 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x14 0x15 >;
+			resets = < &rctl_sysc_app_per 0xad00001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c13: i3c@40096000 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40096000 0x2000 >;
+			interrupts = < 0x7c 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x16 0x17 >;
+			resets = < &rctl_sysc_app_per 0xbd80001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		i3c14: i3c@40096400 {
+			compatible = "linkedsemi,i3c";
+			#address-cells = < 0x3 >;
+			#size-cells = < 0x0 >;
+			reg = < 0x40096400 0x2000 >;
+			interrupts = < 0x7d 0x7 >;
+			clocks = < &cctl_sysc_app_per 0xc 0x18 0x19 >;
+			resets = < &rctl_sysc_app_per 0xce00001c >;
+			i3c-scl-hz = < 0xbebc20 >;
+			clock-frequency = < 0x2faf080 >;
+			status = "disabled";
+		};
+		usb2: zephyr_udc0: usb@40050000 {
+			compatible = "snps,dwc3";
+			reg = < 0x40050000 0xe000 >;
+			interrupts = < 0x1d 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0xc 0xd >;
+			resets = < &rctl_sysc_app_cpu 0x6b000018 >;
+			num-in-eps = < 0x4 >;
+			num-out-eps = < 0x4 >;
+			status = "okay";
+		};
+		usb1: usb@40043000 {
+			compatible = "linkedsemi,ls-fs-usb";
+			reg = < 0x40043000 0x1000 >;
+			clocks = < &cctl_sysc_app_cpu 0x10 0xa 0xb >;
+			resets = < &rctl_sysc_app_cpu 0x5a800018 >;
+			interrupts = < 0x1c 0x3 >;
+			num-bidir-endpoints = < 0x8 >;
+			maximum-speed = "full-speed";
+			ram-size = < 0x40 >;
+			status = "disabled";
+			pinctrl-0 = < &usb1_dp_ph14 &usb1_dm_ph15 >;
+			pinctrl-1 = < &usb1_dp_gpio_ph14 &usb1_dm_gpio_ph15 >;
+			dp-gpios = < &gpioh 0xe 0x0 >;
+			pinctrl-names = "default", "priv_start";
+		};
+		adc1: adc@4008b000 {
+			compatible = "linkedsemi,ls-adc";
+			reg = < 0x4008b000 0x400 >;
+			interrupts = < 0x8c 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0xc 0xd >;
+			clock-source = < 0x5 >;
+			resets = < &rctl_sysc_app_per 0x6b000018 >;
+			status = "disabled";
+		};
+		adc2: adc@4008b400 {
+			compatible = "linkedsemi,ls-adc";
+			reg = < 0x4008b400 0x400 >;
+			interrupts = < 0x8d 0x3 >;
+			clocks = < &cctl_sysc_app_per 0x8 0xe 0xf >;
+			clock-source = < 0x5 >;
+			resets = < &rctl_sysc_app_per 0x7b800018 >;
+			status = "disabled";
+		};
+		sram_ro: memory@100c0000 {
+			compatible = "mmio-sram";
+			reg = < 0x100c0000 0x40000 >;
+			status = "disabled";
+		};
+		sram: memory@10100000 {
+			compatible = "mmio-sram";
+			reg = < 0x100c0000 0x80000 >;
+		};
+		share_memory: memory@100be000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = < 0x100be000 0x1000 >;
+			zephyr,memory-region = "SHMEM";
+		};
+		mbox_memory: memory@100bf000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = < 0x100bf000 0x1000 >;
+			zephyr,memory-region = "MBOX";
+		};
+		mbox: mbox {
+			compatible = "linkedsemi,mbox";
+			interrupts = < 0x1a 0x3 >;
+			intr_clr = < 0x40022028 >;
+			intr_mask = < 0x4002202c >;
+			peer_intr_set = < 0x40062020 >;
+			initiator = < 0x1 >;
+			#mbox-cells = < 0x5 >;
+			phandle = < 0xc1 >;
+			mbox_consumer_qspi1: mbox-consumer_qspi1 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x0 0x18 0x2 0x18 0x2 >;
+				mbox-names = "mbox";
+				phandle = < 0xc2 >;
+			};
+			mbox_consumer_otbn_crypto: mbox-consumer_otbn_crypto {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x1 0x20 0x1 0x20 0x1 >;
+				mbox-names = "mbox";
+			};
+			mbox_consumer_espi1: mbox-consumer_espi1 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x2 0x8 0x1 0x8 0x1 >;
+				mbox-names = "mbox";
+			};
+			mbox_consumer_vuart1: mbox-consumer_vuart1 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x3 0x8 0x1 0x8 0x1 >;
+				mbox-names = "mbox";
+			};
+			mbox_consumer_pcc1: mbox-consumer_pcc1 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x4 0x2 0x4 0x2 0x4 >;
+				mbox-names = "mbox";
+			};
+			rlog_channel: rlog_channel {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x5 0x8 0x40 0x8 0x40 >;
+				mbox-names = "mbox";
+			};
+			perf_ch5: perf_ch5 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x6 0x40 0x4 0x40 0x4 >;
+				mbox-names = "mbox";
+			};
+			perf_ch6: perf_ch6 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x7 0x40 0x4 0x40 0x4 >;
+				mbox-names = "mbox";
+			};
+			perf_ch9: perf_ch9 {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x8 0x80 0x2 0x80 0x2 >;
+				mbox-names = "mbox";
+			};
+			mode_ch: mode_ch {
+				compatible = "vnd,mbox-consumer";
+				mboxes = < &mbox 0x9 0x20 0x1 0x20 0x1 >;
+				mbox-names = "mbox";
+			};
+		};
+		qspi1: qspi@40000000 {
+			compatible = "linkedsemi,ls-flash-controller";
+			reg = < 0x40000000 0x400 >;
+			#address-cells = < 0x1 >;
+			#size-cells = < 0x1 >;
+			interrupts = < 0x3 0x3 >;
+			quad_mode;
+			mbox = < &mbox_consumer_qspi1 >;
+			flash1: flash@8000000 {
+				compatible = "soc-nv-flash";
+				reg = < 0x8000000 0x400000 >;
+				erase-block-size = < 0x1000 >;
+				write-block-size = < 0x4 >;
+				status = "okay";
+			};
+			flash1_partitions: partitions {
+				compatible = "fixed-partitions";
+				#address-cells = < 0x1 >;
+				#size-cells = < 0x1 >;
+				sbl_partition: partition@0 {
+					label = "sbl";
+					reg = < 0x0 0xe000 >;
+					attr = < 0x0 >;
+				};
+				sbl_env_partition: partition@e000 {
+					label = "sbl_env";
+					reg = < 0xe000 0x2000 >;
+					attr = < 0x1 >;
+				};
+				a_sec_image_partition: partition@10000 {
+					label = "a_sec_image";
+					reg = < 0x10000 0xf0000 >;
+					attr = < 0x0 >;
+				};
+				a_app_image_partition: partition@100000 {
+					label = "a_app_image";
+					reg = < 0x100000 0xc00000 >;
+					attr = < 0x7 >;
+				};
+				a_rofs_partition: partition@d00000 {
+					label = "a_rofs";
+					reg = < 0xd00000 0x200000 >;
+					attr = < 0x1 >;
+				};
+				rwfs_partition: partition@f00000 {
+					label = "rwfs";
+					reg = < 0xf00000 0x210000 >;
+					attr = < 0x3 >;
+				};
+				b_sec_image_partition: partition@1110000 {
+					label = "b_sec_image";
+					reg = < 0x1110000 0xf0000 >;
+					attr = < 0x0 >;
+				};
+				b_app_image_partition: partition@1200000 {
+					label = "b_app_image";
+					reg = < 0x1200000 0xc00000 >;
+					attr = < 0x7 >;
+				};
+				b_rofs_partition: partition@1e00000 {
+					label = "b_rofs";
+					reg = < 0x1e00000 0x200000 >;
+					attr = < 0x1 >;
+				};
+				test_scratch_partition: partition@200000 {
+					label = "test_scratch";
+					reg = < 0x200000 0x80000 >;
+					attr = < 0x3 >;
+				};
+			};
+		};
+		flash_xip_partition: flash@8010100 {
+			compatible = "soc-nv-flash";
+			reg = < 0x8010100 0xc00000 >;
+			erase-block-size = < 0x1000 >;
+			write-block-size = < 0x4 >;
+		};
+		i2cf1: i2cf@40090000 {
+			compatible = "linkedsemi,i2c-filter";
+			reg = < 0x40090000 0x800 >;
+			interrupts = < 0x9b 0x3 >;
+			scl-hold-time = < 0x155 >;
+			clocks = < &cctl_sysc_app_per 0x24 0x0 0x1 >;
+			resets = < &rctl_sysc_app_per 0x800002c >;
+			status = "disabled";
+			i2c = < &i2c1 >;
+			pinctrl-0 = < &i2cf1_scli_pb09 &i2cf1_sdai_pb11 &i2cf1_sclo_pb06 &i2cf1_sdao_pb10 >;
+			pinctrl-names = "default";
+		};
+		i2cf2: i2cf@40090800 {
+			compatible = "linkedsemi,i2c-filter";
+			reg = < 0x40090800 0x800 >;
+			interrupts = < 0x9c 0x3 >;
+			scl-hold-time = < 0x155 >;
+			clocks = < &cctl_sysc_app_per 0x24 0x2 0x3 >;
+			resets = < &rctl_sysc_app_per 0x1880002c >;
+			status = "disabled";
+			i2c = < &i2c2 >;
+			pinctrl-0 = < &i2cf2_scli_pb05 &i2cf2_sdai_pb03 &i2cf2_sclo_pb04 &i2cf2_sdao_pb01 >;
+			pinctrl-names = "default";
+		};
+		i2cf3: i2cf@40091000 {
+			compatible = "linkedsemi,i2c-filter";
+			reg = < 0x40091000 0x800 >;
+			interrupts = < 0x9d 0x3 >;
+			scl-hold-time = < 0x155 >;
+			clocks = < &cctl_sysc_app_per 0x24 0x4 0x5 >;
+			resets = < &rctl_sysc_app_per 0x2900002c >;
+			status = "disabled";
+			i2c = < &i2c3 >;
+			pinctrl-0 = < &i2cf3_sclo_pb15 &i2cf3_sdao_pb14 &i2cf3_scli_pb13 &i2cf3_sdai_pb12 >;
+			pinctrl-names = "default";
+		};
+		i2cf4: i2cf@40091800 {
+			compatible = "linkedsemi,i2c-filter";
+			reg = < 0x40091800 0x800 >;
+			interrupts = < 0x9e 0x3 >;
+			scl-hold-time = < 0x155 >;
+			clocks = < &cctl_sysc_app_per 0x24 0x6 0x7 >;
+			resets = < &rctl_sysc_app_per 0x3980002c >;
+			status = "disabled";
+			i2c = < &i2c4 >;
+			pinctrl-0 = < &i2cf4_sclo_pe02 &i2cf4_sdao_pb00 &i2cf4_scli_pe03 &i2cf4_sdai_pb02 >;
+			pinctrl-names = "default";
+		};
+		spif1: spif@40070000 {
+			compatible = "linkedsemi,spi-filter";
+			reg = < 0x40070000 0x2000 >;
+			interrupts = < 0x47 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0x8 0x9 >;
+			resets = < &rctl_sysc_app_cpu 0x4a00001c >;
+			dmas = < &dmac1 0x0 0xae >;
+			dma-names = "rx";
+			index = < 0x0 >;
+			status = "disabled";
+			spi = < &spi3 >;
+			cs-gpios = < &gpioi 0x8 0x1 >;
+			pinctrl-0 = < &spif1_csn_in_pi10 &spif1_clk_in_pg04 &spif1_io0_in_pf14 &spif1_io1_in_pg06 &spif1_io2_in_ph00 &spif1_io3_in_ph02 &spif1_csn_out_pi08 &spif1_clk_out_pg00 &spif1_io0_out_pf15 &spif1_io1_out_pf13 &spif1_io2_out_ph01 &spif1_io3_out_ph03 >;
+			pinctrl-1 = < &spif1_csn_in_pi10 &spif1_clk_in_pg04_analog &spif1_io0_in_pf14_analog &spif1_io1_in_pg06_analog &spif1_io2_in_ph00_analog &spif1_io3_in_ph02_analog &spif1_csn_out_pi08 &spif1_clk_out_pg00_analog &spif1_io0_out_pf15_analog &spif1_io1_out_pf13_analog &spif1_io2_out_ph01_analog &spif1_io3_out_ph03_analog >;
+			pinctrl-2 = < &spif1_csn_in_pi10_input &spif1_clk_in_pg04_input &spif1_io0_in_pf14_input &spif1_io1_in_pg06_input &spif1_io2_in_ph00_input &spif1_io3_in_ph02_input &spi1_mst_csn_gpio_pi08 &spi1_mst_clk_pg00 &spi1_mst_io0_pf15 &spi1_mst_io1_pf13 &spi1_mst_io2_ph01 &spi1_mst_io3_ph03 >;
+			pinctrl-3 = < &spif1_csn_in_pi10 &spif1_clk_in_pg04 &spif1_io0_in_pf14 &spif1_io1_in_pg06 &spif1_io2_in_ph00 &spif1_io3_in_ph02 &spif1_csn_out_pi08_pullup &spif1_clk_out_pg00 &spif1_io0_out_pf15 &spif1_io1_out_pf13 &spif1_io2_out_ph01 &spif1_io3_out_ph03 >;
+			pinctrl-names = "default", "passthrough", "master", "nopassthrough";
+		};
+		spif2: spif@40072000 {
+			compatible = "linkedsemi,spi-filter";
+			reg = < 0x40072000 0x2000 >;
+			interrupts = < 0x48 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0xa 0xb >;
+			resets = < &rctl_sysc_app_cpu 0x5a80001c >;
+			dmas = < &dmac1 0x1 0xaf >;
+			dma-names = "rx";
+			index = < 0x1 >;
+			status = "disabled";
+			spi = < &spi3 >;
+			cs-gpios = < &gpiog 0x2 0x1 >;
+			pinctrl-0 = < &spif2_csn_in_pg03 &spif2_clk_in_pg08 &spif2_io0_in_ph04 &spif2_io1_in_ph06 &spif2_io2_in_pg14 &spif2_io3_in_pg12 &spif2_csn_out_pg02 &spif2_clk_out_pg09 &spif2_io0_out_ph05 &spif2_io1_out_ph07 &spif2_io2_out_pg15 &spif2_io3_out_pg13 >;
+			pinctrl-1 = < &spif2_csn_in_pg03 &spif2_clk_in_pg08_analog &spif2_io0_in_ph04_analog &spif2_io1_in_ph06_analog &spif2_io2_in_pg14_analog &spif2_io3_in_pg12_analog &spif2_csn_out_pg02 &spif2_clk_out_pg09_analog &spif2_io0_out_ph05_analog &spif2_io1_out_ph07_analog &spif2_io2_out_pg15_analog &spif2_io3_out_pg13_analog >;
+			pinctrl-2 = < &spif2_csn_in_pg03_input &spif2_clk_in_pg08_input &spif2_io0_in_ph04_input &spif2_io1_in_ph06_input &spif2_io2_in_pg14_input &spif2_io3_in_pg12_input &spi2_mst_csn_gpio_pg02 &spi2_mst_clk_pg09 &spi2_mst_io0_ph05 &spi2_mst_io1_ph07 &spi2_mst_io2_pg15 &spi2_mst_io3_pg13 >;
+			pinctrl-3 = < &spif2_csn_in_pg03 &spif2_clk_in_pg08 &spif2_io0_in_ph04 &spif2_io1_in_ph06 &spif2_io2_in_pg14 &spif2_io3_in_pg12 &spif2_csn_out_pg02_pullup &spif2_clk_out_pg09 &spif2_io0_out_ph05 &spif2_io1_out_ph07 &spif2_io2_out_pg15 &spif2_io3_out_pg13 >;
+			pinctrl-names = "default", "passthrough", "master", "nopassthrough";
+		};
+		spif3: spif@40074000 {
+			compatible = "linkedsemi,spi-filter";
+			reg = < 0x40074000 0x2000 >;
+			interrupts = < 0x49 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0xc 0xd >;
+			resets = < &rctl_sysc_app_cpu 0x6b00001c >;
+			dmas = < &dmac2 0x0 0xb0 >;
+			dma-names = "rx";
+			index = < 0x2 >;
+			status = "disabled";
+			spi = < &spi4 >;
+			cs-gpios = < &gpioi 0x0 0x1 >;
+			pinctrl-0 = < &spif3_csn_in_pi02 &spif3_clk_in_pf08 &spif3_io0_in_pf04 &spif3_io1_in_pf02 &spif3_io2_in_pf10 &spif3_io3_in_pf06 &spif3_csn_out_pi00 &spif3_clk_out_pf09 &spif3_io0_out_pf05 &spif3_io1_out_pf03 &spif3_io2_out_pf11 &spif3_io3_out_pf07 >;
+			pinctrl-1 = < &spif3_csn_in_pi02 &spif3_clk_in_pf08_analog &spif3_io0_in_pf04_analog &spif3_io1_in_pf02_analog &spif3_io2_in_pf10_analog &spif3_io3_in_pf06_analog &spif3_csn_out_pi00 &spif3_clk_out_pf09_analog &spif3_io0_out_pf05_analog &spif3_io1_out_pf03_analog &spif3_io2_out_pf11_analog &spif3_io3_out_pf07_analog >;
+			pinctrl-2 = < &spif3_csn_in_pi02_input &spif3_clk_in_pf08_input &spif3_io0_in_pf04_input &spif3_io1_in_pf02_input &spif3_io2_in_pf10_input &spif3_io3_in_pf06_input &spi3_mst_csn_gpio_pi00 &spi3_mst_clk_pf09 &spi3_mst_io0_pf05 &spi3_mst_io1_pf03 &spi3_mst_io2_pf11 &spi3_mst_io3_pf07 >;
+			pinctrl-3 = < &spif3_csn_in_pi02 &spif3_clk_in_pf08 &spif3_io0_in_pf04 &spif3_io1_in_pf02 &spif3_io2_in_pf10 &spif3_io3_in_pf06 &spif3_csn_out_pi00_pullup &spif3_clk_out_pf09 &spif3_io0_out_pf05 &spif3_io1_out_pf03 &spif3_io2_out_pf11 &spif3_io3_out_pf07 >;
+			pinctrl-names = "default", "passthrough", "master", "nopassthrough";
+		};
+		spif4: spif@40076000 {
+			compatible = "linkedsemi,spi-filter";
+			reg = < 0x40076000 0x2000 >;
+			interrupts = < 0x4a 0x3 >;
+			clocks = < &cctl_sysc_app_cpu 0x14 0xe 0xf >;
+			resets = < &rctl_sysc_app_cpu 0x7b80001c >;
+			dmas = < &dmac2 0x1 0xb1 >;
+			dma-names = "rx";
+			index = < 0x3 >;
+			status = "disabled";
+			spi = < &spi4 >;
+			cs-gpios = < &gpioq 0x0 0x1 >;
+			pinctrl-0 = < &spif4_csn_in_pq05 &spif4_clk_in_ph12 &spif4_io0_in_ph10 &spif4_io1_in_ph08 &spif4_io2_in_pf12 &spif4_io3_in_pg07 &spif4_csn_out_pq00 &spif4_clk_out_ph13 &spif4_io0_out_ph11 &spif4_io1_out_ph09 &spif4_io2_out_pg01 &spif4_io3_out_pg05 >;
+			pinctrl-1 = < &spif4_csn_in_pq05 &spif4_clk_in_ph12_analog &spif4_io0_in_ph10_analog &spif4_io1_in_ph08_analog &spif4_io2_in_pf12_analog &spif4_io3_in_pg07_analog &spif4_csn_out_pq00 &spif4_clk_out_ph13_analog &spif4_io0_out_ph11_analog &spif4_io1_out_ph09_analog &spif4_io2_out_pg01_analog &spif4_io3_out_pg05_analog >;
+			pinctrl-2 = < &spif4_csn_in_pq05_input &spif4_clk_in_ph12_input &spif4_io0_in_ph10_input &spif4_io1_in_ph08_input &spif4_io2_in_pf12_input &spif4_io3_in_pg07_input &spi4_mst_csn_gpio_pq00 &spi4_mst_clk_ph13 &spi4_mst_io0_ph11 &spi4_mst_io1_ph09 &spi4_mst_io2_pg01 &spi4_mst_io3_pg05 >;
+			pinctrl-3 = < &spif4_csn_in_pq05 &spif4_clk_in_ph12 &spif4_io0_in_ph10 &spif4_io1_in_ph08 &spif4_io2_in_pf12 &spif4_io3_in_pg07 &spif4_csn_out_pq00_pullup &spif4_clk_out_ph13 &spif4_io0_out_ph11 &spif4_io1_out_ph09 &spif4_io2_out_pg01 &spif4_io3_out_pg05 >;
+			pinctrl-names = "default", "passthrough", "master", "nopassthrough";
+		};
+		tpm_spis1: tpm_spis@4000c000 {
+			compatible = "linkedsemi,spid";
+			reg = < 0x4000c000 0x2000 >;
+			interrupts = < 0x38 0x3 >, < 0x39 0x3 >;
+			interrupt-names = "main", "sysc";
+			clocks = < &cctl_sysc_sec_cpu 0x14 0xe 0xf >;
+			resets = < &rctl_sysc_sec_cpu 0x7b80001c >;
+			status = "okay";
+			pinctrl-0 = < &tpm_spis1_miso_pi04 &tpm_spis1_mosi_pi05 &tpm_spis1_sck_pi06 &tpm_spis1_csn_pi07 >;
+			pinctrl-names = "default";
+		};
+		tpm_spis2: tpm_spis@4000e000 {
+			compatible = "linkedsemi,spid";
+			reg = < 0x4000e000 0x2000 >;
+			interrupts = < 0x3a 0x3 >, < 0x3b 0x3 >;
+			interrupt-names = "main", "sysc";
+			clocks = < &cctl_sysc_sec_cpu 0x14 0x10 0x11 >;
+			resets = < &rctl_sysc_sec_cpu 0x8c00001c >;
+			status = "okay";
+			pinctrl-0 = < &tpm_spis2_mosi_pq01 &tpm_spis2_miso_pq02 &tpm_spis2_sck_pq03 &tpm_spis2_csn_pq04 >;
+			pinctrl-names = "default";
+		};
+		pfr_tpm: memory@100b1000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = < 0x100b1000 0xd000 >;
+			zephyr,memory-region = "PFR_TPM";
+		};
+	};
+	power-states {
+		idle: idle {
+			compatible = "zephyr,power-state";
+			power-state-name = "runtime-idle";
+			phandle = < 0x1 >;
+		};
+		lp0: lp0 {
+			compatible = "zephyr,power-state";
+			power-state-name = "standby";
+			phandle = < 0x2 >;
+		};
+	};
+	chosen: chosen {
+		zephyr,flash = &flash_xip_partition;
+		zephyr,flash-controller = &qspi1;
+		zephyr,sram = &sram;
+		zephyr,console = &uart3;
+		zephyr,shell-uart = &uart3;
+		zephyr,entropy = &trng1;
+	};
+	aliases: aliases {
+		sdhc0 = &sdhci1;
+		watchdog0 = &sec_iwdg;
+		spid = &tpm_spis1;
+		spid2 = &tpm_spis2;
+		spidmaster = &spi1;
+	};
+	iopmp_peer_partitions: iopmp_peer_partitions {
+		compatible = "fixed-partitions";
+		status = "disabled";
+		#address-cells = < 0x1 >;
+		#size-cells = < 0x2 >;
+		phandle = < 0x16a >;
+		b_cpu1_sram: iopmp_peer_partitions@100c0000 {
+			label = "cpu1_sram";
+			reg = < 0x100c0000 0x0 0x80000 >;
+			attr = < 0x0 >;
+		};
+		all_peer: iopmp_peer_partitions@0 {
+			label = "all_peer";
+			reg = < 0x0 0x4 0x0 >;
+			attr = < 0x7 >;
+		};
+	};
+	iopmp_self_partitions: iopmp_self_partitions {
+		compatible = "fixed-partitions";
+		#address-cells = < 0x1 >;
+		#size-cells = < 0x2 >;
+		status = "disabled";
+		phandle = < 0x16b >;
+		calc_sha_trng_self: iopmp_self_partitions@40002800 {
+			label = "calc_sha_trng";
+			reg = < 0x40002800 0x0 0x5800 >;
+			attr = < 0x3 >;
+		};
+		sec_cpu_intr_self: iopmp_self_partitions@40022028 {
+			label = "sec_cpu_intr";
+			reg = < 0x40022028 0x0 0x8 >;
+			attr = < 0x3 >;
+		};
+		calc_aes_self: iopmp_self_partitions@40029000 {
+			label = "calc_aes";
+			reg = < 0x40029000 0x0 0x800 >;
+			attr = < 0x3 >;
+		};
+		i2c1_self: iopmp_self_partitions@400a0000 {
+			label = "i2c1";
+			reg = < 0x400a0000 0x0 0x1000 >;
+			attr = < 0x3 >;
+		};
+		qspi1_self: iopmp_self_qspi1@40000000 {
+			label = "qspi1_self";
+			reg = < 0x40000000 0x0 0x1000 >;
+			attr = < 0x7 >;
+		};
+		per1_self: iopmp_self_partitions@40000000 {
+			label = "per1";
+			reg = < 0x40000000 0x0 0x40000 >;
+			attr = < 0x0 >;
+		};
+		per2_self: iopmp_self_per2@400a0000 {
+			label = "per2";
+			reg = < 0x400a0000 0x0 0x8000 >;
+			attr = < 0x0 >;
+		};
+		all_self: iopmp_self_partitions@0 {
+			label = "all_self";
+			reg = < 0x0 0x4 0x0 >;
+			attr = < 0x7 >;
+		};
+	};
+	iopmp1: iopmp@40001000 {
+		compatible = "linkedsemi,iopmp";
+		reg = < 0x40001000 0x400 >;
+		partitions = < &iopmp_peer_partitions >;
+	};
+	iopmp2: iopmp@40001400 {
+		compatible = "linkedsemi,iopmp";
+		reg = < 0x40001400 0x400 >;
+		partitions = < &iopmp_self_partitions >;
+	};
+	iopmp3: iopmp@40001800 {
+		compatible = "linkedsemi,iopmp";
+		reg = < 0x40001800 0x400 >;
+		partitions = < &iopmp_peer_partitions >;
+	};
+	iopmp4: iopmp@40001c00 {
+		compatible = "linkedsemi,iopmp";
+		reg = < 0x40001c00 0x400 >;
+		partitions = < &iopmp_peer_partitions >;
+	};
+	iopmp5: iopmp@40002000 {
+		compatible = "linkedsemi,iopmp";
+		reg = < 0x40002000 0x400 >;
+		partitions = < &iopmp_peer_partitions >;
+	};
+};

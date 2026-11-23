@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * 从 projects/otbn_selftest/cpu1_otbn_selftest/app.overlay 拆出：只保留非平台节点的片段。
+ * chosen / aliases / 分区 / 受保护节点已移到 app.overlay。
+ */
+
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * OTBN selftest 单核测试 overlay：dmac2 供硬件 SHA/AES 的 DMA 路径使用
+ * （与 samples/mbedtls_selftest/boards/lsqsh_evb_cpu1.overlay 一致）。
+ */
+
+/* 2026-11-18 合并 driver_test：dmac2 归 cpu2（硬件 SHA 长报文）；
+ * 本核 mbedtls 走 OTBN ALT，不需要 DMA。两核同时使能
+ * 同一 DMAC 的中断会冲突。 */
+&dmac2 {
+	status = "disabled";
+};
+
+/* GPIO toggle 使能块统一走公共层（SPEC_REFERENCE §6.1.9 复用收敛）：
+ * 使能 GPIOA（PA05/PA07 翻转线程所在端口），label 调整只改公共文件。
+ * GPIO toggle 仅 cpu1 使用，cpu2 侧固件不编入 gpio_toggle.c、不 include 本片段。 */

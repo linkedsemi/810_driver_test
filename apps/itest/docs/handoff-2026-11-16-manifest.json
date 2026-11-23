@@ -1,0 +1,1417 @@
+{
+  "schema": "itest-handoff/1",
+  "tag": "2026-11-16-final",
+  "created": "2026-11-17T18:02:26",
+  "root": "apps/itest",
+  "file_count": 352,
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "917d48924372a98bf4049dee0a6f23916e68aabfba72e6dec1586efe9841882b"
+    },
+    {
+      "path": "TEST-GUIDE.md",
+      "sha256": "bc704a7b62d9e022f35e206c2a44bd8eb7595b2b4ce7b811ef0cd9c959ad003b"
+    },
+    {
+      "path": "crypto_test/OTBN-DISTRIBUTION.md",
+      "sha256": "a5c1b7acd681d5adb68e2da5bc790a318f3b1dc3bcd22874fda0daa849e96e55"
+    },
+    {
+      "path": "crypto_test/packs.cmake",
+      "sha256": "5cc90d4d163d8f87b7d1d1e2690d0efd107fbe630e31ce5633075ac88c34b0bf"
+    },
+    {
+      "path": "crypto_test/platform.yaml",
+      "sha256": "ddc56f009c4e6a2f53df5eede8027e92953766d27d199bfabd7174f8d35752b1"
+    },
+    {
+      "path": "crypto_test/cpu1/CMakeLists.txt",
+      "sha256": "887d5467221d2747d5d41fc5f0c00ce4f1f67e7f0d26a0073e1275e7b3a82945"
+    },
+    {
+      "path": "crypto_test/cpu1/app.overlay",
+      "sha256": "f3aec2ff325097551ac9a097568b85f7d8ffd594ca205ec715694395777a0219"
+    },
+    {
+      "path": "crypto_test/cpu1/prj.conf",
+      "sha256": "b23cbe78b663f1658733f4d048fd32f646e99803e10199e7df9fc66d8b24ac4a"
+    },
+    {
+      "path": "crypto_test/cpu1/src/CMakeLists.txt",
+      "sha256": "fd0d2959b5721dc4394686babdde5fe298985e5c81171f19a855422a69ef594f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/itest/CMakeLists.txt",
+      "sha256": "d35aefe5e693ee0fc423612fac19812a7ae24e7b73130c560475daada94ab5ea"
+    },
+    {
+      "path": "crypto_test/cpu1/src/itest/port/itest_port_lsqsh_evb.c",
+      "sha256": "7f769c2b62a720f10b3493bdfa3488a9273edd294f897bc5353d932e686bee7b"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/CMakeLists.txt",
+      "sha256": "f2aacccb1d4ff6f57bcd9ad11cfb82a5057b792433aa790f15b331bd1d8f72d2"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/crypto_err_test.c",
+      "sha256": "69fbdef3d44ebf1580cf51a8dff1e718e205af99c4fe25d30fc2bc2b790a5244"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/hash_crypto_test.c",
+      "sha256": "0798ea22e770bc1228c687783516ca0dddc26825158d41ef212acbc1827e73b9"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/hash_crypto_vectors.h",
+      "sha256": "887d40266ab9b880c2be49047812e9acce7a1237e917eb5a994951813c2e72d5"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/sm4_crypto_test.c",
+      "sha256": "07015182f03a6320c497d543867868b8a7ab226b11d76ae4b2c916c53a50bdb0"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/sm4_crypto_vectors.h",
+      "sha256": "d3a00ed3bd5523794d5d6e71a18c816bfc1d9d004b67fe15489ee0dd55d43011"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/sm4_ext_test.c",
+      "sha256": "ade82bac1c483f408b188b0a392e2f4597d7ac6380ad2712680aa1238e0d75e7"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/suite.yaml",
+      "sha256": "7fb314afb03b61a67414b7b4443762c759e018c774a7a6fcf7c3659b98640cf6"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/conf/crypto_api.conf",
+      "sha256": "a9bd5a61996f93cfbd4026315a0eee877b018ad4ff01ba07e075babb77990b10"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_crypto_api/overlay/crypto_api.overlay",
+      "sha256": "473076bb452ec2ea2edfc0e317073d686cdb2a7ecfce63e6aff5b7ebbbfeaf57"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/cipher_test.c",
+      "sha256": "7d86bdb0779a2a9b9cd083054ac9b68952b4e0c17708243888e1dbe20d26726f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/cipher_vectors.h",
+      "sha256": "1dc5d80be541c8b28c7c8269825254dd06401fc873fc9db96452efaa273d409e"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/cipher_vectors_extra.h",
+      "sha256": "1bbb26d02bfec151cba14dac7dd72fdefb826c43a176e37b93f1352f8a7232cc"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/concurrency_test.c",
+      "sha256": "e3af5168f9bf0491c4f3492963359f170adf2e82187afdfe706d8dab36d302a9"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/ecc_test.c",
+      "sha256": "775a01636e8f636f2ce187f21260c65bc61990ad395a03058bae7067abfcf163"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/ecdsa_vectors.h",
+      "sha256": "7cbb41e929185d847229f296de8fb05845e4415c15d25ac8f5da94edb6beab65"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/hash_test.c",
+      "sha256": "a608d0d3ff9b85a97b2415930efbf438ed182ca765d309b7d717fc4acdbaedf7"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/hash_vectors.h",
+      "sha256": "c1bc53883f9f49e69beb970022f786f9b03b706c2411565e4fc20aa70491acd4"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/mbedtls_test.h",
+      "sha256": "f7bd9cb1b9dcc7050adbb4022fce04de9aed8d40b17c0fb75639ce2a1b098902"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/mbedtls_test_common.c",
+      "sha256": "190598f6bc30bdb97274aab93aeb5d88f37477f5d14575742f537ce383e8fdc7"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/mbedtls_test_protocol.h",
+      "sha256": "5ee093d1d9c6b9fb76dc76e8d416a0a1d7286c77b72de35f2d18c012706e2570"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/pointops_test.c",
+      "sha256": "7b4c0e9d5d3670fc1a99722ed554e793a02c0b5c3eb72094632b94cfa2fcbb41"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/pointops_vectors.h",
+      "sha256": "137eb41bf3e2d43ef31ce35f30d3b1d6faac24c120da8e3d3919bd931d223d72"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/robustness_test.c",
+      "sha256": "d30e025f90ee352fdbdff1c70d8506dd00c06e1045dbae2f172937ccf60321b6"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/rsa_test.c",
+      "sha256": "26f51ff287fe0fbdd96f6a43b244d8f8969d05ee5e3e4fb1d58930b38097ac10"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/rsa_vectors.h",
+      "sha256": "a143e05f24c0928b5f1da46324b730ab44256de214a3c825956f752baf37c65e"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/rsa_vectors_3072_4096.h",
+      "sha256": "c31975498968956eff346967ff65dc5aca5279bec6c1283fa99c4d3208df0152"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/suite.yaml",
+      "sha256": "ba9315ee96b8cb25c699dacb8deb0e22b4f19d5076edf006338133843482bc54"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/thread_test.c",
+      "sha256": "663afeda16c3e72c0dc0390e415aae8fa3a7a0331fd5f71344ff4e489eeab42a"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/conf/mbedtls.conf",
+      "sha256": "5b99da2750149e56870c6742b1b9467c12335e4de786379af76e7a995125ea82"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_mbedtls/overlay/mbedtls.overlay",
+      "sha256": "db4d837ee0c2ff83ca05ddc935303fd9e568b7d804d859809f532705bd04ca50"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/bench_small_primes.h",
+      "sha256": "23ea5f521db55f5e2cbacce214f97cb10b5bc58e15bae998c68c8030617c726f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/mix_test.c",
+      "sha256": "1b622c34a4937e77be7209de78761ca8f08b794af708d281b8e7d5ee8ac055e3"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/modexp_vectors.h",
+      "sha256": "6e228e793e77010869f6c017eccead018e25d965cdca5783bd09b39a896cb039"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_api_test.c",
+      "sha256": "4109ac6dd9a23a38b1621e654a6a3842884fc6c5929ea3076ae49ca3500ade8e"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_bench.c",
+      "sha256": "c6d404e1f7f5f29859bf658969d57bacee376550f5dee870af148a5fada817de"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_keygen_test.c",
+      "sha256": "d2b1037aa1ff1cc6b3a2d366463e6f8e01bd69804ddea359fa07b71da9497373"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_modexp_kat.c",
+      "sha256": "cdadb2037c03d25eb37129dd78adb76254f7ae22841aa3e277c49c94188f1b55"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_test.c",
+      "sha256": "6500d19e0b02025e9264e0bb96f0bde4aa070b560c777e81d781ed4977eef6f3"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/otbn_test.h",
+      "sha256": "2ae2d84eb89c94b65a642d2e3dd647a0ca6d05f19117c350823e0e21892acf1d"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/ref_vector.h",
+      "sha256": "4dd7696f6ced580e57d31e2e383f8728fec9509746494ec956a609f3ee90ca39"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/rsa_test_key.h",
+      "sha256": "9fb4851379740299a4ddcff3ca8d85fae452508c99d4c42a28c4bbf9028b1094"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/suite.yaml",
+      "sha256": "95ef33ce75a4510dd110d5810f02766e76a6791d04ef46613494d9c38918fd26"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/trial_div_bench.c",
+      "sha256": "4f5794668ab93d39172510149c5c8c908ad8da6744dabf27fac74de1dd61604c"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/conf/otbn_cpu1_otbn_keygen_test.conf",
+      "sha256": "f69e0facf6bd3a11504b975e8b274d7711bf6ae6ae26129df3dde1f16f3531d1"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/conf/otbn_cpu1_otbn_test.conf",
+      "sha256": "b9b72ed0614170321e3d3efbbd479fbbd91bb8820206acd3bc50fcf9ab5a364d"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn/overlay/otbn.overlay",
+      "sha256": "39ac0c39e45551edb3957f3e065ab726e062814ef23c0e80fdbef7d62ef24bed"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_deleg_server/CMakeLists.txt",
+      "sha256": "ee2a86d56b0157ddc4c4080308db0475bb19ceee96c6e178be1c2349bc11456f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_deleg_server/otbn_deleg_init.c",
+      "sha256": "c3354cd84fc4f1af76ca876d3ef3ef2bd10625f944451bb444f4eafb752b0af0"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_deleg_server/otbn_delegation_test.c",
+      "sha256": "518b4cadacd686adae459b888cc8607a7bf0e5aee0a31721bca8ec3416fee8a8"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_deleg_server/otbn_delegation_test_protocol.h",
+      "sha256": "6da91ed27a92deb2127817d6755fceda361ccca5f5bcc2eadaa6cda01757bc28"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_deleg_server/suite.yaml",
+      "sha256": "30c7c0e662fbb1dab47b4a5dc4161aea41d30b4c2b73a2baaa2b640d2724d2b3"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_selftest/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_selftest/selftest_run.c",
+      "sha256": "e969930b3b8f7375836bf624e451aae505856894e8a941ce32de26729c11da51"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_selftest/suite.yaml",
+      "sha256": "c53453a8e161f4081dc315276c725b22acdefe1995066ee375489f3b05024218"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_selftest/conf/otbn_selftest.conf",
+      "sha256": "6bf23e88d12a10df76618877d9fdc91cf57097d1c6bec041c4bf9e995c4eefa4"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_otbn_selftest/overlay/otbn_selftest.overlay",
+      "sha256": "c6af0c0c883f06b5f7b6ec285110776998f85043898ad58bd72ce11925bd60da"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/CMakeLists.txt",
+      "sha256": "f19713ab308d575827e701be34be000d358905d0c2f3019b4031e40c8ecb10e2"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_buf.c",
+      "sha256": "4f4a8e1df5693a771ca316824cb8a227afb6e8497fe9df9420c44e66a6f91d54"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_buf.h",
+      "sha256": "894ced32388e85e462bf8372136a65c84b4722c31faa1ec3ac3ec244ac5fd102"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_common.h",
+      "sha256": "eea08789fcd4642bc21e1f3838941952e28c3a90408b5aac81d99dc7dad2456f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_crypto.c",
+      "sha256": "0cd5a735a69819ae8f222396f8cbebeea815603436a86e90f8a7350b1213a0e3"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_dma.c",
+      "sha256": "39cb6d06eeabfaaadc79ff94d05eca3e5888117c4f147fe399d2298c2284915a"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_flash.c",
+      "sha256": "8823cbb282e822c7f69bcefb0ab6030eaac8422a9d5b3213ca2c3604c3a37b36"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_flash_lock.c",
+      "sha256": "5b5eae89d7a28d2760e16ed0e2445952d3eb4690f4857716547b868926c441bc"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_flash_lock.h",
+      "sha256": "ba2b382a854f2daab2cf0d66ec2f37f5ebc7f2444e6bddd2c7cf9f876e46e126"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_mbox.c",
+      "sha256": "e5c71dcf7fedb474ce18b2ef48bc4ddc911cbda365d814cccc56104b25decc74"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_proxy.c",
+      "sha256": "a7ba03aefc79ef2991dff98a6c356fe065d4c1f6fbc015eb335e5318f910cb2f"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_proxy.h",
+      "sha256": "3d0b5d23c5200387fa965061ec597ed1a117180040c1b71be99bbbb1e979c346"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_services.c",
+      "sha256": "22683736e9a9f4ce044632d772e3f898b99653f2b3004e6e6a528750af7bc2f6"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_telemetry.c",
+      "sha256": "d5c35d511547bff75ac4995b981c853d142ad592679434c76e8c4cadac31677a"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/perf_trng.c",
+      "sha256": "c46183225cbbfb50c65212fe121b5764d8f1a6cf8db7b39a214af7d9fe2ffc19"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/suite.yaml",
+      "sha256": "8023bc7c7ab4505984c83c0935752653f387bcee327cbda3ebd5432783346e48"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/conf/perf.conf",
+      "sha256": "b49239dcb87a77e42bba5633f14aa723a1fc8c232dac87015044fd75d53f426c"
+    },
+    {
+      "path": "crypto_test/cpu1/src/test_perf/conf/perf_drv.conf",
+      "sha256": "19aa46ca78e241e0b97bf1e250284304d0c016e7ce0fa82024ebaa5e326528b1"
+    },
+    {
+      "path": "crypto_test/cpu2/CMakeLists.txt",
+      "sha256": "453ccb8bffbe27e545e43b5d13cb0a78f3b974bd3c8865a75fa49b96ad8e2c80"
+    },
+    {
+      "path": "crypto_test/cpu2/app.overlay",
+      "sha256": "8bcea0d98762d75b609eb929ece0def12e501c219a680737ad96214fb487d023"
+    },
+    {
+      "path": "crypto_test/cpu2/prj.conf",
+      "sha256": "a6e5d047a3926143e1ca847c049945b24db57d1598f067799a297191816f77ad"
+    },
+    {
+      "path": "crypto_test/cpu2/src/CMakeLists.txt",
+      "sha256": "d9ae18a10ea1f375e21866a0ceaab5b007d98305ef5e804ab6ee8d02e81c886d"
+    },
+    {
+      "path": "crypto_test/cpu2/src/tc_util_user_override.h",
+      "sha256": "d56a4a64fdd2a5ac8d6fbfd670a075dbb53ffbd7cd13f58afd4c06ad4ac23be0"
+    },
+    {
+      "path": "crypto_test/cpu2/src/glue/CMakeLists.txt",
+      "sha256": "a49438d48ddfe438f68247ef28c0f371ef5387aebabba989df1442059e40eb31"
+    },
+    {
+      "path": "crypto_test/cpu2/src/glue/peer_control.c",
+      "sha256": "d98e4f7ede36098c2c11958a443f2ced92603e50aa2371299386e6f0d7598b4d"
+    },
+    {
+      "path": "crypto_test/cpu2/src/glue/peer_ready.c",
+      "sha256": "9e155429e26965283f449e8e9ee94f173919a82327042f0bddb61cc46324e019"
+    },
+    {
+      "path": "crypto_test/cpu2/src/itest/CMakeLists.txt",
+      "sha256": "818875bf9cd3dfe367d280e347b1a6472d5381df29c4d072813d17fa521d533e"
+    },
+    {
+      "path": "crypto_test/cpu2/src/itest/port/itest_port_lsqsh_evb.c",
+      "sha256": "cc24e6dd40c8ff8bfb9ce4835628f8625bd7a1281fd5084bd77977ee3c38a6f3"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_otbn_deleg_client/CMakeLists.txt",
+      "sha256": "29a2bd18ed5903262526b5eaeba8a09212d46b9865d97d11355f4e0edbdb3612"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_otbn_deleg_client/otbn_deleg_init.c",
+      "sha256": "33f4bd9eeb0a1b8629a86329367e0307317b61495c7a40edc27c00dc7d40a1b5"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_otbn_deleg_client/otbn_delegation_test.c",
+      "sha256": "e08d15a1b354c4e002382b1a3141ec7bd185c1bd71a0e76107307ffd38e0126d"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_otbn_deleg_client/otbn_delegation_test_protocol.h",
+      "sha256": "6da91ed27a92deb2127817d6755fceda361ccca5f5bcc2eadaa6cda01757bc28"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_otbn_deleg_client/suite.yaml",
+      "sha256": "01f860c1c6e4837ff78d54b9b6196b609fbd00964e04b91ae55b297162dddb03"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/CMakeLists.txt",
+      "sha256": "f19713ab308d575827e701be34be000d358905d0c2f3019b4031e40c8ecb10e2"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/perf_peer_main.c",
+      "sha256": "3c33e7314f713776fcfd1c1e6dead8cb306c4bca32d7c4562b58ecd1649f13c2"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/perf_peer_tele.h",
+      "sha256": "c6f8b69981218c0527920bec237a847b807b3d9f636e6368152256dad12a4893"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/perf_proxy.h",
+      "sha256": "3d0b5d23c5200387fa965061ec597ed1a117180040c1b71be99bbbb1e979c346"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/rsa_test_key.h",
+      "sha256": "9fb4851379740299a4ddcff3ca8d85fae452508c99d4c42a28c4bbf9028b1094"
+    },
+    {
+      "path": "crypto_test/cpu2/src/test_perf_peer/suite.yaml",
+      "sha256": "f36ae4189cd3bc1fbfc39792a9dfad6be1e7d2f47cf5ea36fd4a8811061e3716"
+    },
+    {
+      "path": "driver_test/packs.cmake",
+      "sha256": "effcaa3972b1ced565f5900e5198f49d1ad6bac06a2e69896a33cfd5de8a441b"
+    },
+    {
+      "path": "driver_test/platform.yaml",
+      "sha256": "9998543e4e3f61f8c3a9dc86ea7e38366cf9862353d5be7f77df666dde580cc9"
+    },
+    {
+      "path": "driver_test/cpu1/CMakeLists.txt",
+      "sha256": "86f8935903e7e4d6e2ac136cf35752f01d94353bfb063b944bf96030fbd7ee20"
+    },
+    {
+      "path": "driver_test/cpu1/app.overlay",
+      "sha256": "0c8aff305893d0bb2498999d874c537acf37b8057e0c5c0a5b0516f3d34fa415"
+    },
+    {
+      "path": "driver_test/cpu1/prj.conf",
+      "sha256": "570416cd9c63e7cbb1a914caf9e81aeaa04ec8bb28c954c3fd2a551c3fee20c3"
+    },
+    {
+      "path": "driver_test/cpu1/src/CMakeLists.txt",
+      "sha256": "91a6052d88f5efc2c2e7e799ced7e249278d1de9c6df403b3c22caaca9d7c02c"
+    },
+    {
+      "path": "driver_test/cpu1/src/glue/CMakeLists.txt",
+      "sha256": "367fbb09353d64b9870bb88e4c50b3bd342f7f4755e77e3ca4967e177641287e"
+    },
+    {
+      "path": "driver_test/cpu1/src/glue/gpio_toggle.c",
+      "sha256": "fe3f86706212fb57c593b04e6a3fc63f79c575d08226ab2ca20506d029e8a1f8"
+    },
+    {
+      "path": "driver_test/cpu1/src/itest/CMakeLists.txt",
+      "sha256": "464420e8f3f837b3918561b84760d0b77bdf55ef55581a8383ee792636fd3789"
+    },
+    {
+      "path": "driver_test/cpu1/src/itest/port/itest_port_lsqsh_evb.c",
+      "sha256": "7f769c2b62a720f10b3493bdfa3488a9273edd294f897bc5353d932e686bee7b"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_app_iwdg_reset/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_app_iwdg_reset/app_iwdg_reset_test.c",
+      "sha256": "441d17834cb2fbb1f85f5424b5b32efcdcb19e690959fca89f4445a60877995e"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_app_iwdg_reset/suite.yaml",
+      "sha256": "b27099ab3213736626f7a3bd893b3cdfdfc3da1d4ed54e853b1193b9e5b32b3a"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_app_iwdg_reset/conf/app_iwdg_reset.conf",
+      "sha256": "bc5851914d9099f77df4ff62827152470f2dffbff01e488ff47bcc8f6b1afaf1"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_flash/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_flash/flash_test.c",
+      "sha256": "c93122184fa9cc2d400d5a94ac214ef2f49dba6fee061fd5c430121e382664f9"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_flash/suite.yaml",
+      "sha256": "93e5a92dd99a9925a52bf680f766184480154a3f46a6b977d6589e0294dfbc7a"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_flash/conf/flash.conf",
+      "sha256": "3e022cdffbbffb0ffb29867609b4129760f8bae36e67fa2798a8b66724e5dd41"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_flash/overlay/flash.overlay",
+      "sha256": "d3e1ce81c61ced2526f2e35d28dcdb0f4eef489ada48e31b42f4ce275349804a"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i2c_pure_controller/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i2c_pure_controller/i2c_pure_master.c",
+      "sha256": "39402dac3457159a805ba9a978b15db223273d27c3493d3ece85697c3f6e449c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i2c_pure_controller/i2c_pure_test_protocol.h",
+      "sha256": "9725efb8d8aee088a10fb452d978779f68390c4196e9dde89661ee2bc9fc54da"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i2c_pure_controller/suite.yaml",
+      "sha256": "b4c75a1dbb7edd8172afaf44399b7e56116f12b1016aaeebc1c7ef49a3c1bf1b"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i2c_pure_controller/conf/i2c_pure_controller.conf",
+      "sha256": "9619dfebd0fb236a8cfbba5a156b9290d9126b0875a43a801800e840e31dcf9e"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/i3c_controller_test.c",
+      "sha256": "b7dbc9c679053438fe07029ebd1007ed3ea321030b6a07d02c83a71b95ac8605"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/i3c_controller_test.h",
+      "sha256": "dada5e5bbfc557c29e77cdfb817fe2a3f3bf973cda9e0cbab36869114f18e749"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/i3c_ctrl_main.c",
+      "sha256": "5b451002badf78e36d5975f322c23436e0de20036a95409bfb1fc78ecce141aa"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/i3c_dualcore_test_protocol.h",
+      "sha256": "735005a97df51059a0ca67743470bf27edfbc610951fef33f602706db74a2730"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/suite.yaml",
+      "sha256": "d7a24a42d9aac4e4c1459122f258fbab12b823636bb5e79033a3cc23db995260"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_i3c_controller/conf/i3c_controller.conf",
+      "sha256": "53a34faf22138d22b1c77c67ffe9108f2961fc7fd01e6031f9e9ea9993056d45"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp/iopmp_test.c",
+      "sha256": "ad80e251145642a0df14435a62ae8b8c2b769d6a7d67dcc29c09aaf4a09adee4"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp/suite.yaml",
+      "sha256": "5ef27e404d814dd9f8c0937880f745b0e119c22c15468a867a895e057250aec2"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp/conf/iopmp.conf",
+      "sha256": "bd7f306dea78465dfc174163d4c81f814006855e9251a0d21b0619d705b57d73"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp/overlay/iopmp.overlay",
+      "sha256": "b4b7136a0e50e3b45b10ab7bc4df4380f9b30f7b0b3087292e3b89b75ac22772"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp_probe/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp_probe/iopmp_peer_test.c",
+      "sha256": "de4285f241989d71f3ebfe3449edabc4e2e8c165b4786e33a53fe8b6a6f62948"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp_probe/iopmp_probe_suite.c",
+      "sha256": "bb50d329e03f7363cc3fb4c3ef67d8e4accf388d874f86b1237a0d746341b077"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_iopmp_probe/suite.yaml",
+      "sha256": "7090abd2d2221307e07c61d9f2ef8e9b5150c76768ab11cbc4bc735301683c8f"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/mbox_target_resident.c",
+      "sha256": "7a7e15f4b94cd1703c50f432566afe115ef89af63e85838bc160e7c0b4a591fb"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/mbox_target_state.h",
+      "sha256": "536a6f1178bec477650bcb3e327836762ccd57fc32042d074ee280a592d6ca62"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/mbox_target_test.c",
+      "sha256": "5c4446e0cbd347f7cbb1e5c291f63e45995f03c49c1d388776bb17b87cfda8ed"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/mbox_test_protocol.h",
+      "sha256": "caf4fa17aee5a8bd78bf2fcdb2fb0d8ee8ab7a590e4bc391f69b0ec3c25563c9"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/suite.yaml",
+      "sha256": "38da242b7f76eee7a6e9334fbc146478782c19736524f9a2b8741f3efad4026b"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_mbox/conf/mbox.conf",
+      "sha256": "275db8ccb4a1fee9a45f0317906dd513bb02e4a61b706505c6d8dcac8c981a2e"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_rtc_timer/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_rtc_timer/rtc_timer_test.c",
+      "sha256": "b6d1f2297efa587b610f6b803be85ce77e690fa6aad456d847e0a9933902d943"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_rtc_timer/suite.yaml",
+      "sha256": "e10bd23dd141eaa6b797fe2ca7b76a9ebe9bd9b49961a4c2918e746c073d9ded"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_rtc_timer/conf/rtc_timer.conf",
+      "sha256": "c8d145d287cf77cf10d655547a14c69f82cad304e81ff08c35000eef748ae045"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_rtc_timer/overlay/rtc_timer.overlay",
+      "sha256": "030c65b45e91d61418b79d7cc11c5fc7a7defa68e7baa4c5b433c118a94372f6"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/suite.yaml",
+      "sha256": "f17c934a8aa1b75fa5736c3e6b83046c55c67f648c8a4337e6a93c8d311232d3"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/wdt_boundary_test.c",
+      "sha256": "e7e99b17ebbf37858a87fac078aba1a149b0f40ae7e0e0648cfe666e9da36724"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/wdt_test.c",
+      "sha256": "fc530511cac9fee44be6b8380fa61fb149b9e8a2df908279bc23dded07cf2dec"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/conf/sec_iwdg.conf",
+      "sha256": "62f4b8af9945e01db68281b9ccae50ec9548aaf85ae973cb73f60b2f8202a32a"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg/overlay/sec_iwdg.overlay",
+      "sha256": "36233b45e6cea17e1be55e59dfc48a2f8962ab61e44940358dff7b36a745aa5c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/suite.yaml",
+      "sha256": "5cc000baae466ca2394a5c0d3d87d5d6da65256017098e2ff7ade92a0c59300b"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/wdt_destructive_test.c",
+      "sha256": "8638dba3194f6e74ba42fce971d469bc228b6bc31f86987b5657f4e3331cfc24"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/wdt_pmu_reset_test.c",
+      "sha256": "24c90fcb42fa79fe6930c747c8b5fe4b6466528a61d7defc8f029f72f3105da8"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/wdt_reset_suites.c",
+      "sha256": "9e962a4aff6259cf3206b986865f8997aaf3f8acffacf1adda45f86acd66bc10"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_sec_iwdg_reset/conf/sec_iwdg_reset.conf",
+      "sha256": "b3f05d891f9c634be73f17b4b9d99fd3e7ba9b4566504476429e4d93111b90a2"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/spi_test.c",
+      "sha256": "8e50cc55963d864e663a20c776c9f1c848051ea111b3fb2db6f2a958711fdc32"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/spi_test.h",
+      "sha256": "631d370713a0e9675e19430b0fefad3ec3ae8e069d9b5f6825ad494722774f6e"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/spid_test.c",
+      "sha256": "80c4f600ab3b5b9e3b4561ba569dc68212cc84fb5f52f408b621eb524c372fb8"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/spid_test.h",
+      "sha256": "c1b264e7c1d230a55b316a76ca28b2ef261ab65e42258f1c15d66496c6b58a8b"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/suite.yaml",
+      "sha256": "662a444c5517d098209016e6161258e085530fa9e3d8b5ec3119ed027ddd420d"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/conf/spid.conf",
+      "sha256": "365d84377508cfb04df236d116835eabdc2fee75b76176199284a35637483004"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_spid/overlay/spid.overlay",
+      "sha256": "f5034e2879691418596ec30ff724d4c128f37ae586dfcc8b502ac92584c84d91"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_trng/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_trng/suite.yaml",
+      "sha256": "dd039f60aa5f08680e5cf755f60d5b43c2d8bb514fbd74e55e9514aecd31e16f"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_trng/trng_test.c",
+      "sha256": "fb1fc4b982fae500b07dde57f1ccfae2aafd88e91a366b6678cde8592f558cc4"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_trng/conf/trng.conf",
+      "sha256": "f5a7e116fbe7b9cd52398548ca8b3d6bb01ef214bc60a9147fb85821f640818d"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_trng/overlay/trng.overlay",
+      "sha256": "c10277a7f0d920ad3f121c6fc84cfbe7aa35c01093b55f0cd736d5134da704ad"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_uart/CMakeLists.txt",
+      "sha256": "cac39acd1046666de91d7bd688b9e8c2b60e4f80be7c3cf613119747bcf34b2c"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_uart/suite.yaml",
+      "sha256": "f6ddd046e38a762c219bb711a4d9ad8c260f5f9eb36cc875b3e9d92d9b222e1a"
+    },
+    {
+      "path": "driver_test/cpu1/src/test_uart/uart_test.c",
+      "sha256": "a1f520ba6354ca5e7632105a0f64f99d164a9e7d8c9c05c96e64ac535a8b9b34"
+    },
+    {
+      "path": "driver_test/cpu2/CMakeLists.txt",
+      "sha256": "9f32c1140f35c3a7c200222210ebe8004b56753b3c85211e4a89d2a243ac534f"
+    },
+    {
+      "path": "driver_test/cpu2/app.overlay",
+      "sha256": "5870a276750352d75ef43dc460fcb3eb84e2f4ff4c553ad65663788cd16028ce"
+    },
+    {
+      "path": "driver_test/cpu2/prj.conf",
+      "sha256": "5ba972a7d18c2b8f5417959852bf3791e1054ad43eb0a965c1b10d7fa97f58aa"
+    },
+    {
+      "path": "driver_test/cpu2/src/CMakeLists.txt",
+      "sha256": "4159aa89b75f474e322a79e48f8be72874f77102efd3f0b331fa5191798fba87"
+    },
+    {
+      "path": "driver_test/cpu2/src/tc_util_user_override.h",
+      "sha256": "d56a4a64fdd2a5ac8d6fbfd670a075dbb53ffbd7cd13f58afd4c06ad4ac23be0"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/CMakeLists.txt",
+      "sha256": "67489953f16edce240edd8c4aef91f214d7b6fd41e35d2381e82007b6a311212"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/app_iwdg_reset.c",
+      "sha256": "b4442375183bfefe5ddb713d71f0ae43019bb6c9fd18068b3401d2e4c6564e06"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/echo_peer.c",
+      "sha256": "54d3101ecf4f42bbf9b23be771dbb19ad7102031a425ce5949711dd21106ef32"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/iopmp_probe.c",
+      "sha256": "feb239f36a2f719c06242166656f10b047f0d13be3b4ccb1f9b5569b3a4e4b86"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/peer_control.c",
+      "sha256": "3aea013e592178e40d78fed8696fa2d483a3bd03702290960c56c4db89bfbe2a"
+    },
+    {
+      "path": "driver_test/cpu2/src/glue/peer_ready.c",
+      "sha256": "e32b8fff04d90a66988eba50d424a4085f85a9608983e289de4d3ee1c4c4fcf2"
+    },
+    {
+      "path": "driver_test/cpu2/src/itest/CMakeLists.txt",
+      "sha256": "b701f37f1b5a4f5e610bcab5da9570c89238c9fb011094b5228927e0001bb985"
+    },
+    {
+      "path": "driver_test/cpu2/src/itest/port/itest_port_lsqsh_evb.c",
+      "sha256": "cc24e6dd40c8ff8bfb9ce4835628f8625bd7a1281fd5084bd77977ee3c38a6f3"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/adc_temper_test.c",
+      "sha256": "c12f9ba6981aa8f9586a5bb0615662a558193a9078fb4ca5c77e1aa02259449a"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/adc_temper_test_protocol.h",
+      "sha256": "6b53137e1f85d19f5ba49a82838b1f0d0c7e2fad057c5f183cc838c2b0d041b4"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/suite.yaml",
+      "sha256": "d4980b33342a6692e771f254ae1be3658bb8609df125cb7a0f6dac742b3a3ebb"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/conf/adc_temper.conf",
+      "sha256": "13e33ad754a82bdc413a80acfa9802ce93ce35b7f20fab969ce9473cd002cc53"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_adc_temper/overlay/adc_temper.overlay",
+      "sha256": "dd628a49494da94fd4b1b4b9936df8e40e04abd516cb8686b1307769992c6d91"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/app_iwdg_test.c",
+      "sha256": "1a1f2b54c14996c2b3386a80b33200df63387fca3436c5b92f3ac400130e7789"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/app_iwdg_test_protocol.h",
+      "sha256": "73f803588f5d6db859266d31e87c15a8efb489f5ef95e244a878c20682439d49"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/suite.yaml",
+      "sha256": "bef3b53879a0fc4de8a8d36b2a37a4e6a24905acdbbdb8da11ba7dbaeef0c36e"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/conf/app_iwdg.conf",
+      "sha256": "476738624eda0d13322bf1f194d4ec48981f62e625de419668bff3729cd22aa6"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_app_iwdg/overlay/app_iwdg.overlay",
+      "sha256": "01ad22349f09f1bda60febb8054580a2ba298e1516983a0427f6f6194908c6ec"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_dma/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_dma/dma_test.c",
+      "sha256": "9e134e257ec85324e5cd07f304253592bcdd270c893c26a290919ff874f446c3"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_dma/suite.yaml",
+      "sha256": "857c7ef3eba50098f83dae5b8facbaec16c10fa893993824f7f4b3b458c2ee5c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_dma/conf/dma.conf",
+      "sha256": "86aecd566076522b89d0f03d56e5d030daf4af3a42315c665be138f3d2d5f463"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_dma/overlay/dma.overlay",
+      "sha256": "32de41f69f76febb6004b6850b09f97d353a0dc3187f78c5bf643812b8aa9076"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2c_pure_target/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2c_pure_target/i2c_pure_target.c",
+      "sha256": "1400e226228b70f2a185c8e5680904effbb7b4c0be47452a0afb15ad016af26c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2c_pure_target/i2c_pure_test_protocol.h",
+      "sha256": "ce8939b83b322ef1953a99b755e4c6c039693ce77b8ba88fc7c48e3f9dc03c30"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2c_pure_target/suite.yaml",
+      "sha256": "f419e5b1fc1dfaf1f2265ae00515d109eda205a93490a316ebf3f832f4dbb7f6"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2c_pure_target/conf/i2c_pure_target.conf",
+      "sha256": "7022bcfc0d8219b0ee5d319ac09ed0cb1a6f376e84db019c7e1ee4f7cc978462"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/i2cf_enum.c",
+      "sha256": "acbb69c0bec977017cf2b1ee5b46827d39278efdd66f3e28d67aec7374071cc6"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/i2cf_test.c",
+      "sha256": "cfbc1087ca57b7fd91709e3977042af5e7aaf87d5af0d3e2bfc29c57e258f37b"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/i2cf_test.h",
+      "sha256": "8dd8ecf54808ac925ab39b10c48d03949f2d214488e5e5214ee6f085b64c36da"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/suite.yaml",
+      "sha256": "69b826c215bafc1af6e4472b3908450ff92a7b98b0e1d315de57a6dca4764cde"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/conf/i2cf.conf",
+      "sha256": "ab3524d10c00a1c012c4067b5b756b1367d2370228ca3e21bab1d0754f53a202"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i2cf/overlay/i2cf.overlay",
+      "sha256": "43388685883d94219aa497e254648872d63a0e53e9bfeac1deff76c91c7f4224"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/i3c_dualcore_test_protocol.h",
+      "sha256": "735005a97df51059a0ca67743470bf27edfbc610951fef33f602706db74a2730"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/i3c_target_test.c",
+      "sha256": "1ba2b092691037251bdf053aa158c6b37c87746b5df86c066eea88bd69d3697f"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/i3c_target_test.h",
+      "sha256": "1ff006744dfee0d7d25c5045381417989d1f8e8df92913dc76d636077fcbc10e"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/suite.yaml",
+      "sha256": "bc2ffbad7e2bc9b444fe5d88cef826a20a1988575ed92e7df24d180ab1d73033"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_i3c_target/conf/i3c_target.conf",
+      "sha256": "ec4aa19ee456fcf525698b11751c6ddf0e8ef4ba1d1fc63c5dd86adf4cf275d0"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_mbox_controller/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_mbox_controller/mbox_controller_test.c",
+      "sha256": "ea2edccf0311c5d59a9db4ee43b819f992d651d666de1afea9bf04b33e4270de"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_mbox_controller/mbox_test_protocol.h",
+      "sha256": "caf4fa17aee5a8bd78bf2fcdb2fb0d8ee8ab7a590e4bc391f69b0ec3c25563c9"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_mbox_controller/suite.yaml",
+      "sha256": "0ae5c03fd19b4cbbe02fa9276e835d7e031bc3206652b21fa7415daaacaa6f8c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_mbox_controller/conf/mbox_controller.conf",
+      "sha256": "5782854ecb929713017cd851e3d135fa566c17bf07169f34bf2071084f43489e"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_pwm/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_pwm/pwm_test.c",
+      "sha256": "2d7859b9d956b78bf9e4e97a2b64adaf0711f7587e8962f87e02542be355a63c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_pwm/suite.yaml",
+      "sha256": "3eb9c537216a4c5541f834c5c8bc920ed77efd5472ff6b7961501f39ccc4e2f0"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_pwm/conf/pwm.conf",
+      "sha256": "bbed82fc48b375c8c039267eb492d589afbe34d79a5591b4fe861c96c9cf596e"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_pwm/overlay/pwm.overlay",
+      "sha256": "e6861b0d39c79fffcd965949425b064a7304a15b1baf3b900e2c6e7ac1ac6d13"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/qspi_flash_test.c",
+      "sha256": "f8d6982f6beab346e44abbff81ab8a845116fc0bd3b8f6ceda0634cceabc3a9c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/qspi_flash_test.h",
+      "sha256": "2183d6bc8e96c090f268c8a65ad9712916d07fb04a2fc55c9222c6200a28f1e5"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/suite.yaml",
+      "sha256": "b631fe473cea134873d81605ec0ca23bef6920f21642e454eaf3b32707af11b2"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/conf/qspi_flash.conf",
+      "sha256": "af793b2665dda8042a6f1829cf2741cfb8c732e32c5802ef4ad7b602a89e181f"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_qspi_flash/overlay/qspi_flash.overlay",
+      "sha256": "0664753abe4631037098fb48a832a5a57843c569ce5a4289217b5a6291c48920"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/CMakeLists.txt",
+      "sha256": "90b87b350da1b17cae5d65b0abd9c0843fb8a417b26bd1b019101638d33de40c"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/spi_flash.c",
+      "sha256": "eb5637947a221b6d7f1bf0056952d0c453ef1aba8dd9e01e92a10edc2f0b1d1f"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/spi_spif_test.h",
+      "sha256": "e57d9176903e0e1dee67a3d84c1eda66d2cf019280e8ee793edb276999c1d571"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/spif_loopback.c",
+      "sha256": "3a2786dd92fdd0c73b981c6ca81b938084ee06763a7933e98a4d20ee51131acc"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/spif_test.c",
+      "sha256": "43bc70803fbd8b1b976b636e2c03bf6640b90a7b158334a8f1c246285ab8c034"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/suite.yaml",
+      "sha256": "49d5babb849b27f99b68c545b55b8755fab5a2ba4befb148046840370d97cf88"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/conf/spi_spif.conf",
+      "sha256": "a113bcb1aa322f24484c118add71d8c28550a158dd3e4e8ba88e66b089ad1e98"
+    },
+    {
+      "path": "driver_test/cpu2/src/test_spi_spif/overlay/spi_spif.overlay",
+      "sha256": "68409f0a18ff5f32b3c16a9fb8431a5f7ac368b343832561853cb9687dd54b5d"
+    },
+    {
+      "path": "framework/cmake/itest_app.cmake",
+      "sha256": "e0f0e2b48107e09e0b28b78f93290ce11df4fa77f8635475e9c0e1e1308ac4eb"
+    },
+    {
+      "path": "framework/common/itest_res_agg.c",
+      "sha256": "c8dbe3dec573fdfcfc1ad7733906746110495b1bb8293ac244f8b376344c91dc"
+    },
+    {
+      "path": "framework/common/itest_res_agg.h",
+      "sha256": "9c250d94c20bc8e3931ac1116eeac76d7ba2bc9e6f523a64261321737934f5b3"
+    },
+    {
+      "path": "framework/common/itest_res_proto.h",
+      "sha256": "1eb8e2b88e8531aa6e7e4482093480c8b1e334d6b055c1fbcf4b3eed122748f8"
+    },
+    {
+      "path": "framework/common/test_results.c",
+      "sha256": "8c6c49b0db1a7cc8cb127eaab1a25300edd45a68ee4e2a9a3ced6a4156f17e45"
+    },
+    {
+      "path": "framework/common/test_results.h",
+      "sha256": "ded7b036b7bb2ca2e7a41cfff65b2747402a2f05f409e12d202efdd067ca821e"
+    },
+    {
+      "path": "framework/common/ztest_glue.c",
+      "sha256": "9b4d4e3f2fa6c07d6e1115354e560a3e78584224107a9e1c2f943aa064e11a88"
+    },
+    {
+      "path": "framework/common/ztest_glue.h",
+      "sha256": "b3835445cf23cd6887755a7482e15a7ddfc097c32a8232e12ba1275a03adeeab"
+    },
+    {
+      "path": "framework/core/itest_boot_wdt.c",
+      "sha256": "6c3bad3bf312627867f0de6a9f003e07f8260511d95b54b1bc16f31e7f4f812b"
+    },
+    {
+      "path": "framework/core/itest_boot_wdt.h",
+      "sha256": "506fd85b65a2bc0a4d1118cee79346cbd61865130cf5558b9b355495a2a0bd22"
+    },
+    {
+      "path": "framework/core/itest_casecap.c",
+      "sha256": "9bf1ab5901175fb41bca6f9f6abeaf3308692be97f12f46d9302cfa297d2f625"
+    },
+    {
+      "path": "framework/core/itest_casecap.h",
+      "sha256": "4fb923a6464653e15dd0f6c02643fd254d734f841e16d7d1d7a1f7f0914d036c"
+    },
+    {
+      "path": "framework/core/itest_gate.c",
+      "sha256": "d1846ab05175d7d4e80dfa493bbc15a55cd4cb56d62de01d98c9e36370c90090"
+    },
+    {
+      "path": "framework/core/itest_gate.h",
+      "sha256": "4f9b8bcd232fea05b33d40c0a220574ef7ec08634edcf2460b8b607b7a5b8f00"
+    },
+    {
+      "path": "framework/core/itest_inventory.c",
+      "sha256": "9c5553485f4fdd6e3cf4736a8f80990d62e144956c14d08a5fe662dbab51ba52"
+    },
+    {
+      "path": "framework/core/itest_inventory.h",
+      "sha256": "55da5c50eda60ac56648a0fb5b55a169d79c99b68c6ff2a151d59b6aa80a8f4c"
+    },
+    {
+      "path": "framework/core/itest_logic.c",
+      "sha256": "d0ff3c6ab11289b4c844f1efeae48209ba35a426c1f809b61b3f3529dc46328d"
+    },
+    {
+      "path": "framework/core/itest_logic.h",
+      "sha256": "78a05e8db2d2349e0ee841e49d214d0eafd2f5cee8a2c130489bbb37832df014"
+    },
+    {
+      "path": "framework/core/itest_pair.h",
+      "sha256": "1948f9f1fdc9963d7274a9657522ed06ece6c413760fa221c11e2e4a94ba45ca"
+    },
+    {
+      "path": "framework/core/itest_peer.c",
+      "sha256": "b80bc3616d1b3cf52501663b9d9c4e0ca8c4028539d634ae2c44cf6176801187"
+    },
+    {
+      "path": "framework/core/itest_peer.h",
+      "sha256": "01b126599df22dbc4aab6fa4ad07c87bb92aa0f18dff00c695ffe040e71e8c30"
+    },
+    {
+      "path": "framework/core/itest_reset.c",
+      "sha256": "4713fd8073b1ce71b57bcd5e46f78f5bd8502ea536583731756f4c60fd879b4f"
+    },
+    {
+      "path": "framework/core/itest_reset.h",
+      "sha256": "4053de56a1d89a8fdef0a2f61590a4df7924eca9034bc8d24fa09ef25664d597"
+    },
+    {
+      "path": "framework/core/itest_rsync.c",
+      "sha256": "91d71abfcfb11ff3b93cb51393b153073277cdc353328c635fb3d5a7d8260459"
+    },
+    {
+      "path": "framework/core/itest_rsync.h",
+      "sha256": "a5f74c7b860e6edcdab08bed957cbbc1bd38f7cd5957e81bbb60bc1d859a8f51"
+    },
+    {
+      "path": "framework/core/itest_run.c",
+      "sha256": "6cae9bc0b0f377207a0d3505737f71edda8b9f1b1a80e7f2a010cdf48f3811f2"
+    },
+    {
+      "path": "framework/core/itest_run.h",
+      "sha256": "c0efa833d49c864e3f18bae53ce301f5e0759532da647cf98f7e52dea5a71929"
+    },
+    {
+      "path": "framework/core/itest_shell.c",
+      "sha256": "8720b9636fa780040111e6c9dea132051514ac9f1778a3790f12de55c64f91bf"
+    },
+    {
+      "path": "framework/core/itest_stage.c",
+      "sha256": "b668f9d73919dfbcddc3f9d523a98d27750e516d3bb1edf23edb87d1b85164ab"
+    },
+    {
+      "path": "framework/core/itest_watchdog.c",
+      "sha256": "31e76fab3d292e23169a06dca03dcd4df8008185c98b1a611bab3d71738e519a"
+    },
+    {
+      "path": "framework/core/itest_watchdog.h",
+      "sha256": "4e1bcb2a98c384478014ea20a3afcddec4809471129c0e743dbec77c9962e6cd"
+    },
+    {
+      "path": "framework/docs/810-MIGRATION.md",
+      "sha256": "83db8d9300d57d3d47c8e686a8fa0f7771e8f801d801b9e3bdf2eb5a0f262a01"
+    },
+    {
+      "path": "framework/docs/ADDING-TESTS.md",
+      "sha256": "fc944bbf89400620c773b8437342fdc22d8eaa292a3fcb6450b8d09bed783d7d"
+    },
+    {
+      "path": "framework/docs/HANDOFF-CHANGES-2026-11-16.md",
+      "sha256": "5f6bf5faa45ae04c3b64bf1bb40145b08d892bab5087dcc7b9b16297e9aad60f"
+    },
+    {
+      "path": "framework/docs/PORTING-GUIDE.md",
+      "sha256": "6b4e90cf051e79dc93cd2e54f9ec5bed7c7dc509491f1512bd3ae9dd48e88eb4"
+    },
+    {
+      "path": "framework/port/port.h",
+      "sha256": "6479d2bc3853b5fe3575ede399b851a6b1695e8f48f43f42200e71c50ae0dc3a"
+    },
+    {
+      "path": "framework/tests/host/host_rt.c",
+      "sha256": "5fcf8c6ef431b0152b07823008b10f84f0b0511fb8b563d1c91f7ae01d8a6eb6"
+    },
+    {
+      "path": "framework/tests/host/host_rt.h",
+      "sha256": "bb738a62fc3a0999f6ced3cb05fe6a4a2629f43e6b48c50e5784438d2c83e101"
+    },
+    {
+      "path": "framework/tests/host/rsync_finish_host.c",
+      "sha256": "dcb48a434795629cc8050ee69639949392325930495e8918013b4de0e8b26cbf"
+    },
+    {
+      "path": "framework/tests/host/run.sh",
+      "sha256": "36dd95d31ff2164e2ad0b89b7c4847ec532c34b165deb1a88c7f4b093f835ee3"
+    },
+    {
+      "path": "framework/tests/host/boot_wdt/boot_wdt_test.c",
+      "sha256": "e2bfc69ae667f5e471a245bf5bd4a6d5a5e3a6c4e497b036cecb2a5102511801"
+    },
+    {
+      "path": "framework/tests/host/boot_wdt/run.sh",
+      "sha256": "afbc8024c05688e51585d893500af9138a0a2c5e40c9d8ef8ec3849ad8e866b7"
+    },
+    {
+      "path": "framework/tests/host/boot_wdt/stub/zephyr/device.h",
+      "sha256": "ebfebbfdd169996d9893faeb2de855e609103b1e8f91b86dd90a0bb73d02a2b0"
+    },
+    {
+      "path": "framework/tests/host/boot_wdt/stub/zephyr/drivers/watchdog.h",
+      "sha256": "beab29564220d5a9f1dee41d51d7859bb4546a05c207208e89099d534d10276f"
+    },
+    {
+      "path": "framework/tests/host/devmem/devmem_parse_test.c",
+      "sha256": "4281ff6709e2128732db01e4762d19b16d0fd69d94353fab5c413cec61f26de1"
+    },
+    {
+      "path": "framework/tests/host/devmem/run.sh",
+      "sha256": "08b246364c56fc96b5f2258bde1a94f6d12d159954519aa88d2e472f6387d591"
+    },
+    {
+      "path": "framework/tests/host/devmem/stub/zephyr/shell/shell.h",
+      "sha256": "c86c037c6d74c9ea68fb01f0800e0e74d6aeb9ab940a5dd7430abd03ef80952a"
+    },
+    {
+      "path": "framework/tests/host/devmem/stub/zephyr/sys/byteorder.h",
+      "sha256": "2861d859be2c16827838d29287a4bb6dd19472a3ecf8fc98c78f518015c69341"
+    },
+    {
+      "path": "framework/tests/host/devmem/stub/zephyr/sys/util.h",
+      "sha256": "39aff3cacf1b9ac90f15400bbc0f963309fd550184e01c109fe2dbbc1d246a3e"
+    },
+    {
+      "path": "framework/tests/host/fixtures/identity/host_pair_identity.h",
+      "sha256": "0e7fe6cbd7af6d59f1d64d2469f6316edee50dcbc0a4bf5c6ecf959eafdacd31"
+    },
+    {
+      "path": "framework/tests/host/group/group_rt.c",
+      "sha256": "e71c4d26ed1abba7cc60d9fd11c45bd828029f5ff2a4035f69e58a1af391d47c"
+    },
+    {
+      "path": "framework/tests/host/group/group_rt.h",
+      "sha256": "a88c998c58285bb5e74628f672481ece30b1e7c02c0cf2f9c7ccc9f944b532a2"
+    },
+    {
+      "path": "framework/tests/host/group/run.sh",
+      "sha256": "312624f00f949850650ce9b3fc781c80151933f61c83d86bc209c0895152db9e"
+    },
+    {
+      "path": "framework/tests/host/group/run_anon.c",
+      "sha256": "9a1e47eb97e3d87cc033fff28b81cffeb0a5b4c7a99cc535a6271b58031ecc35"
+    },
+    {
+      "path": "framework/tests/host/group/run_crypto.c",
+      "sha256": "a7eb68684a2198b5b5d884a2dc73d2b7f4bf3edc19ae9e52373c4fc755059ea4"
+    },
+    {
+      "path": "framework/tests/host/group/run_driver.c",
+      "sha256": "b930869b8fe79a998e6b89f7df2cd5d8b185bf9ab1676353acb5c989c1ff550b"
+    },
+    {
+      "path": "framework/tests/host/group/run_logic.c",
+      "sha256": "84939655ebf459125d47fc8df6413a176071d04514c6e8eb353a7f18bf6fe92b"
+    },
+    {
+      "path": "framework/tests/host/group/run_qspi.c",
+      "sha256": "df093edee650547eaf493582fa1660fb416ad7dba4cbafee820d0800cf073cfd"
+    },
+    {
+      "path": "framework/tests/host/group/run_secondary.c",
+      "sha256": "72a26f313a4134b735e4abc0ea570c12009a9ab8f2598f2e69c0d70de2d8ce46"
+    },
+    {
+      "path": "framework/tests/host/group/run_shell.c",
+      "sha256": "6a75f69ee05022763076c06b31239aaeb89eec3909b1c1cc88be9be05bd113b7"
+    },
+    {
+      "path": "framework/tests/host/group/fixtures/anon/itest_catalog.h",
+      "sha256": "95e9ddb8de5c31a1eaf3cf9cf407eda88e63206d0db224dd939156aab05a6c9d"
+    },
+    {
+      "path": "framework/tests/host/group/fixtures/crypto/itest_catalog.h",
+      "sha256": "9f0459413c6185ca471f9876a51881c86f4c2af9412b2ef5973363b11aa84435"
+    },
+    {
+      "path": "framework/tests/host/group/fixtures/driver/itest_catalog.h",
+      "sha256": "3e9f5d7a78dce9ce70cfa18e46ce2d53f69481b4638425552bf56f6c71f549bc"
+    },
+    {
+      "path": "framework/tests/host/group/fixtures/logic/itest_catalog.h",
+      "sha256": "e9e6571dc9606a117e330f16808cfbf7cddb98b2c551dda76185cadf22c28864"
+    },
+    {
+      "path": "framework/tests/host/group/fixtures/qspi/itest_catalog.h",
+      "sha256": "d81f343459d2e8613da714176911b85015e23059314242d7bd09fd9864e69d95"
+    },
+    {
+      "path": "framework/tests/host/latch/latch_rt.c",
+      "sha256": "99175d668f8d9bda74d779d8b98327012bf7f0ee485a2e9cc5f2954e0b4cf7a6"
+    },
+    {
+      "path": "framework/tests/host/latch/latch_rt.h",
+      "sha256": "cc73949c543534e76a6cba98556d040b607c8d3413835fa87478d013ae27a368"
+    },
+    {
+      "path": "framework/tests/host/latch/run.sh",
+      "sha256": "8bb33246327bdb8e3fe3ec80c842ec386595d31f3304202ed70d18d1f901a103"
+    },
+    {
+      "path": "framework/tests/host/latch/run_latch.c",
+      "sha256": "3d8e8a9d03dc43feb2f9577471ac5bd2caac641c63831ef524ca00caddfce01c"
+    },
+    {
+      "path": "framework/tests/host/mpsc/mpsc_full_test.c",
+      "sha256": "5fe59c126b3002c9dce7b6db0db7dc390a1dd64fcfe4b04a50840047a551f915"
+    },
+    {
+      "path": "framework/tests/host/mpsc/run.sh",
+      "sha256": "1f3c81729e5e837ee4f2f590c2dbdab05b2bc20ed88957abac46b3b5735d884c"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/cache.h",
+      "sha256": "7f8ea550a8ba6edd14f086a864cccf125bcc87ccbde337df4de24e8de3869c73"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/device.h",
+      "sha256": "5fe6b958772883a0e26e501372e1665eec19312cb31922d44ca8131539da92f0"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/devicetree.h",
+      "sha256": "2968a7bf949743c7685edb0999c1e96495dca4f50fbd77bf177679e6086c7e2b"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/kernel.h",
+      "sha256": "391db4e394f0fe9f52da7d0ae8a0b7a7952646903ba9d1ed4d4b3e70028e41fb"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/ztest.h",
+      "sha256": "0af865d32851c7781ad8384bce4fbcc14f977e552735ef702c93ad5b623306f7"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/ztest_test.h",
+      "sha256": "8cb8adb482df9aec31c6164498c2c02e008f1768bb7771137d5e04d22d13781c"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/drivers/mbox.h",
+      "sha256": "1f20c4ca3fddf95d6e930a6ea413d44505c70ab8093626ae6ed1a528162b8236"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/logging/log.h",
+      "sha256": "c47d95cd228aafab563a25898fbd84da04f6cb285deea6208adaca97756c84d2"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/shell/shell.h",
+      "sha256": "707fe873179813f53ed61b5f4d8050acc363cf1bfb452d71a0592ae6e48d3dac"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/sys/mpsc_packet.h",
+      "sha256": "3236df3bfbcbbc19e7837ef76e5e1107073e84b1af0c5c1df507ea6b40bb532a"
+    },
+    {
+      "path": "framework/tests/host/stub/zephyr/sys/mpsc_pbuf.h",
+      "sha256": "5107e9fd9e88f30053a4a7ab53eb3094eafb6f9c5b6851fd029fba88c555dc83"
+    },
+    {
+      "path": "framework/tools/itest_incremental_check.py",
+      "sha256": "ba153f4636221fc099da8b9c07149bdb9f00331a87dbc22c150f2c68fae834af"
+    },
+    {
+      "path": "framework/tools/itest_pkg/__init__.py",
+      "sha256": "721d2b28b4055f80d341817282e0d6e3bf836472ac116e17b487ec96f52b4ed6"
+    },
+    {
+      "path": "framework/tools/itest_pkg/cli.py",
+      "sha256": "25ab9fd36646a5ca1b7891d8512f88727600fa46e00546da88caef93868a835f"
+    },
+    {
+      "path": "framework/tools/itest_pkg/dtsguard.py",
+      "sha256": "c89da9b51d637bc48c904b96c8adef76dd4eea883ee39fc3b6ae7e9646351727"
+    },
+    {
+      "path": "framework/tools/itest_pkg/generate.py",
+      "sha256": "b35fa80cc5250753874c49c0c963c5c4d22bcbe272008663353a8c2229bc3bfc"
+    },
+    {
+      "path": "framework/tools/itest_pkg/model.py",
+      "sha256": "d9ed768603f5193595a2ea54f7fdb80db17c93ad4bb18be165939cb40b9e5cb2"
+    },
+    {
+      "path": "framework/tools/itest_pkg/registration.py",
+      "sha256": "ac91ea6a2d0fc4757e03458fa471e729671eecb4e0e16aa940634389082127bc"
+    },
+    {
+      "path": "framework/tools/itest_pkg/selftest.py",
+      "sha256": "55ec2eab9819db7d3cbb46d4c76ff61cec94971ccb128d77a80a47f0f58c976e"
+    },
+    {
+      "path": "framework/tools/itest_pkg/yamlite.py",
+      "sha256": "6a72eb695d25cfd26f020d9b6453270a0e032f61fc5b489f8a9c38c7de7e5d56"
+    }
+  ]
+}
