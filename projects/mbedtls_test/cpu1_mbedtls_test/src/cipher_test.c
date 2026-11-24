@@ -27,6 +27,7 @@
 #include "cipher_vectors.h"
 #include "cipher_vectors_extra.h"
 #include "cipher_vectors_ctr_wrap.h"
+#include "cipher_vectors_sm4_gcm.h"
 
 #if defined(CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT)
 #include <mbedtls/sm4_alt.h>
@@ -110,9 +111,10 @@ ZTEST(cipher, sm4_ecb)
 	t0 = k_cycle_get_32();
 
 	mbedtls_sm4_init(&sm4);
-	ret = mbedtls_sm4_setkey(key);
+	ret = mbedtls_sm4_setkey_enc(&sm4, key);
 	if (ret == 0) {
-		ret = mbedtls_sm4_ecb_encrypt(&sm4, enc, pt, sizeof(pt));
+		ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT,
+					    sizeof(pt), pt, enc);
 	}
 	if (ret == 0) {
 		uint8_t exp_ct[32];
@@ -122,7 +124,8 @@ ZTEST(cipher, sm4_ecb)
 		mt_assert_mem_eq(enc, exp_ct, sizeof(pt), "sm4-ecb enc");
 	}
 	if (ret == 0) {
-		ret = mbedtls_sm4_ecb_decrypt(&sm4, dec, enc, sizeof(enc));
+		ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_DECRYPT,
+					    sizeof(enc), enc, dec);
 		if (ret == 0) {
 			mt_assert_mem_eq(dec, pt, sizeof(pt), "sm4-ecb dec");
 		}
@@ -155,10 +158,12 @@ static int sm4_cbc_crypt(mbedtls_sm4_context *sm4, unsigned char *out,
 			for (int i = 0; i < MT_SM4_BLOCK; i++) {
 				x[i] = block[i] ^ chain[i];
 			}
-			ret = mbedtls_sm4_ecb_encrypt(sm4, out + off, x, MT_SM4_BLOCK);
+			ret = mbedtls_sm4_crypt_ecb(sm4, MBEDTLS_SM4_ENCRYPT,
+						    MT_SM4_BLOCK, x, out + off);
 			memcpy(chain, out + off, MT_SM4_BLOCK);
 		} else {
-			ret = mbedtls_sm4_ecb_decrypt(sm4, x, in + off, MT_SM4_BLOCK);
+			ret = mbedtls_sm4_crypt_ecb(sm4, MBEDTLS_SM4_DECRYPT,
+						    MT_SM4_BLOCK, in + off, x);
 			if (ret == 0) {
 				for (int i = 0; i < MT_SM4_BLOCK; i++) {
 					out[off + i] = x[i] ^ chain[i];
@@ -188,7 +193,7 @@ ZTEST(cipher, sm4_cbc)
 	t0 = k_cycle_get_32();
 
 	mbedtls_sm4_init(&sm4);
-	ret = mbedtls_sm4_setkey(key);
+	ret = mbedtls_sm4_setkey_enc(&sm4, key);
 	if (ret == 0) {
 		ret = sm4_cbc_crypt(&sm4, enc, pt, sizeof(pt), iv, true);
 	}
@@ -219,9 +224,12 @@ ZTEST(cipher, sm4_ctr)
 	mbedtls_sm4_context sm4;
 	unsigned char key[16] __attribute__((aligned(4)));
 	unsigned char iv[16] __attribute__((aligned(4)));
+	unsigned char nonce[16] __attribute__((aligned(4)));
+	unsigned char sb[16] __attribute__((aligned(4)));
 	unsigned char pt[32] __attribute__((aligned(4)));
 	unsigned char enc[32] __attribute__((aligned(4)));
 	unsigned char dec[32] __attribute__((aligned(4)));
+	size_t off;
 	uint32_t t0, us;
 	int ret;
 
@@ -232,12 +240,13 @@ ZTEST(cipher, sm4_ctr)
 	t0 = k_cycle_get_32();
 
 	mbedtls_sm4_init(&sm4);
-	ret = mbedtls_sm4_setkey(key);
+	ret = mbedtls_sm4_setkey_enc(&sm4, key);
 	if (ret == 0) {
-		ret = mbedtls_sm4_setiv(&sm4, iv);
-	}
-	if (ret == 0) {
-		ret = mbedtls_sm4_ctr_crypto(&sm4, enc, pt, sizeof(pt));
+		memcpy(nonce, iv, sizeof(nonce));
+		memset(sb, 0, sizeof(sb));
+		off = 0;
+		ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(pt), &off, nonce, sb,
+					    pt, enc);
 	}
 	if (ret == 0) {
 		uint8_t exp_ct[32];
@@ -247,10 +256,11 @@ ZTEST(cipher, sm4_ctr)
 		mt_assert_mem_eq(enc, exp_ct, sizeof(pt), "sm4-ctr enc");
 	}
 	if (ret == 0) {
-		ret = mbedtls_sm4_setiv(&sm4, iv);
-		if (ret == 0) {
-			ret = mbedtls_sm4_ctr_crypto(&sm4, dec, enc, sizeof(enc));
-		}
+		memcpy(nonce, iv, sizeof(nonce));
+		memset(sb, 0, sizeof(sb));
+		off = 0;
+		ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(enc), &off, nonce, sb,
+					    enc, dec);
 		if (ret == 0) {
 			mt_assert_mem_eq(dec, pt, sizeof(pt), "sm4-ctr dec");
 		}
@@ -261,6 +271,403 @@ ZTEST(cipher, sm4_ctr)
 	ZT_INFO("sm4_ctr", "algo=sm4-ctr,bytes=%u,us=%u",
 		(unsigned int)sizeof(pt), us);
 	zassert_equal(ret, 0, "sm4_ctr ret=%d", ret);
+}
+
+/* ======================================================================
+ * 2026-11-23 sm4_alt.c API rewrite: setkey_enc/dec + crypt_ecb/crypt_ctr
+ * with explicit state, plus the new SM4-GCM one-shot API.
+ *
+ * Boundary coverage added here:
+ *   - ECB length contract (0 / non-block rejected, in-place round trip)
+ *   - CTR streaming state (nc_off / stream_block / nonce_counter) and
+ *     partial lengths, plus the mbedtls nc_off range guard
+ *   - GCM KATs (RFC 8998 A.1 + empty AAD / empty PT / partial tag /
+ *     non-block PT), tag rejection with output zeroization, and in-place
+ *     decrypt (the branch fixed by d39566f71)
+ * ====================================================================== */
+
+/* Big-endian 16-byte counter increment, independent of the driver. */
+static void sm4_test_ctr_inc(unsigned char c[16])
+{
+	for (int i = 15; i >= 0; i--) {
+		if (++c[i] != 0) {
+			break;
+		}
+	}
+}
+
+/* ---- ECB length contract ---- */
+ZTEST(cipher, sm4_ecb_contract)
+{
+	mbedtls_sm4_context sm4;
+	unsigned char key[16] __attribute__((aligned(4)));
+	unsigned char pt[32] __attribute__((aligned(4)));
+	unsigned char exp[32] __attribute__((aligned(4)));
+	unsigned char buf[32] __attribute__((aligned(4)));
+	unsigned char out[32] __attribute__((aligned(4)));
+	int zero_len, odd_len, over_len, valid, inplace;
+	int ret;
+
+	zassert_equal(mt_unhexify(key, MT_SM4_KEY), 16, "sm4 key hex invalid");
+	zassert_equal(mt_unhexify(pt, MT_SM4_PT), 32, "sm4 pt hex invalid");
+	zassert_equal(mt_unhexify(exp, MT_SM4_ECB_CT), 32, "sm4 ct hex invalid");
+
+	mbedtls_sm4_init(&sm4);
+	zassert_equal(mbedtls_sm4_setkey_enc(&sm4, key), 0, "sm4 setkey failed");
+
+	zero_len = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT, 0, pt, out) != 0;
+	odd_len = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT, 17, pt, out) != 0;
+	over_len = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT, 20, pt, out) != 0;
+
+	ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT, sizeof(pt), pt, out);
+	valid = (ret == 0) && (memcmp(out, exp, sizeof(pt)) == 0);
+
+	memcpy(buf, exp, sizeof(buf));
+	ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_DECRYPT, sizeof(buf), buf, buf);
+	inplace = (ret == 0) && (memcmp(buf, pt, sizeof(pt)) == 0);
+
+	mbedtls_sm4_free(&sm4);
+
+	ZT_INFO("sm4_ecb_contract",
+		"zero=%d,odd17=%d,over20=%d,valid=%d,inplace_dec=%d",
+		zero_len, odd_len, over_len, valid, inplace);
+
+	zassert_true(zero_len, "sm4 ecb length=0 accepted");
+	zassert_true(odd_len, "sm4 ecb length=17 accepted");
+	zassert_true(over_len, "sm4 ecb length=20 accepted");
+	zassert_true(valid, "sm4 ecb valid-length KAT failed");
+	zassert_true(inplace, "sm4 ecb in-place decrypt failed");
+}
+
+/* ---- CTR streaming contract ---- */
+ZTEST(cipher, sm4_ctr_contract)
+{
+	mbedtls_sm4_context sm4;
+	unsigned char key[16] __attribute__((aligned(4)));
+	unsigned char iv[16] __attribute__((aligned(4)));
+	unsigned char nonce[16] __attribute__((aligned(4)));
+	unsigned char sb[16] __attribute__((aligned(4)));
+	unsigned char pt[32] __attribute__((aligned(4)));
+	unsigned char exp[32] __attribute__((aligned(4)));
+	unsigned char ct[32] __attribute__((aligned(4)));
+	unsigned char seg[32] __attribute__((aligned(4)));
+	unsigned char cnt1[16], cnt2[16];
+	size_t off;
+	int single_ok, seg_ok, state_ok, len15_ok, len17_ok, inplace_ok;
+	int ret;
+
+	zassert_equal(mt_unhexify(key, MT_SM4CTR_KEY), 16, "sm4 ctr key hex invalid");
+	zassert_equal(mt_unhexify(iv, MT_SM4CTR_IV), 16, "sm4 ctr iv hex invalid");
+	zassert_equal(mt_unhexify(pt, MT_SM4CTR_PT), 32, "sm4 ctr pt hex invalid");
+	zassert_equal(mt_unhexify(exp, MT_SM4CTR_CT), 32, "sm4 ctr ct hex invalid");
+
+	memcpy(cnt1, iv, sizeof(cnt1));
+	sm4_test_ctr_inc(cnt1);
+	memcpy(cnt2, cnt1, sizeof(cnt2));
+	sm4_test_ctr_inc(cnt2);
+
+	mbedtls_sm4_init(&sm4);
+	zassert_equal(mbedtls_sm4_setkey_enc(&sm4, key), 0, "sm4 ctr setkey failed");
+
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(pt), &off, nonce, sb, pt, ct);
+	single_ok = (ret == 0) && (memcmp(ct, exp, sizeof(pt)) == 0) && (off == 0);
+
+	/* Segment 7 + 16 + 9: check ciphertext and the exposed state. */
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, 7, &off, nonce, sb, pt, seg);
+	state_ok = (ret == 0) && (off == 7) && (memcmp(nonce, cnt1, 16) == 0);
+	if (ret == 0) {
+		ret = mbedtls_sm4_crypt_ctr(&sm4, 16, &off, nonce, sb,
+					    pt + 7, seg + 7);
+	}
+	state_ok = state_ok && (ret == 0) && (off == 7) &&
+		   (memcmp(nonce, cnt2, 16) == 0);
+	if (ret == 0) {
+		ret = mbedtls_sm4_crypt_ctr(&sm4, 9, &off, nonce, sb,
+					    pt + 23, seg + 23);
+	}
+	state_ok = state_ok && (ret == 0) && (off == 0) &&
+		   (memcmp(nonce, cnt2, 16) == 0);
+	seg_ok = state_ok && (memcmp(seg, exp, sizeof(pt)) == 0);
+
+	/* Partial lengths from a fresh state. */
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, 15, &off, nonce, sb, pt, ct);
+	len15_ok = (ret == 0) && (memcmp(ct, exp, 15) == 0) && (off == 15);
+
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, 17, &off, nonce, sb, pt, ct);
+	len17_ok = (ret == 0) && (memcmp(ct, exp, 17) == 0) && (off == 1);
+
+	/* In-place. */
+	memcpy(seg, pt, sizeof(seg));
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(seg), &off, nonce, sb, seg, seg);
+	inplace_ok = (ret == 0) && (memcmp(seg, exp, sizeof(seg)) == 0);
+
+	mbedtls_sm4_free(&sm4);
+
+	ZT_INFO("sm4_ctr_contract",
+		"single=%d,seg=%d,state=%d,len15=%d,len17=%d,inplace=%d",
+		single_ok, seg_ok, state_ok, len15_ok, len17_ok, inplace_ok);
+
+	zassert_true(single_ok, "sm4 ctr single-call KAT failed");
+	zassert_true(seg_ok, "sm4 ctr segmented ciphertext differs");
+	zassert_true(state_ok, "sm4 ctr nc_off/nonce_counter state wrong");
+	zassert_true(len15_ok, "sm4 ctr length=15 failed");
+	zassert_true(len17_ok, "sm4 ctr length=17 failed");
+	zassert_true(inplace_ok, "sm4 ctr in-place failed");
+}
+
+/* ---- CTR nc_off range: mbedtls contract requires 0..15 ---- */
+ZTEST(cipher, sm4_ctr_nc_off_guard)
+{
+	mbedtls_sm4_context sm4;
+	unsigned char key[16] __attribute__((aligned(4)));
+	unsigned char iv[16] __attribute__((aligned(4)));
+	unsigned char nonce[16] __attribute__((aligned(4)));
+	unsigned char sb[16] __attribute__((aligned(4)));
+	unsigned char pt[32] __attribute__((aligned(4)));
+	unsigned char out[16] __attribute__((aligned(4)));
+	size_t off;
+	int ret;
+
+	zassert_equal(mt_unhexify(key, MT_SM4CTR_KEY), 16, "sm4 ctr key hex invalid");
+	zassert_equal(mt_unhexify(iv, MT_SM4CTR_IV), 16, "sm4 ctr iv hex invalid");
+	zassert_equal(mt_unhexify(pt, MT_SM4CTR_PT), 32, "sm4 ctr pt hex invalid");
+
+	mbedtls_sm4_init(&sm4);
+	zassert_equal(mbedtls_sm4_setkey_enc(&sm4, key), 0, "sm4 ctr setkey failed");
+
+	memcpy(nonce, iv, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
+	off = 16;
+	ret = mbedtls_sm4_crypt_ctr(&sm4, 16, &off, nonce, sb, pt, out);
+
+	mbedtls_sm4_free(&sm4);
+
+	ZT_INFO("sm4_ctr_nc_off_guard", "nc_off16_rejected=%d", ret != 0);
+
+	/* OOB stream_block[16] read if the driver does not validate nc_off. */
+	zassert_not_equal(ret, 0, "nc_off > 15 must be rejected (CTR contract)");
+}
+
+/* ---- GCM KAT helper ---- */
+struct sm4_gcm_vec {
+	const char *name;
+	const char *key, *iv, *aad, *pt, *ct, *tag;
+	size_t ptlen, aadlen, taglen;
+};
+
+static int sm4_gcm_kat_one(const struct sm4_gcm_vec *v)
+{
+	mbedtls_sm4_gcm_context gcm;
+	unsigned char key[16], iv[12], aad[32], pt[64], exp[64], exp_tag[16];
+	unsigned char out[64], back[64], tag[16];
+	int ret, ok_enc, ok_dec, ok_reject;
+
+	if (mt_unhexify(key, v->key) != 16 ||
+	    mt_unhexify(iv, v->iv) != (int)sizeof(iv) ||
+	    mt_unhexify(aad, v->aad) != (int)v->aadlen ||
+	    mt_unhexify(pt, v->pt) != (int)v->ptlen ||
+	    mt_unhexify(exp, v->ct) != (int)v->ptlen ||
+	    mt_unhexify(exp_tag, v->tag) != (int)v->taglen) {
+		return -1;
+	}
+
+	mbedtls_sm4_gcm_init(&gcm);
+	if (mbedtls_sm4_gcm_setkey(&gcm, key) != 0) {
+		mbedtls_sm4_gcm_free(&gcm);
+		return -2;
+	}
+
+	memset(out, 0, sizeof(out));
+	memset(tag, 0, sizeof(tag));
+	ret = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+					    v->ptlen, iv, sizeof(iv),
+					    v->aadlen ? aad : NULL, v->aadlen,
+					    pt, out, v->taglen, tag);
+	ok_enc = (ret == 0) && (memcmp(out, exp, v->ptlen) == 0) &&
+		 (memcmp(tag, exp_tag, v->taglen) == 0);
+
+	memset(back, 0, sizeof(back));
+	ret = mbedtls_sm4_gcm_auth_decrypt(&gcm, v->ptlen, iv, sizeof(iv),
+					   v->aadlen ? aad : NULL, v->aadlen,
+					   exp_tag, v->taglen, exp, back);
+	ok_dec = (ret == 0) && (memcmp(back, pt, v->ptlen) == 0);
+
+	/* A tampered tag must be rejected and the output zeroized. */
+	memset(back, 0xA5, sizeof(back));
+	tag[0] ^= 0x01;
+	ret = mbedtls_sm4_gcm_auth_decrypt(&gcm, v->ptlen, iv, sizeof(iv),
+					   v->aadlen ? aad : NULL, v->aadlen,
+					   tag, v->taglen, exp, back);
+	ok_reject = 1;
+	if (ret == 0) {
+		ok_reject = 0;
+	}
+	for (size_t i = 0; i < v->ptlen; i++) {
+		if (back[i] != 0) {
+			ok_reject = 0;
+		}
+	}
+
+	mbedtls_sm4_gcm_free(&gcm);
+
+	return (ok_enc && ok_dec && ok_reject) ? 0 : -3;
+}
+
+/* ---- GCM KAT + tag rejection ---- */
+ZTEST(cipher, sm4_gcm_kat)
+{
+	static const struct sm4_gcm_vec v[] = {
+		{ "RFC", MT_SM4GCM_RFC_KEY, MT_SM4GCM_RFC_IV, MT_SM4GCM_RFC_AAD,
+		  MT_SM4GCM_RFC_PT, MT_SM4GCM_RFC_CT, MT_SM4GCM_RFC_TAG,
+		  64, 20, MT_SM4GCM_RFC_TAGLEN },
+		{ "V1", MT_SM4GCM_V1_KEY, MT_SM4GCM_V1_IV, MT_SM4GCM_V1_AAD,
+		  MT_SM4GCM_V1_PT, MT_SM4GCM_V1_CT, MT_SM4GCM_V1_TAG,
+		  MT_SM4GCM_V1_PTLEN, MT_SM4GCM_V1_AADLEN, MT_SM4GCM_V1_TAGLEN },
+		{ "V2", MT_SM4GCM_V2_KEY, MT_SM4GCM_V2_IV, MT_SM4GCM_V2_AAD,
+		  MT_SM4GCM_V2_PT, MT_SM4GCM_V2_CT, MT_SM4GCM_V2_TAG,
+		  MT_SM4GCM_V2_PTLEN, MT_SM4GCM_V2_AADLEN, MT_SM4GCM_V2_TAGLEN },
+		{ "V3", MT_SM4GCM_V3_KEY, MT_SM4GCM_V3_IV, MT_SM4GCM_V3_AAD,
+		  MT_SM4GCM_V3_PT, MT_SM4GCM_V3_CT, MT_SM4GCM_V3_TAG,
+		  MT_SM4GCM_V3_PTLEN, MT_SM4GCM_V3_AADLEN, MT_SM4GCM_V3_TAGLEN },
+		{ "V4", MT_SM4GCM_V4_KEY, MT_SM4GCM_V4_IV, MT_SM4GCM_V4_AAD,
+		  MT_SM4GCM_V4_PT, MT_SM4GCM_V4_CT, MT_SM4GCM_V4_TAG,
+		  MT_SM4GCM_V4_PTLEN, MT_SM4GCM_V4_AADLEN, MT_SM4GCM_V4_TAGLEN },
+	};
+	unsigned int n = (unsigned int)ARRAY_SIZE(v);
+	unsigned int mask = 0;
+
+	for (unsigned int i = 0; i < n; i++) {
+		if (sm4_gcm_kat_one(&v[i]) == 0) {
+			mask |= 1u << i;
+		}
+	}
+
+	ZT_INFO("sm4_gcm_kat", "algo=sm4-gcm,n=%u,ok_mask=%X", n, mask);
+	zassert_equal(mask, (1u << n) - 1,
+		      "SM4-GCM KAT/decrypt/tag-reject failed (mask=%X)", mask);
+}
+
+/* ---- GCM in-place encrypt/decrypt (d39566f71 fix) ---- */
+ZTEST(cipher, sm4_gcm_inplace)
+{
+	mbedtls_sm4_gcm_context gcm;
+	unsigned char key[16], iv[12], aad[20], pt[64], exp[64], exp_tag[16];
+	unsigned char buf[64], tag[16];
+	int ok_enc, ok_dec;
+	int ret;
+
+	zassert_equal(mt_unhexify(key, MT_SM4GCM_RFC_KEY), 16, "gcm key hex invalid");
+	zassert_equal(mt_unhexify(iv, MT_SM4GCM_RFC_IV), 12, "gcm iv hex invalid");
+	zassert_equal(mt_unhexify(aad, MT_SM4GCM_RFC_AAD), 20, "gcm aad hex invalid");
+	zassert_equal(mt_unhexify(pt, MT_SM4GCM_RFC_PT), 64, "gcm pt hex invalid");
+	zassert_equal(mt_unhexify(exp, MT_SM4GCM_RFC_CT), 64, "gcm ct hex invalid");
+	zassert_equal(mt_unhexify(exp_tag, MT_SM4GCM_RFC_TAG), 16,
+		      "gcm tag hex invalid");
+
+	mbedtls_sm4_gcm_init(&gcm);
+	zassert_equal(mbedtls_sm4_gcm_setkey(&gcm, key), 0, "gcm setkey failed");
+
+	/* Encrypt with input == output. */
+	memcpy(buf, pt, sizeof(buf));
+	memset(tag, 0, sizeof(tag));
+	ret = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+					    sizeof(buf), iv, sizeof(iv),
+					    aad, sizeof(aad), buf, buf,
+					    sizeof(tag), tag);
+	ok_enc = (ret == 0) && (memcmp(buf, exp, sizeof(buf)) == 0) &&
+		 (memcmp(tag, exp_tag, sizeof(tag)) == 0);
+
+	/* Decrypt the ciphertext in place; buf currently holds CT. */
+	ret = mbedtls_sm4_gcm_auth_decrypt(&gcm, sizeof(buf), iv, sizeof(iv),
+					   aad, sizeof(aad), exp_tag, sizeof(tag),
+					   buf, buf);
+	ok_dec = (ret == 0) && (memcmp(buf, pt, sizeof(buf)) == 0);
+
+	mbedtls_sm4_gcm_free(&gcm);
+
+	ZT_INFO("sm4_gcm_inplace", "enc=%d,dec=%d", ok_enc, ok_dec);
+	zassert_true(ok_enc, "SM4-GCM in-place encrypt failed");
+	zassert_true(ok_dec, "SM4-GCM in-place decrypt failed");
+}
+
+/* ---- GCM parameter contract ---- */
+ZTEST(cipher, sm4_gcm_contract)
+{
+	mbedtls_sm4_gcm_context gcm;
+	unsigned char key[16], iv[12], iv16[16], aad[16], pt[16], out[16], tag[16];
+	int null_ctx, null_key, bad_iv, short_tag, long_tag, bad_aad;
+	int null_in, null_out, empty_ok, valid_ok;
+
+	memset(key, 0x11, sizeof(key));
+	memset(iv, 0x22, sizeof(iv));
+	memset(iv16, 0x22, sizeof(iv16));
+	memset(aad, 0x33, sizeof(aad));
+	memset(pt, 0x44, sizeof(pt));
+
+	mbedtls_sm4_gcm_init(&gcm);
+	null_ctx = mbedtls_sm4_gcm_setkey(NULL, key) != 0;
+	null_key = mbedtls_sm4_gcm_setkey(&gcm, NULL) != 0;
+	zassert_equal(mbedtls_sm4_gcm_setkey(&gcm, key), 0, "gcm setkey failed");
+
+	bad_iv = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+					       sizeof(pt), iv16, sizeof(iv16),
+					       NULL, 0, pt, out, 16, tag) != 0;
+	short_tag = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						  sizeof(pt), iv, sizeof(iv),
+						  NULL, 0, pt, out, 3, tag) != 0;
+	long_tag = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						 sizeof(pt), iv, sizeof(iv),
+						 NULL, 0, pt, out, 17, tag) != 0;
+	bad_aad = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						sizeof(pt), iv, sizeof(iv),
+						NULL, sizeof(aad), pt, out,
+						16, tag) != 0;
+	null_in = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						sizeof(pt), iv, sizeof(iv),
+						NULL, 0, NULL, out, 16, tag) != 0;
+	null_out = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						 sizeof(pt), iv, sizeof(iv),
+						 NULL, 0, pt, NULL, 16, tag) != 0;
+
+	/* length 0 with NULL input/output is allowed; the tag still computes. */
+	empty_ok = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						 0, iv, sizeof(iv), NULL, 0,
+						 NULL, NULL, 16, tag) == 0;
+	valid_ok = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT,
+						 sizeof(pt), iv, sizeof(iv),
+						 aad, sizeof(aad), pt, out,
+						 16, tag) == 0;
+
+	mbedtls_sm4_gcm_free(&gcm);
+
+	ZT_INFO("sm4_gcm_contract",
+		"null_ctx=%d,null_key=%d,bad_iv=%d,short_tag=%d,long_tag=%d,"
+		"bad_aad=%d,null_in=%d,null_out=%d,empty=%d,valid=%d",
+		null_ctx, null_key, bad_iv, short_tag, long_tag, bad_aad,
+		null_in, null_out, empty_ok, valid_ok);
+
+	zassert_true(null_ctx && null_key, "gcm setkey NULL not rejected");
+	zassert_true(bad_iv, "gcm non-12-byte IV accepted");
+	zassert_true(short_tag && long_tag, "gcm tag_len outside 4..16 accepted");
+	zassert_true(bad_aad, "gcm add=NULL with add_len>0 accepted");
+	zassert_true(null_in && null_out, "gcm NULL buffer with length>0 accepted");
+	zassert_true(empty_ok, "gcm length=0 with NULL buffers rejected");
+	zassert_true(valid_ok, "gcm valid call failed");
 }
 #endif /* CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT */
 
@@ -1485,7 +1892,8 @@ ZTEST(cipher, aes192_256_kat)
 		  MT_AES256_CBC_KEY, MT_AES256_CBC_IV, MT_AES256_CBC_PT, MT_AES256_CBC_CT },
 	};
 	mbedtls_aes_context aes;
-	unsigned char key[32], pt[16], ct[16], exp[16];
+	/* ct is reused by the CBC leg, which writes 32 bytes. */
+	unsigned char key[32], pt[16], ct[32], exp[16];
 	unsigned char iv[16], iv0[16], cpt[32], cct[32], cdec[32];
 	int ecb_ok[2], cbc_ok[2], dec_ok[2];
 	int i, ret;

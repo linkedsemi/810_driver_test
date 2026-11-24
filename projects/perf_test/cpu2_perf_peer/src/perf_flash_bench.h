@@ -28,7 +28,10 @@
  * the 1 KB operation, while the reported time stays a per-call average. */
 #define PERF_FLASH_BENCH_BYTES KB(256)
 
-static const size_t perf_flash_read_sizes[] = { KB(1), KB(4), KB(16), KB(32) };
+/* Flash data levels requested by the 2026-11 review: byte, page, 1 KB,
+ * sector.  Larger sweeps repeat the same transfer cost without new
+ * information for this NOR. */
+static const size_t perf_flash_read_sizes[] = { 1, 256, KB(1), KB(4) };
 
 static inline uint8_t perf_flash_pat(size_t off, uint8_t seed)
 {
@@ -73,7 +76,13 @@ int perf_flash_erase_range(const struct device *dev, off_t addr, size_t len);
  * per-call time.
  */
 int perf_flash_read_sweep(const struct device *dev, off_t base, size_t dst_off,
-			  const char *op, uint8_t seed);
+			  const char *op, uint8_t seed, size_t max_iters);
+
+/* Read-only sweep: no erase/program before reading.  Used by SPIf, where a
+ * read issued right after a program on this path times out (-116); the
+ * reference spi_spif_test read sweep is read-only too. */
+int perf_flash_read_sweep_ro(const struct device *dev, off_t base, size_t dst_off,
+			     const char *op, size_t max_iters);
 
 /* Erase a 4 KB window, then time 16 page-sized (256 B) program calls. */
 int perf_flash_write_page_sweep(const struct device *dev, off_t base,

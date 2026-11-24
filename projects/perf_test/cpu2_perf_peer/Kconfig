@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# perf_test cpu2 application options.
+
+# An application-provided Kconfig becomes the root menu; it must pull in
+# the Zephyr symbol tree explicitly.
+source "Kconfig.zephyr"
+
+config PERF_MATRIX_HW
+	bool "perf matrix: hardware engine suite"
+	help
+	  Compile the hardware hash and AES/SM4 throughput matrix.  Without it
+	  the legacy perf_crypto suite is built instead.
+
+config PERF_MATRIX_BUF_KB
+	int "perf matrix payload size (KB)"
+	default 256
+	range 32 256
+	help
+	  Payload for the 0915 hash step curve and cipher one-shot tests.
+	  cpu2's data RAM is only 376 KB, so case_default lowers this to 128.

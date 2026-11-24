@@ -51,12 +51,19 @@ int perf_flash_erase_range(const struct device *dev, off_t addr, size_t len)
 }
 
 int perf_flash_read_sweep(const struct device *dev, off_t base, size_t dst_off,
-			  const char *op, uint8_t seed)
+			  const char *op, uint8_t seed, size_t max_iters)
 {
 	for (size_t s = 0; s < ARRAY_SIZE(perf_flash_read_sizes); s++) {
 		size_t size = perf_flash_read_sizes[s];
 		size_t iters = perf_flash_iters(size);
 		uint8_t *dst = perf_buf + dst_off;
+
+		/* Callers on a path that cannot sustain repeated DMA reads
+		 * (spif master mode) cap the loop; 0 keeps the byte-derived
+		 * default used by the local qspi paths. */
+		if (max_iters != 0 && iters > max_iters) {
+			iters = max_iters;
+		}
 		uint64_t t0, t1, total_us;
 		int ret;
 
@@ -90,6 +97,42 @@ int perf_flash_read_sweep(const struct device *dev, off_t base, size_t dst_off,
 		if (perf_flash_diff(dst, size, seed) >= 0) {
 			return -EIO;
 		}
+
+		perf_bytes("flash", op, size, MAX(total_us / iters, 1ULL));
+	}
+
+	return 0;
+}
+
+int perf_flash_read_sweep_ro(const struct device *dev, off_t base, size_t dst_off,
+			     const char *op, size_t max_iters)
+{
+	for (size_t s = 0; s < ARRAY_SIZE(perf_flash_read_sizes); s++) {
+		size_t size = perf_flash_read_sizes[s];
+		size_t iters = perf_flash_iters(size);
+		uint8_t *dst = perf_buf + dst_off;
+		uint64_t t0, t1, total_us;
+		int ret;
+
+		if (max_iters != 0 && iters > max_iters) {
+			iters = max_iters;
+		}
+
+		/* Warm-up read keeps first-call driver state out of the rate. */
+		ret = flash_read(dev, base, dst, size);
+		if (ret != 0) {
+			return ret;
+		}
+
+		t0 = k_cycle_get_64();
+		for (size_t i = 0; i < iters; i++) {
+			ret = flash_read(dev, base, dst, size);
+			if (ret != 0) {
+				return ret;
+			}
+		}
+		t1 = k_cycle_get_64();
+		total_us = k_cyc_to_us_floor64(t1 - t0);
 
 		perf_bytes("flash", op, size, MAX(total_us / iters, 1ULL));
 	}

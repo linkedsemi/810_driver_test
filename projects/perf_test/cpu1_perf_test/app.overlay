@@ -21,3 +21,25 @@
 &trng0 {
 	status = "okay";
 };
+
+/* Hardware hash matrix cases run on cpu1 too (PERF_MATRIX_HW); the SHA ALT
+ * depends on its DT node and on dmac2 for the block path.  Enabling these in
+ * OTBN builds is harmless. */
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};
+
+&dmac2 {
+	status = "okay";
+};
+
+/* The board dts declares flash1 as 32 MB, but the EVB NOR is 4 MB.  With the
+ * larger size the LS flash driver enables 4-byte addressing and boot_cpu2()
+ * misreads the cpu2 image header (test_word fail, rc=-22). */
+&flash1 {
+	reg = <0x08000000 DT_SIZE_M(4)>;
+};

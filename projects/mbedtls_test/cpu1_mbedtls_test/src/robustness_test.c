@@ -148,50 +148,86 @@ ZTEST(robustness, aes_bad_params)
 ZTEST(robustness, sm4_bad_params)
 {
 	mbedtls_sm4_context ctx;
+	mbedtls_sm4_gcm_context gcm;
 	unsigned char key[16] __attribute__((aligned(4)));
-	unsigned char iv[16] __attribute__((aligned(4)));
+	unsigned char nonce[16] __attribute__((aligned(4)));
+	unsigned char sb[16] __attribute__((aligned(4)));
 	unsigned char pt[16] __attribute__((aligned(4)));
 	unsigned char ct[16] __attribute__((aligned(4)));
+	unsigned char iv[12], tag[16];
+	size_t off = 0;
 	int ret;
 
 	memset(key, 0xab, sizeof(key));
-	memset(iv, 0, sizeof(iv));
+	memset(nonce, 0, sizeof(nonce));
+	memset(sb, 0, sizeof(sb));
 	memset(pt, 0, sizeof(pt));
+	memset(iv, 0x5a, sizeof(iv));
 
 	mbedtls_sm4_init(&ctx);
-	ret = mbedtls_sm4_setkey(key);
+	ret = mbedtls_sm4_setkey_enc(&ctx, key);
 	zassert_equal(ret, 0, "sm4 setkey ret=%d", ret);
-	ret = mbedtls_sm4_setiv(&ctx, iv);
-	zassert_equal(ret, 0, "sm4 setiv ret=%d", ret);
+	ret = mbedtls_sm4_setkey_dec(&ctx, key);
+	zassert_equal(ret, 0, "sm4 setkey_dec ret=%d", ret);
 
-	ret = mbedtls_sm4_ctr_crypto(&ctx, ct, NULL, 16);
+	/* CTR：NULL 参数逐个拒绝（新 API 的状态参数也可为 NULL 检查） */
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, &off, nonce, sb, NULL, ct);
 	zassert_not_equal(ret, 0, "sm4 ctr NULL input should fail");
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, &off, nonce, sb, pt, NULL);
+	zassert_not_equal(ret, 0, "sm4 ctr NULL output should fail");
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, NULL, nonce, sb, pt, ct);
+	zassert_not_equal(ret, 0, "sm4 ctr NULL nc_off should fail");
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, &off, NULL, sb, pt, ct);
+	zassert_not_equal(ret, 0, "sm4 ctr NULL nonce should fail");
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, &off, nonce, NULL, pt, ct);
+	zassert_not_equal(ret, 0, "sm4 ctr NULL stream_block should fail");
+	ret = mbedtls_sm4_crypt_ctr(NULL, 16, &off, nonce, sb, pt, ct);
+	zassert_not_equal(ret, 0, "sm4 ctr NULL ctx should fail");
 
-	/* ECB 原语走内联寄存器操作（不经 HAL），须自行拒绝非法入参 */
-	ret = mbedtls_sm4_ecb_encrypt(NULL, ct, pt, 16);
+	/* ECB：NULL 与非法长度 */
+	ret = mbedtls_sm4_crypt_ecb(NULL, MBEDTLS_SM4_ENCRYPT, 16, pt, ct);
 	zassert_not_equal(ret, 0, "sm4 ecb NULL ctx should fail");
-	ret = mbedtls_sm4_ecb_encrypt(&ctx, ct, NULL, 16);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT, 16, NULL, ct);
 	zassert_not_equal(ret, 0, "sm4 ecb NULL input should fail");
-	ret = mbedtls_sm4_ecb_encrypt(&ctx, NULL, pt, 16);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT, 16, pt, NULL);
 	zassert_not_equal(ret, 0, "sm4 ecb NULL output should fail");
-	ret = mbedtls_sm4_ecb_decrypt(&ctx, ct, NULL, 16);
-	zassert_not_equal(ret, 0, "sm4 ecb dec NULL input should fail");
-	ret = mbedtls_sm4_ecb_decrypt(&ctx, NULL, pt, 16);
-	zassert_not_equal(ret, 0, "sm4 ecb dec NULL output should fail");
-
-	/* 长度 0 与非 16 整块：进硬件前即须拒绝（CALC_LEN 下溢） */
-	ret = mbedtls_sm4_ecb_encrypt(&ctx, ct, pt, 0);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT, 0, pt, ct);
 	zassert_not_equal(ret, 0, "sm4 ecb len=0 should fail");
-	ret = mbedtls_sm4_ecb_encrypt(&ctx, ct, pt, 20);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT, 20, pt, ct);
 	zassert_not_equal(ret, 0, "sm4 ecb non-block len should fail");
 
 	/* 合法入参仍须成功——确认校验未误伤正常路径 */
-	ret = mbedtls_sm4_ecb_encrypt(&ctx, ct, pt, 16);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT, 16, pt, ct);
 	zassert_equal(ret, 0, "sm4 ecb valid ret=%d", ret);
-	ret = mbedtls_sm4_ecb_decrypt(&ctx, pt, ct, 16);
+	ret = mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_DECRYPT, 16, ct, pt);
 	zassert_equal(ret, 0, "sm4 ecb dec valid ret=%d", ret);
+	off = 0;
+	ret = mbedtls_sm4_crypt_ctr(&ctx, 16, &off, nonce, sb, pt, ct);
+	zassert_equal(ret, 0, "sm4 ctr valid ret=%d", ret);
 
 	mbedtls_sm4_free(&ctx);
+
+	/* GCM：NULL 参数 */
+	mbedtls_sm4_gcm_init(&gcm);
+	ret = mbedtls_sm4_gcm_setkey(NULL, key);
+	zassert_not_equal(ret, 0, "sm4 gcm NULL ctx should fail");
+	ret = mbedtls_sm4_gcm_setkey(&gcm, NULL);
+	zassert_not_equal(ret, 0, "sm4 gcm NULL key should fail");
+	ret = mbedtls_sm4_gcm_setkey(&gcm, key);
+	zassert_equal(ret, 0, "sm4 gcm setkey ret=%d", ret);
+	ret = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT, 16,
+					    iv, sizeof(iv), NULL, 0, NULL, ct,
+					    sizeof(tag), tag);
+	zassert_not_equal(ret, 0, "sm4 gcm NULL input should fail");
+	ret = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT, 16,
+					    iv, sizeof(iv), NULL, 0, pt, NULL,
+					    sizeof(tag), tag);
+	zassert_not_equal(ret, 0, "sm4 gcm NULL output should fail");
+	ret = mbedtls_sm4_gcm_crypt_and_tag(&gcm, MBEDTLS_SM4_GCM_ENCRYPT, 16,
+					    iv, sizeof(iv), NULL, 0, pt, ct,
+					    sizeof(tag), NULL);
+	zassert_not_equal(ret, 0, "sm4 gcm NULL tag should fail");
+	mbedtls_sm4_gcm_free(&gcm);
 }
 #endif
 

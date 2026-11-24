@@ -30,18 +30,42 @@
 	status = "okay";
 };
 
+/* case_default runs cpu1 XIP, whose flash1 rwfs is at 0xf00000.  The
+ * delegation server checks the absolute offset, so the cpu2 client must use
+ * the same partition layout instead of the 2os-RAM 0xe0000 one. */
+&rwfs_partition {
+	reg = <0x00f00000 0x00210000>;
+};
+
+/* Diagnostic switch (resource bisection, spif -116 on cpu2).
+ * 1 = keep qspi2 and flash2 disabled: the flash2 ZTEST suites in
+ *     perf_flash.c / perf_flash_qspi.c are compiled out via
+ *     DT_NODE_HAS_STATUS(DT_NODELABEL(flash2), okay), so no dangling device
+ *     references.  This isolates qspi2 as a shared-resource suspect.
+ * 0 = original behavior (qspi2 + flash2 enabled, always on in this project).
+ */
+#define PERF_DIAG_QSPI2_OFF 0
+
 /* qspi2 board NOR: raw flash API throughput. */
 &qspi2 {
+#if PERF_DIAG_QSPI2_OFF
+	status = "disabled";
+#else
 	status = "okay";
 	auto-wait-ready;
 	auto-wait-interval = <1000>;
+#endif
 
 	flash2: flash2@0 {
 		compatible = "jedec,spi-nor";
 		reg = <0>;
 		spi-max-frequency = <DT_FREQ_M(50)>;
 		spi-max-buswidth = <4>;
+#if PERF_DIAG_QSPI2_OFF
+		status = "disabled";
+#else
 		status = "okay";
+#endif
 	};
 };
 
@@ -68,6 +92,9 @@
 		    <&gpioq 0 GPIO_ACTIVE_LOW>;
 	pinctrl-0 = <>;
 	pinctrl-names = "default";
+	/* Same DMA wiring as apps/itest spi_spif and projects/spi_spif_test.
+	 * On cpu2 the spi4 RX DMA path still times out (-116) regardless of the
+	 * channel; SPIf writes/erase work and the report marks reads unavailable. */
 	dmas = <&dmac2 6 DMA_SPI4_RX>, <&dmac2 6 DMA_SPI4_TX>;
 	dma-names = "rx", "tx";
 	status = "okay";

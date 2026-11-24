@@ -58,8 +58,10 @@ static int area_erase(const struct flash_area *fa, off_t off, size_t len)
 }
 
 static int area_read_sweep(const struct flash_area *fa, off_t base,
-			   const char *op, uint8_t seed)
+			   const char *op, uint8_t seed, size_t buf_off)
 {
+	uint8_t *buf = perf_buf + buf_off;
+
 	for (size_t s = 0; s < ARRAY_SIZE(perf_flash_read_sizes); s++) {
 		size_t size = perf_flash_read_sizes[s];
 		size_t iters = perf_flash_iters(size);
@@ -71,20 +73,20 @@ static int area_read_sweep(const struct flash_area *fa, off_t base,
 			return ret;
 		}
 
-		perf_flash_fill(perf_buf, size, seed);
-		ret = flash_area_write(fa, base, perf_buf, size);
+		perf_flash_fill(buf, size, seed);
+		ret = flash_area_write(fa, base, buf, size);
 		if (ret != 0) {
 			return ret;
 		}
 
-		ret = flash_area_read(fa, base, perf_buf, size);
+		ret = flash_area_read(fa, base, buf, size);
 		if (ret != 0) {
 			return ret;
 		}
 
 		t0 = k_cycle_get_64();
 		for (size_t i = 0; i < iters; i++) {
-			ret = flash_area_read(fa, base, perf_buf, size);
+			ret = flash_area_read(fa, base, buf, size);
 			if (ret != 0) {
 				return ret;
 			}
@@ -92,7 +94,7 @@ static int area_read_sweep(const struct flash_area *fa, off_t base,
 		t1 = k_cycle_get_64();
 		total_us = k_cyc_to_us_floor64(t1 - t0);
 
-		if (perf_flash_diff(perf_buf, size, seed) >= 0) {
+		if (perf_flash_diff(buf, size, seed) >= 0) {
 			return -EIO;
 		}
 
@@ -103,9 +105,10 @@ static int area_read_sweep(const struct flash_area *fa, off_t base,
 }
 
 static int area_write_page_sweep(const struct flash_area *fa, off_t base,
-				 const char *op, uint8_t seed)
+				 const char *op, uint8_t seed, size_t buf_off)
 {
 	const size_t total = PERF_FLASH_PAGE_SIZE * PERF_FLASH_PAGES_PER_TEST;
+	uint8_t *src = perf_buf + buf_off;
 	uint8_t *rb = perf_buf + KB(8);
 	uint64_t t0, t1;
 	int ret;
@@ -115,13 +118,13 @@ static int area_write_page_sweep(const struct flash_area *fa, off_t base,
 		return ret;
 	}
 
-	perf_flash_fill(perf_buf, total, seed);
+	perf_flash_fill(src, total, seed);
 
 	t0 = k_cycle_get_64();
 	for (size_t p = 0; p < PERF_FLASH_PAGES_PER_TEST; p++) {
 		off_t off = (off_t)p * PERF_FLASH_PAGE_SIZE;
 
-		ret = flash_area_write(fa, base + off, perf_buf + off,
+		ret = flash_area_write(fa, base + off, src + off,
 				       PERF_FLASH_PAGE_SIZE);
 		if (ret != 0) {
 			return ret;
@@ -171,9 +174,25 @@ ZTEST(perf_flash_qspi1, flash1_read_sweep)
 	zassert_true(fa->fa_size >= QSPI1_WRITE_OFF,
 		     "rwfs too small: %u bytes", (unsigned int)fa->fa_size);
 
-	ret = area_read_sweep(fa, QSPI1_READ_OFF, "flash1_read_sweep", 0x31);
+	ret = area_read_sweep(fa, QSPI1_READ_OFF, "flash1_read_sweep", 0x31, 0);
 	flash_area_close(fa);
 	zassert_ok(ret, "flash1 read sweep failed: %d", ret);
+}
+
+ZTEST(perf_flash_qspi1, flash1_read_unaligned_sweep)
+{
+	const struct flash_area *fa;
+	int ret;
+
+	zassert_ok(flash_area_open(FIXED_PARTITION_ID(rwfs_partition), &fa),
+		   "open rwfs partition");
+	zassert_true(fa->fa_size >= QSPI1_WRITE_OFF,
+		     "rwfs too small: %u bytes", (unsigned int)fa->fa_size);
+
+	ret = area_read_sweep(fa, QSPI1_READ_OFF, "flash1_read_unaligned_sweep",
+			      0x33, 1);
+	flash_area_close(fa);
+	zassert_ok(ret, "flash1 unaligned read sweep failed: %d", ret);
 }
 
 ZTEST(perf_flash_qspi1, flash1_write_page)
@@ -186,9 +205,25 @@ ZTEST(perf_flash_qspi1, flash1_write_page)
 	zassert_true(fa->fa_size >= QSPI1_WRITE_OFF + KB(4),
 		     "rwfs too small: %u bytes", (unsigned int)fa->fa_size);
 
-	ret = area_write_page_sweep(fa, QSPI1_WRITE_OFF, "flash1_write_page", 0x32);
+	ret = area_write_page_sweep(fa, QSPI1_WRITE_OFF, "flash1_write_page", 0x32, 0);
 	flash_area_close(fa);
 	zassert_ok(ret, "flash1 page write failed: %d", ret);
+}
+
+ZTEST(perf_flash_qspi1, flash1_write_unaligned_page)
+{
+	const struct flash_area *fa;
+	int ret;
+
+	zassert_ok(flash_area_open(FIXED_PARTITION_ID(rwfs_partition), &fa),
+		   "open rwfs partition");
+	zassert_true(fa->fa_size >= QSPI1_WRITE_OFF + KB(4),
+		     "rwfs too small: %u bytes", (unsigned int)fa->fa_size);
+
+	ret = area_write_page_sweep(fa, QSPI1_WRITE_OFF,
+				    "flash1_write_unaligned_page", 0x34, 1);
+	flash_area_close(fa);
+	zassert_ok(ret, "flash1 unaligned page write failed: %d", ret);
 }
 
 ZTEST(perf_flash_qspi1, flash1_erase_sector)
@@ -212,6 +247,11 @@ ZTEST_SUITE(perf_flash_qspi1, NULL, NULL, NULL, NULL, NULL);
 
 /* ---------------------------------------------------------------- flash2 */
 
+/* qspi2/flash2 may be disabled for the spif -116 resource bisection
+ * (PERF_DIAG_QSPI2_OFF in app.overlay).  Guard on the DT status so the device
+ * reference and suite are compiled out when flash2 is absent. */
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(flash2), okay)
+
 static const struct device *flash2_dev(void)
 {
 	const struct device *dev = DEVICE_DT_GET(DT_NODELABEL(flash2));
@@ -229,7 +269,7 @@ ZTEST(perf_flash_qspi2, flash2_read_aligned_sweep)
 		   "flash2 region out of range");
 	k_mutex_lock(&perf_flash_mutex, K_FOREVER);
 	ret = perf_flash_read_sweep(dev, QSPI2_BASE + QSPI2_READ_OFF, 0,
-				    "flash2_read_aligned_sweep", 0x41);
+				    "flash2_read_aligned_sweep", 0x41, 0);
 	k_mutex_unlock(&perf_flash_mutex);
 	zassert_ok(ret, "flash2 aligned read sweep failed: %d", ret);
 }
@@ -243,7 +283,7 @@ ZTEST(perf_flash_qspi2, flash2_read_unaligned_sweep)
 		   "flash2 region out of range");
 	k_mutex_lock(&perf_flash_mutex, K_FOREVER);
 	ret = perf_flash_read_sweep(dev, QSPI2_BASE + QSPI2_READ_OFF, 1,
-				    "flash2_read_unaligned_sweep", 0x42);
+				    "flash2_read_unaligned_sweep", 0x42, 0);
 	k_mutex_unlock(&perf_flash_mutex);
 	zassert_ok(ret, "flash2 unaligned read sweep failed: %d", ret);
 }
@@ -291,3 +331,5 @@ ZTEST(perf_flash_qspi2, flash2_erase_sector)
 }
 
 ZTEST_SUITE(perf_flash_qspi2, NULL, NULL, NULL, NULL, NULL);
+
+#endif /* DT_NODE_HAS_STATUS(DT_NODELABEL(flash2), okay) */

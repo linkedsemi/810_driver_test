@@ -2,6 +2,7 @@
 # perf_test cpu1: OTBN crypto (SHA256/SHA512/SM3/RSA) and TRNG throughput.
 
 cmake_minimum_required(VERSION 3.20.0)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(cpu1_perf_test)
 
@@ -9,8 +10,28 @@ target_sources(app PRIVATE
     src/main.c
     src/perf_buf.c
     src/perf_trng.c
-    src/perf_otbn_crypto.c
-    src/perf_otbn_ecdsa.c)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common_perf/soc_clock_hook.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common_perf/watchdog_feed.c)
+
+# 0915 throughput matrix: shared sources, one engine per build.  The other
+# engine's suites are not compiled at all (no software fallback).  No flags
+# keeps the legacy 2os suites for older case configurations.
+set(PERF_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../common_perf)
+
+if(CONFIG_PERF_MATRIX_HW)
+    target_sources(app PRIVATE
+        ${PERF_COMMON}/perf_matrix_hash.c
+        ${PERF_COMMON}/perf_matrix_cipher.c)
+elseif(CONFIG_PERF_MATRIX_OTBN)
+    target_sources(app PRIVATE
+        ${PERF_COMMON}/perf_matrix_hash.c
+        ${PERF_COMMON}/perf_matrix_ecdsa.c
+        ${PERF_COMMON}/perf_matrix_rsa.c)
+else()
+    target_sources(app PRIVATE
+        src/perf_otbn_crypto.c
+        src/perf_otbn_ecdsa.c)
+endif()
 
 set(COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../../../common)
 
@@ -28,4 +49,6 @@ target_include_directories(app PRIVATE
     ${COMMON}
     ${CMAKE_CURRENT_SOURCE_DIR}/../tests/include
     # rsa_test_key.h (fixed RSA-2048 vector used by the modexp throughput item)
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../otbn_test/cpu1_otbn_test/src)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../otbn_test/cpu1_otbn_test/src
+    # rsa_vectors_3072_4096.h (fixed keys for the RSA keygen/ops matrix)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../mbedtls_test/tests/expected)

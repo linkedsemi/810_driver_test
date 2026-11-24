@@ -4126,3 +4126,97 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **处置**：cpu2 `app.overlay` 把 `sram_ro` 调到 412K、`sram` 348K（止于 `0x100BE000`），实测 rc=0、`rom_end=0x10064000`（余 12K）、`ram_end=0x100B1000`（余 52K），无需 `--no-relax`。
   **并入包前先按 `budget.rom_kb` + 旧镜像余量核预算**，别等链接期。
 - **落点**：`qsh-test-gen` §1.9 第 15 条 · `qsh-test-run` `ref-run-faq.md`（构建失败行）· 预算数值随 cpu2 `app.overlay` 演进。
+
+## 跨核 DMAC 完成位被对核 ISR 清走（2026-11-24 登记）
+
+**205. 2os 下对侧核只是把 `dmac2` 设成 `okay`（哪怕该核一笔 DMA 都没有）就会挂上控制器中断；DW DMA 的 ISR 一次读清「控制器全局」的 `DW_STATUS_TFR`，把 owner 核在途通道的完成位一并吃掉 ⇒ owner 核的 DMA 传输永远等不到回调，报 `-116` / `DMA RX timeout`**（G-DMAC2-ISR-SWALLOWS-PEER-TFR，2026-11-24 实测，同日已修）
+
+- **形貌**：2os（cpu1 XIP + cpu2 RAM 同时运行）下 cpu2 的 spif3→spi4 DW-SPI flash 读**一律**失败：
+  `spi_dw.c` 打 `DMA RX timeout`（`K_MSEC` 10 s）⇒ 上层 `-116`。同轮的 cpu2 硬件 sha256/sm3 ALT
+  连带报 `dmac@40042000: channel 7 must be inactive to reconfigure, currently 3`（上一笔未完成的传输
+  把 ch7 留在 ACTIVE）。**同一套 spif 代码在单核 cpu1 工程里完全正常**；修复后整轮 84/84 PASS。
+  形貌与 #182 的"通道停在 ACTIVE 后级联"相似，但本条**首项就是稳定的读超时**、不是偶发。
+- **机制**（两步，缺一不成立）：
+  1. `zephyr/drivers/dma/dma_linkedsemi.c`：`DEVICE_DT_INST_DEFINE` 的 init 里只要 dmac 节点
+     `status = "okay"` 就无条件 `IRQ_CONNECT(DMAC2_IRQN)` + `irq_enable()`，**不看本核有没有在途 DMA**。
+     即"节点 okay + 驱动编进镜像"本身就使该核成为这块 DMAC 完成事件的消费者。
+  2. `zephyr/drivers/dma/dma_dw_common.c`：ISR 用 `dw_read(DW_STATUS_TFR)` **一次读清整块控制器**的
+     完成位（read-to-clear），再按通道分发回调 ⇒ 谁先读走谁清。两块核的 ISR 指向同一块状态寄存器。
+  - 于是 cpu1 的 ISR 清掉 cpu2 ch6（spi4 RX）的 TFR 位，cpu2 的 `k_sem_take(..., 10 s)` 永远不满足。
+  - cpu1 打开 dmac2 的动机是 **1os** HW 矩阵的 SHA ALT（`cpu1_perf_test/app.overlay` 里 `&dmac2 { status = "okay"; };`）；
+    2os 下它没有任何 DMA 在途，却仍在抢完成位。
+  - SHA256/SM3 ALT 的通道是 `#define CONFIG_SHA224_SHA256_SM3_DMA_CHANNEL 7`，**dmac2 硬编码、不经设备树**
+    ⇒ 通道号改不了，只能保证对核不开 dmac2。
+- **判据（双向）**：
+  - 正例 = 报 `-116` / DMA 超时的**同一批构建**里，**对侧核**（不是该 DMA 负载 owner 的那一核）的
+    `zephyr.map` 含 `dma_linkedsemi.c.obj`，且它的 `zephyr.dts` 里该 dmac 节点 `status = "okay"`。
+    两条同时成立即可定性，不必再等下一次复现。
+  - 反例 ①（防误报）= owner 核自己的 map/dts 命中**不算** —— 它本来就该开；同理 cpu2 的 map 含该对象
+    是正常态。
+  - 反例 ②（防"两核都有 DMA 就是双 owner"）= 两核各用**不同** DMAC 时正常：实测 2os 下 cpu2 的
+    `PERF dma | mem2mem` 通过（走 dmac1，cpu1 未实例化 dmac1）；qspi2 用例也不用 DMA。
+    ⇒ 判据要按"**同一块 DMAC**"比，不是"两核都编了 dma 驱动"。
+  - 处置后复核 = cpu1 map 中该对象 0 命中、`zephyr.dts` 里 `dmac2` `status = "disabled"`。
+  - **别只调 `dmas` 通道号 / 换控制器 / 事后 `dma_stop`**：读清语义与通道号无关，通道选对了照样被抢。
+- **处置（不改驱动）**：case 级 cpu1 overlay 追加 `&dmac2 { status = "disabled"; };`
+  （`projects/perf_test/tests/case_default/cpu1.overlay`，该 case 的 `test.sh` 用 `TARGET_OVERLAY` 指向它）；
+  **1os 单核 case 仍走 `cpu1_perf_test/app.overlay`**（dmac2 okay，SHA ALT 需要）。纪律：**2os 下 dmac2
+  同一时刻只允许一个核使能**；对侧核若确实要编 DW SPI（编译依赖），把该用例改放到 owner 核。
+- **同族**：#182（同一机制在 itest 全量回归里的第一个实例，及 `dma` 组 `1/7` 的级联口径）·
+  #135（更早的"同 DMAC 两核同时启用 ⇒ 性能塌成 10 s 级超时"）· #201（spif cyclic DMA 不 stop 造成的
+  通道占用，形貌相近但根因在通道状态而非 ISR）· #144（跨核 ISR 的 fault 形态）。
+- **落点**：`debug-knowledge` mcu 域 `cross-core-shared-peripheral-single-owner.md` 第四种形貌 ·
+  `qsh-test-run` `ref-run-faq.md` + §6 触发词 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 第 2 条
+  （2os 限定）· `projects/perf_test/tests/COVERAGE.md` §判定与限制。
+
+## 启动看门狗 / 长用例周期复位（2026-11-24 登记）
+
+**206. bootrom 在 Zephyr 启动前已使能 `SEC_IWDG`（32 s）；长用例每 ~32 s 被静默复位、套件从头重跑，看起来像"跑不完 / 卡死"**（G-BOOTROM-SEC-IWDG-32S-RESETS-LONG-CASES，2026-11-23 实测，当日已修）
+
+- **形貌**：较长用例（实测 `case_otbn_xip` / `case_default`）在 900 s 采集窗内**永远等不到** `PROJECT EXECUTION`；串口周期性出现 bootrom 头（OTP dump / `flash reset` / `Xip started`）与 `SEC_IWDG Open, time : 32`，每次重启后测试列表**从头开始**。极易被读成"固件中途挂死"或"采集窗太短"。
+- **机制**：复位来自 **bootrom**，不是 Zephyr 驱动 —— bootrom 在跳转应用前打开 `SEC_IWDG`，Zephyr 侧不喂狗 ⇒ 约 32 s 后整芯片复位。与 #100 的"标称 2 s、实际 ~34 s"是**两个不同来源**：那条是应用主动装狗后的复位延迟，本条是 bootrom 遗留的看门狗在复位**整个用例**。
+- **处置**：
+  1. 镜像侧 `CONFIG_WDT_DISABLE_AT_BOOT=y`（`wdt_iwdg_ls.c` init 写 `IWDT_CTRL=0`），关掉 bootrom 遗留的狗；
+  2. 需要保留看门狗的产品镜像另加 cpu1 `k_timer` 1 s 喂狗。
+  3. **喂狗代码的守卫必须写 `CONFIG_WATCHDOG`**：本分叉**没有** `CONFIG_WDT` 符号，写 `CONFIG_WDT` 会静默空编译（构建 rc=0、行为不变）。
+- **判据（双向）**：正例 = 串口周期性出现完整 bootrom 头 + 每次重启后测试列表从头 + 启动行 `SEC_IWDG Open, time : 32`（三者同轮出现）。反例 = 单次挂死、没有重启头 ⇒ 按普通 panic/挂死或采集窗口问题查；有复位但周期不是 ~32 s ⇒ 按 #100 的应用装狗路径查。
+- **实测**：修复后 `case_otbn_xip` 32/32、`case_default` cpu1 32/32 一次跑完。
+- **落点**：`qsh-test-run` §1 第 27 条 + `ref-run-faq.md` · `qsh-test-compare` §2（"周期性重启"归因）· `projects/perf_test/tests/COVERAGE.md`。
+
+## XIP flash 容量误声明 / addr4b（2026-11-24 登记）
+
+**207. 板级 dts 把 `flash1` 声明成 32 MB（>16 MB）⇒ 驱动启用 4 字节地址，`boot_cpu2()` 用间接读拿到的镜像头是错的 ⇒ 2os cpu1 XIP 下 cpu2 不启动；GDB 直读 XIP 映射却能读到正确 header**（G-CPU1-XIP-FLASH1-32MB-4B-ADDR，2026-11-23 实测，当日已修）
+
+- **形貌**：2os（cpu1 XIP + cpu2 RAM）启动后 cpu2 串口 0 B；cpu1 打 `boot_cpu2: test_word fail` / `rc=-22`。用 GDB 直接读 XIP 映射 `0x08100000` 能看到正确的 `test_word` / `offset` / `exe_addr` ⇒ **不是烧录问题**。
+- **机制**：`ed217` 树 `lsqsh_evb_cpu1.dts` 的 `flash1` 是 `reg = <0x8000000 DT_SIZE_M(32)>`（板上 NOR 实际 4 MB）。容量 >16 MB 使 LS flash 驱动走 `addr4b=true`，间接读改为发 4 字节地址（`0xEC`）；`boot_cpu2()` 通过 `flash_read(offset = cpu2_boot_addr - CACHE1_ADDR)` 读 `0x08100000` 的镜像头时拿到错误数据。2os **RAM** overlay 已显式 `&flash1 { reg = <0x08000000 DT_SIZE_M(4)>; };`，**XIP** overlay 容易漏 ⇒ 只有 XIP 组合中招。
+- **判据（双向）**：正例 = 2os cpu1 XIP + `boot_cpu2` `test_word fail`/`rc=-22` + GDB 直读 XIP 映射的 header 正确 + 该构建 `zephyr.dts` 的 `flash1` reg > `DT_SIZE_M(16)`（或与板上 JEDEC 容量不符）。反例 = GDB 直读也错 / 烧录 verify 失败 ⇒ 按烧录/介质问题查；单核 RAM 用例不经过 `boot_cpu2`，不会出现该形貌。
+- **处置**：工程 overlay 覆盖 `&flash1 { reg = <0x08000000 DT_SIZE_M(4)>; };`（放在 `EXTRA_DTC_OVERLAY_FILE` 最后一项），已合入 `projects/perf_test/cpu1_perf_test/app.overlay`。主树 `flash1` 已是 4 MB（`lsqsh_evb_cpu1_1os_xip.overlay` 里的 `DT_SIZE_M(32)` 是 XIP 的 `flash` 节点，不是 `flash1`，别混）；只有指向 ed217 的构建需要该覆盖。
+- **判据盲区**：1os flash 用例只断言 `flash_read() == 0`、**不校验回读内容** ⇒ 4 字节地址误读可**静默 PASS**。flash 读用例必须逐字节比对回读内容。
+- **同族/关联**：#67（容量证据只有 `flash1` reg，4 MiB；分区表不能当容量证据）· #162/#164（`boot_cpu2` / 双 XIP 形貌）· `qsh-test-run` §8。
+- **落点**：`qsh-test-run` `ref-xip-flash.md` + `ref-run-faq.md` · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 · `projects/perf_test/tests/COVERAGE.md`。
+
+## 构建树缓存 / `ZEPHYR_BASE`（2026-11-24 登记）
+
+**208. `CMakeCache.txt` 把 `ZEPHYR_BASE` 固化成旧树：改了主树驱动再"重新测"，`-p auto` 增量构建仍编旧树，产出与改动前逐字节相同且零告警**（G-BUILD-CACHED-ZEPHYR_BASE-STALE-TREE，2026-11-24 实测）
+
+- **形貌**：在主树改了驱动/配置后重测，性能数值与改动前**逐字节相同**、构建零告警 ⇒ 极易被读成"改动无效"。
+- **实测**：`projects/perf_test/tests/case_hw_ram/build/CMakeCache.txt` 原为 `ZEPHYR_BASE:PATH=D:/zephyr4_0/.zephyr_ed217`（12:40 的旧构建）。本次 shell **未设** `ZEPHYR_BASE`，west 工作区 `.west/config` 的 `[zephyr] base = zephyr`（主树），但 `run_test.py` 单核路径的 `build_progress="auto"` 沿用缓存里的旧树。只有 `west build -p always` pristine 重建才把该行改回 `D:/zephyr4_0/zephyr`。
+- **机制**：`ZEPHYR_BASE` 是 **CMake 缓存变量**；`-p auto` 在不需要重配置时不会重新探测，构建系统直接按缓存路径编源。shell 环境变量与 `.west/config` 只影响**新配置**，不改已存在的缓存。
+- **判据（双向）**：
+  - ① 构建后 `grep ^ZEPHYR_BASE <build>/CMakeCache.txt` 与预期树不符 ⇒ 命中；
+  - ② 串口 boot banner 的 `*** Booting Zephyr OS build <tag>-g<sha> ***` 的 `g<sha>` 与预期树 HEAD 不符 ⇒ 命中。
+  - 两处都与预期一致 ⇒ 未命中。**双证据**用于避免只核一处（缓存改了但烧的是旧 bin 等）。
+- **处置/纪律**：跨树 / 跨提交复测**一律 `-p always`**；报告里写明 `CMakeCache` 的 `ZEPHYR_BASE` + boot banner 的 `g<sha>`。`build_progress` 为 `auto` 的单核工程（如 `perf_test` 的 `case_hw_ram`）尤其要核。
+- **与 #177 的区别**：#177 是**工程目录改名**后 pristine 删不到旧路径、配置阶段**报错**；本条**不报错**，静默复用旧树。与 #169 的 `-p` 语义相关。
+- **落点**：`qsh-test-run` §2 + `ref-run-faq.md`。
+
+## DW DMA 2.20A：通道号即握手接口（2026-11-24 登记）
+
+**209. `CONFIG_DMA_DW_2_20A=y` 时 DW DMA 用通道号当硬件握手接口号，DTS `dmas` 第三格被忽略；换一个不对应的通道后"写/擦正常、读恒超时"**（G-DMA-DW-2.20A-CHANNEL-IS-HANDSHAKE，2026-11-24 实测）
+
+- **形貌**：spi4 的 DMA 通道从 6 改到 5 后，写/擦 PASS，读 1 KB 以上稳定 `E: DMA RX timeout` / `spi_nor_op_exec op ebh ret=-116`；换回 6（参考 `spi_spif_test` 配置）后写正常。失败后通道留在 ACTIVE，下一项报 `-16`，并级联 `dmac2 ch7`（SHA）`channel 7 must be inactive`。
+- **机制**：本树 `dmac2` compatible 为 `snps,designware-dma-2.20a` 且 `CONFIG_DMA_DW_2_20A=y`；`dma_dw_common.c` 的 2.20A 分支用 `DW_CFGH_SRC(channel)` / `DW_CFGH_DST(channel)`（实测 `:379-381`、`:409-411`）⇒ **硬件握手接口号 = DMA 通道号**。DTS `dmas` 第三格（`DMA_SPI4_RX/TX` = 165/166）只在**非** 2.20A 分支作为 `cfg->dma_slot` 使用（`:387` / `:417`）⇒ 2.20A 下**被忽略**。
+- **判据（双向）**：正例 = 同一外设换通道后"写/擦过、读恒超时" + 该构建 `.config` 有 `CONFIG_DMA_DW_2_20A=y` + dtsi compatible 为 `...-2.20a`；反例 = 非 2.20A 配置下第三格生效（换通道不应改变读写结果）；若换回参考通道仍恒超时 ⇒ 查 #205 的跨核 ISR 抢完成位，而不是握手接口。
+- **处置**：按参考工程选通道（本板 spi4 → ch6），**不要按 `dmas` 第三格调**；DT 里同一外设的第二格在不同 dtsi 并不一致（平台 `lsqsh.dtsi` 0/1、`pfr_tpm` dtsi 6/7、参考工程 6）⇒ 改前逐源核对**第二格**。失败后先 `dma_stop()` 回收通道（perf 的 `spif_dma_reclaim()` 即此），否则下一项 `-16`。
+- **同族**：#205（同一块 dmac2 的跨核 ISR 读清，形貌也是读 `-116`，但根因不同）· #182（通道停在 ACTIVE 后级联）· #201（spif cyclic DMA 不 `stop` 占住通道）。
+- **落点**：`debug-knowledge` common `dma-channel-number-doubles-as-handshake.md` · `qsh-test-run` `ref-run-faq.md` + §6 触发词 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 · `projects/perf_test/tests/COVERAGE.md`。

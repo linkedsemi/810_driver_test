@@ -228,16 +228,41 @@ ZTEST(perf_crypto, sm4_ecb)
 		uint64_t t0, t1;
 
 		mbedtls_sm4_init(&ctx);
-		zassert_equal(mbedtls_sm4_setkey(sm4_key), 0, "sm4 setkey");
+		zassert_equal(mbedtls_sm4_setkey_enc(&ctx, sm4_key), 0,
+			      "sm4 setkey");
 
 		t0 = k_cycle_get_64();
-		zassert_equal(mbedtls_sm4_ecb_encrypt(&ctx, perf_buf, perf_buf,
-						      size), 0,
+		zassert_equal(mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_ENCRYPT,
+						    size, perf_buf, perf_buf), 0,
 			      "sm4 ecb %u", (unsigned)size);
 		t1 = k_cycle_get_64();
 
 		mbedtls_sm4_free(&ctx);
 		perf_bytes("crypto", "sm4_ecb", size,
+			   k_cyc_to_us_floor64(t1 - t0));
+	}
+}
+
+ZTEST(perf_crypto, sm4_ecb_dec)
+{
+	mbedtls_sm4_context ctx;
+
+	for (size_t s = 0; s < ARRAY_SIZE(crypto_sizes); s++) {
+		size_t size = crypto_sizes[s];
+		uint64_t t0, t1;
+
+		mbedtls_sm4_init(&ctx);
+		zassert_equal(mbedtls_sm4_setkey_dec(&ctx, sm4_key), 0,
+			      "sm4 setkey_dec");
+
+		t0 = k_cycle_get_64();
+		zassert_equal(mbedtls_sm4_crypt_ecb(&ctx, MBEDTLS_SM4_DECRYPT,
+						    size, perf_buf, perf_buf), 0,
+			      "sm4 ecb dec %u", (unsigned)size);
+		t1 = k_cycle_get_64();
+
+		mbedtls_sm4_free(&ctx);
+		perf_bytes("crypto", "sm4_ecb_dec", size,
 			   k_cyc_to_us_floor64(t1 - t0));
 	}
 }
@@ -248,22 +273,114 @@ ZTEST(perf_crypto, sm4_ctr)
 
 	for (size_t s = 0; s < ARRAY_SIZE(crypto_sizes); s++) {
 		size_t size = crypto_sizes[s];
-		uint8_t iv[16];
+		uint8_t nonce[16];
+		uint8_t stream[16];
+		size_t nc_off = 0;
 		uint64_t t0, t1;
 
-		memcpy(iv, aes_iv, sizeof(iv));
+		memcpy(nonce, aes_iv, sizeof(nonce));
+		memset(stream, 0, sizeof(stream));
 		mbedtls_sm4_init(&ctx);
-		zassert_equal(mbedtls_sm4_setkey(sm4_key), 0, "sm4 setkey");
-		zassert_equal(mbedtls_sm4_setiv(&ctx, iv), 0, "sm4 setiv");
+		zassert_equal(mbedtls_sm4_setkey_enc(&ctx, sm4_key), 0,
+			      "sm4 setkey");
 
 		t0 = k_cycle_get_64();
-		zassert_equal(mbedtls_sm4_ctr_crypto(&ctx, perf_buf, perf_buf,
-						     size), 0,
+		zassert_equal(mbedtls_sm4_crypt_ctr(&ctx, size, &nc_off, nonce,
+						    stream, perf_buf, perf_buf), 0,
 			      "sm4 ctr %u", (unsigned)size);
 		t1 = k_cyc_to_us_floor64(k_cycle_get_64() - t0);
 
 		mbedtls_sm4_free(&ctx);
 		perf_bytes("crypto", "sm4_ctr", size, t1);
+	}
+}
+
+/* CTR is symmetric: decrypt is the same call.  Kept as its own item so the
+ * perf matrix mirrors the throughput comparison table. */
+ZTEST(perf_crypto, sm4_ctr_dec)
+{
+	mbedtls_sm4_context ctx;
+
+	for (size_t s = 0; s < ARRAY_SIZE(crypto_sizes); s++) {
+		size_t size = crypto_sizes[s];
+		uint8_t nonce[16];
+		uint8_t stream[16];
+		size_t nc_off = 0;
+		uint64_t t0, t1;
+
+		memcpy(nonce, aes_iv, sizeof(nonce));
+		memset(stream, 0, sizeof(stream));
+		mbedtls_sm4_init(&ctx);
+		zassert_equal(mbedtls_sm4_setkey_enc(&ctx, sm4_key), 0,
+			      "sm4 setkey");
+
+		t0 = k_cycle_get_64();
+		zassert_equal(mbedtls_sm4_crypt_ctr(&ctx, size, &nc_off, nonce,
+						    stream, perf_buf, perf_buf), 0,
+			      "sm4 ctr dec %u", (unsigned)size);
+		t1 = k_cyc_to_us_floor64(k_cycle_get_64() - t0);
+
+		mbedtls_sm4_free(&ctx);
+		perf_bytes("crypto", "sm4_ctr_dec", size, t1);
+	}
+}
+
+static const uint8_t sm4_gcm_iv[12];
+static const uint8_t sm4_gcm_aad[20];
+
+ZTEST(perf_crypto, sm4_gcm_enc)
+{
+	mbedtls_sm4_gcm_context ctx;
+	uint8_t tag[16];
+
+	for (size_t s = 0; s < ARRAY_SIZE(crypto_sizes); s++) {
+		size_t size = crypto_sizes[s];
+		uint64_t t0, t1;
+
+		mbedtls_sm4_gcm_init(&ctx);
+		zassert_equal(mbedtls_sm4_gcm_setkey(&ctx, sm4_key), 0,
+			      "sm4 gcm setkey");
+
+		t0 = k_cycle_get_64();
+		zassert_equal(mbedtls_sm4_gcm_crypt_and_tag(
+				      &ctx, MBEDTLS_SM4_GCM_ENCRYPT, size,
+				      sm4_gcm_iv, sizeof(sm4_gcm_iv),
+				      sm4_gcm_aad, sizeof(sm4_gcm_aad),
+				      perf_buf, perf_buf, sizeof(tag), tag), 0,
+			      "sm4 gcm enc %u", (unsigned)size);
+		t1 = k_cycle_get_64();
+
+		mbedtls_sm4_gcm_free(&ctx);
+		perf_bytes("crypto", "sm4_gcm_enc", size,
+			   k_cyc_to_us_floor64(t1 - t0));
+	}
+}
+
+ZTEST(perf_crypto, sm4_gcm_dec)
+{
+	mbedtls_sm4_gcm_context ctx;
+	uint8_t tag[16];
+
+	for (size_t s = 0; s < ARRAY_SIZE(crypto_sizes); s++) {
+		size_t size = crypto_sizes[s];
+		uint64_t t0, t1;
+
+		mbedtls_sm4_gcm_init(&ctx);
+		zassert_equal(mbedtls_sm4_gcm_setkey(&ctx, sm4_key), 0,
+			      "sm4 gcm setkey");
+
+		t0 = k_cycle_get_64();
+		zassert_equal(mbedtls_sm4_gcm_crypt_and_tag(
+				      &ctx, MBEDTLS_SM4_GCM_DECRYPT, size,
+				      sm4_gcm_iv, sizeof(sm4_gcm_iv),
+				      sm4_gcm_aad, sizeof(sm4_gcm_aad),
+				      perf_buf, perf_buf, sizeof(tag), tag), 0,
+			      "sm4 gcm dec %u", (unsigned)size);
+		t1 = k_cycle_get_64();
+
+		mbedtls_sm4_gcm_free(&ctx);
+		perf_bytes("crypto", "sm4_gcm_dec", size,
+			   k_cyc_to_us_floor64(t1 - t0));
 	}
 }
 

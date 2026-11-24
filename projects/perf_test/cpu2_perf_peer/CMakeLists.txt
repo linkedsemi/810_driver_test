@@ -23,13 +23,24 @@ project(cpu2_perf_peer)
 target_sources(app PRIVATE
     src/main.c
     src/perf_buf.c
-    src/perf_crypto.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common_perf/soc_clock_hook.c
     src/perf_dma.c
-    src/perf_flash.c
     src/perf_flash_bench.c
     src/perf_flash_qspi.c
     src/perf_flash_spi.c
     src/perf_flash_lock.c)
+
+# case_default uses the 0915 matrix on the hardware side; the legacy
+# AES-128/SM4-only suite is kept for configurations that do not select it.
+set(PERF_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../common_perf)
+
+if(CONFIG_PERF_MATRIX_HW)
+    target_sources(app PRIVATE
+        ${PERF_COMMON}/perf_matrix_hash.c
+        ${PERF_COMMON}/perf_matrix_cipher.c)
+else()
+    target_sources(app PRIVATE src/perf_crypto.c)
+endif()
 
 set(COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../../../common)
 

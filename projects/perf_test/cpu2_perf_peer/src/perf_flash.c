@@ -18,7 +18,9 @@
 #include "perf_buf.h"
 #include "perf_flash_lock.h"
 
-#define FLASH_SIZE PERF_BUF_SIZE
+/* Basic flash point measurement at one sector; the sweeps cover
+ * 1 B / 256 B / 1 KB / 4 KB. */
+#define FLASH_SIZE KB(4)
 
 static void perf_flash_fill(uint8_t seed)
 {
@@ -96,6 +98,12 @@ ZTEST(perf_flash, flash1_erase)
 
 /* ------------------------------------------------------- qspi2 (flash2) */
 
+/* qspi2/flash2 may be disabled for the spif -116 resource bisection
+ * (PERF_DIAG_QSPI2_OFF in app.overlay).  Guard on the DT status so the device
+ * reference is compiled out when flash2 is absent, instead of failing to
+ * link against a non-instantiated device. */
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(flash2), okay)
+
 ZTEST(perf_flash, flash2_read)
 {
 	const struct device *dev = DEVICE_DT_GET(DT_NODELABEL(flash2));
@@ -150,5 +158,7 @@ ZTEST(perf_flash, flash2_erase)
 	perf_bytes("flash", "qspi2_erase", FLASH_SIZE,
 		   k_cyc_to_us_floor64(t1 - t0));
 }
+
+#endif /* DT_NODE_HAS_STATUS(DT_NODELABEL(flash2), okay) */
 
 ZTEST_SUITE(perf_flash, NULL, NULL, NULL, NULL, NULL);

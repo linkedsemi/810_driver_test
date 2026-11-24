@@ -66,11 +66,17 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | **aes192_256_kat** | mbedtls_aes_setkey_enc/crypt_ecb/crypt_cbc，密钥 192/256 位 | 功能通路（**密钥装载分支**） | ECB 等于 FIPS-197 C.2/C.3；CBC 前 2 块等于 NIST F.2.2/F.2.3；解密回环 | golden | ⏳ 新增 |
 | **aes_cbc_len_contract** | mbedtls_aes_crypt_cbc 的 length 契约 | **边界（错误码 vs 断言）** | `length==0` 返回 0 且**不触碰** `iv`/`output`；`length=17` 返回非 0 而非断言/越界 | API 契约（对齐上游 aes.c） | ⏳ 新增 |
 | aes128_gcm | mbedtls_gcm_setkey + gcm_crypt_and_tag | 功能通路+AEAD tag | 2 块 ciphertext + 16B tag + 解密回环 | NIST GCMVS（OpenSSL 复核） | ✅ |
-| sm4_ecb | mbedtls_sm4_setkey + sm4_ecb_encrypt/decrypt（HW） | 功能通路 | 32B 加密向量 + 解密回环 | draft-ribose-cfrg-sm4-10 A.2.1.1 | ✅ |
-| sm4_cbc | 测试层 CBC 组合（sm4_alt 无 CBC API） | 组合语义 | 32B CBC 向量 + 解密回环 | GB/T 32907（OpenSSL 复核） | ✅ |
-| sm4_ctr | mbedtls_sm4_setkey + setiv + sm4_ctr_crypto（HW） | 功能通路 | 32B CTR 向量 + 解密回环 | draft-ribose-cfrg-sm4-10 A.2.5.1（OpenSSL 复核） | ✅ |
+| sm4_ecb | mbedtls_sm4_setkey_enc + mbedtls_sm4_crypt_ecb(ENC/DEC)（HW） | 功能通路 | 32B 加密向量 + 解密回环 | draft-ribose-cfrg-sm4-10 A.2.1.1 | ✅ |
+| sm4_cbc | 测试层 CBC 组合（sm4_alt 无 CBC API，用 crypt_ecb） | 组合语义 | 32B CBC 向量 + 解密回环 | GB/T 32907（OpenSSL 复核） | ✅ |
+| sm4_ctr | mbedtls_sm4_setkey_enc + mbedtls_sm4_crypt_ctr（状态参数直传，HW） | 功能通路 | 32B CTR 向量 + 解密回环 | draft-ribose-cfrg-sm4-10 A.2.5.1（OpenSSL 复核） | ✅ |
+| **sm4_ecb_contract** | mbedtls_sm4_crypt_ecb 长度契约 + 原地 | **边界** | len=0/17/20 返回非 0；32B KAT；input==output 原地解密回环 | API 契约（sm4_alt.c 的 -EINVAL 分支） | ⏳ 新增 |
+| **sm4_ctr_contract** | mbedtls_sm4_crypt_ctr 分段状态（`nc_off`/`stream_block`/`nonce_counter`） | **契约（调用状态）** | 7+16+9 分段与单次 32B 等价；`nc_off`=7/7/0；nonce 分别等于 IV+1/IV+2/IV+2；len=15/17；原地 | mbedtls CTR 契约 + A.2.5.1 | ⏳ 新增 |
+| **sm4_ctr_nc_off_guard** | mbedtls_sm4_crypt_ctr 的 `nc_off` 范围 | **边界（契约缺口）** | `nc_off=16` 必须返回非 0（否则读 `stream_block[16]` 越界） | mbedtls CTR 契约 | ⏳ 新增 |
+| **sm4_gcm_kat** | mbedtls_sm4_gcm_setkey + crypt_and_tag + auth_decrypt | **功能+AEAD** | RFC 8998 A.1 KAT + 空 AAD / 空 PT / 15B 部分块 / 60B 非整块 / 8B·12B 部分 tag；篡改 tag 须拒绝且输出清零 | RFC 8998 A.1（golden）+ 生成器纯 Python SM4/GCM | ⏳ 新增 |
+| **sm4_gcm_inplace** | GCM 原地加解密（input==output） | 别名（d39566f71 修复点） | 原地加密等于 RFC CT/TAG；原地 auth_decrypt 解回 PT | RFC 8998 A.1（golden） | ⏳ 新增 |
+| **sm4_gcm_contract** | GCM 参数契约 | 边界 | iv_len≠12、tag_len∉[4,16]、add=NULL+len>0、length>0 时 in/out NULL 均返回非 0；length=0 且 NULL 缓冲区合法 | API 契约（sm4_alt.c 校验分支） | ⏳ 新增 |
 | aes_bad_params | mbedtls_aes_setkey_enc/crypt_cbc 异常参数 | 异常参数 | **仅断言文档化契约**：错误 keybits 返回非 0；合法 setkey 返回 0（NULL 断言已移入 `aes_alt_null_params`，见 2026-09-29 修订） | API 契约 | ✅ |
-| sm4_bad_params | mbedtls_sm4_setiv/ctr_crypto（经 HAL）+ ecb_encrypt/ecb_decrypt（内联寄存器）异常参数 | 异常参数 | NULL ctx/in/out、len=0、非 16 整块返回非 0；合法入参仍返回 0 | API 契约 | ✅ |
+| sm4_bad_params | mbedtls_sm4_crypt_ctr / crypt_ecb（NULL ctx/state/in/out、len=0、非 16 整块）+ gcm setkey/crypt_and_tag 的 NULL 入参 | 异常参数 | 全部返回非 0；合法入参仍返回 0 | API 契约 | ✅ |
 
 ### ECC / ECDSA
 
@@ -340,6 +346,12 @@ aes128_gcm | algo == aes-128-gcm; bytes == 32 | handcalc:NIST GCMVS 两块 × 16
 sm4_ecb | algo == sm4-ecb; bytes == 32 | handcalc:draft-ribose-cfrg-sm4-10 A.2.1.1 两组 × 16B
 sm4_cbc | algo == sm4-cbc; bytes == 32 | handcalc:GB/T 32907 两组 × 16B
 sm4_ctr | algo == sm4-ctr; bytes == 32 | handcalc:draft-ribose-cfrg-sm4-10 A.2.5.1 两组 × 16B
+sm4_ecb_contract | zero == 1; odd17 == 1; over20 == 1; valid == 1; inplace_dec == 1 | contract:sm4_alt.c 的 -EINVAL 长度分支 + 原地解密回环
+sm4_ctr_contract | single == 1; seg == 1; state == 1; len15 == 1; len17 == 1; inplace == 1 | contract:CTR 分段只改变 XOR 切分，状态量 nc_off/nonce_counter 由公开 counter 序列推出
+sm4_ctr_nc_off_guard | nc_off16_rejected == 1 | contract:mbedtls CTR 契约要求 nc_off ∈ [0,15]；否则驱动会读 stream_block[16]
+sm4_gcm_kat | n == 5; ok_mask == 31 | golden:RFC 8998 A.1 + 生成器纯 Python SM4/GCM（空 AAD、空 PT、15B、60B、部分 tag）
+sm4_gcm_inplace | enc == 1; dec == 1 | golden:RFC 8998 A.1，input==output
+sm4_gcm_contract | null_ctx == 1; null_key == 1; bad_iv == 1; short_tag == 1; long_tag == 1; bad_aad == 1; null_in == 1; null_out == 1; empty == 1; valid == 1 | contract:sm4_alt.c 的 GCM 参数校验分支
 p256_kat | curve == p256; mode == fixed_k_kat | spec:定 k 黄金向量组的自报标识（错标即发现）
 p256_keygen | curve == p256; mode == keygen_sign_verify | spec:同上
 p384_keygen | curve == p384; mode == keygen_sign_verify | spec:同上

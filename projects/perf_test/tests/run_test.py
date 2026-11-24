@@ -18,9 +18,14 @@ cpu2(CTRL) 运行 perf_crypto / perf_dma / perf_flash*（各自 ztest 流）。
 import argparse
 import os
 import re
+import subprocess
 import sys
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
+
+import serial
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -41,6 +46,22 @@ REPORT_BASE = f"{DRIVER_NAME}_report"
 
 CTRL_BANNERS = ("CPU2 PERF_PEER",)
 TGT_BANNERS = ("CPU1 PERF",)
+
+FLASH_SCRIPT = REPORTS_ROOT.parent / "scripts" / "flash_program.py"
+XIP_ADDR_TGT = "0x08000000"
+XIP_ADDR_CTRL = "0x08100000"
+
+
+def read_case_meta(case_dir):
+    """Per-case run mode.  `mode.single` = 1os cpu1 only; `mode.xip` = flash
+    boot instead of GDB load; `board` holds the single-core board string."""
+    board_file = case_dir / "board"
+    board = board_file.read_text(encoding="utf-8").strip() if board_file.exists() else ""
+    return {
+        "single": (case_dir / "mode.single").exists(),
+        "xip": (case_dir / "mode.xip").exists(),
+        "board": board,
+    }
 
 # cpu1 = OTBN crypto (mbedtls OTBN ALT) + TRNG.
 # Link order = SORT_BY_NAME over z_ztest_unit_test__<suite>__<test>:
@@ -132,11 +153,14 @@ def perf_infos(lines, core):
                 fields[key.strip()] = val.strip()
         entry = out.setdefault(f"{core}::{_perf_test_name(module, op)}", {})
         if "bytes" in fields and "MB/s" in fields:
+            # Stepped matrix lines carry `step=`: one row keeps all hash
+            # points instead of overwriting mb_s_<total>k.
+            key = "step" if "step" in fields else "bytes"
             try:
-                kb = int(fields["bytes"]) // 1024
+                kb = int(fields[key]) // 1024
             except ValueError:
                 kb = 0
-            entry[f"mb_s_{kb}k"] = fields["MB/s"]
+            entry[f"mb_s_{'step' if key == 'step' else ''}{kb}k"] = fields["MB/s"]
         if "ops/s" in fields:
             entry["ops_s"] = fields["ops/s"]
     return out
@@ -223,6 +247,40 @@ def evaluate(case_name, ctrl_lines, tgt_lines):
     }
 
 
+def evaluate_single(case_name, tgt_lines, board):
+    """Single-core (1os cpu1) counterpart of evaluate()."""
+    tgt = parse_ztest(tgt_lines, ctrl_banners=CTRL_BANNERS,
+                      tgt_banners=TGT_BANNERS)
+
+    items = [{"name": f"cpu1::{name}", "result": v.get("result"),
+              "reason": v.get("reason", "")}
+             for name, v in sorted(tgt["tests"].items())]
+
+    ok = (tgt["boot_seen"] and tgt["execution"] == "SUCCESSFUL"
+          and bool(items) and all(i["result"] == "PASS" for i in items))
+
+    if not tgt["boot_seen"]:
+        items.append({"name": "cpu1::boot", "result": "FAIL",
+                      "reason": "未收到 ZT_BOOT（load 后无日志 / 固件未跑）"})
+        ok = False
+    elif not items:
+        items.append({"name": "cpu1::evidence", "result": "FAIL",
+                      "reason": "零证据：没有任何测试项"})
+        ok = False
+
+    infos = {f"cpu1::{k}": v for k, v in tgt["infos"].items()}
+    infos.update(perf_infos(tgt_lines, "cpu1"))
+
+    return {
+        "case": case_name,
+        "result": "PASS" if ok else "FAIL",
+        "tgt_execution": tgt["execution"] or "UNKNOWN",
+        "items": items,
+        "infos": infos,
+        "board": board,
+    }
+
+
 def _scored_items(items):
     return [it for it in items if not str(it.get("name", "")).startswith("run::")]
 
@@ -255,7 +313,7 @@ def write_markdown_report(cdir, result):
         "",
         *format_report_header(
             DRIVER_NAME, result.get("case", ""),
-            "lsqsh_evb@2os（cpu1 / cpu2）",
+            result.get("board") or "lsqsh_evb@2os（cpu1 / cpu2）",
             date=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             env="无外部接线（TRNG/crypto/DMA/flash 片内或板载）",
             # The dual-core judge returns ctrl_execution/tgt_execution, not
@@ -285,9 +343,13 @@ def write_markdown_report(cdir, result):
     return base
 
 
-def l2_spec(facts=None):
+def l2_spec(facts=None, board=None, single=False):
     def _judge(ci):
-        result = evaluate(ci.case, ci.lines["CTRL"], ci.lines["TGT"])
+        if single:
+            result = evaluate_single(ci.case, ci.lines.get("TGT", []), board)
+        else:
+            result = evaluate(ci.case, ci.lines["CTRL"], ci.lines["TGT"])
+            result["board"] = board
         if ci.facts.get("timed_out"):
             result["items"].append({
                 "name": "run::timeout", "result": "NOTE",
@@ -303,6 +365,192 @@ def l2_spec(facts=None):
     )
 
 
+def _open_capture(uarts):
+    """Open the given UARTs and accumulate decoded lines in the background.
+
+    Capture starts before XIP flashing so the boot banner and ZT_BOOT are not
+    missed when the programmer resets the board at the end of its session.
+    """
+    sers = {}
+    for name in uarts:
+        if not name:
+            continue
+        try:
+            sers[name] = serial.Serial(name, 115200, timeout=0.1)
+        except Exception as exc:
+            log(f"[run] WARNING: cannot open {name}: {exc}")
+    out = {name: [] for name in sers}
+    stop = threading.Event()
+
+    def reader(ser, buf):
+        while not stop.is_set():
+            try:
+                raw = ser.readline()
+            except Exception:
+                break
+            if raw:
+                buf.append(raw.decode("utf-8", errors="replace")
+                           .rstrip("\r\n"))
+
+    for name, ser in sers.items():
+        threading.Thread(target=reader, args=(ser, out[name]),
+                         daemon=True).start()
+    return sers, out, stop
+
+
+def _close_capture(sers, stop):
+    stop.set()
+    for ser in sers.values():
+        try:
+            ser.close()
+        except Exception:
+            pass
+
+
+def _wait_for(out, needed, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if all(any(marker in ln for ln in out.get(port, []))
+               for port, marker in needed.items()):
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def flash_xip(bins, timeout=600):
+    """Program one or both XIP images in a single session and boot them.
+
+    DebugServer must not be connected while the flash programmer owns the
+    CKLink; --kill-debugserver does that for us.
+    """
+    cmd = [sys.executable, str(FLASH_SCRIPT), "--erase", "0",
+           "--kill-debugserver", "--verify", "--raw"]
+    for path, addr in bins:
+        cmd += ["--bin", f"{Path(path).as_posix()}@{addr}"]
+    cmd += ["--reset-and-run"]
+    log("[run] XIP flash: " + " ".join(cmd))
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False, "flash timeout"
+    if proc.returncode != 0:
+        return False, ((proc.stdout or "")[-2000:]
+                       + (proc.stderr or "")[-2000:])
+    return True, proc.stdout or ""
+
+
+def _first_bin(build_dir, patterns, exclude=()):
+    d = Path(build_dir) / "zephyr"
+    for pat in patterns:
+        cands = [p for p in sorted(d.glob(pat))
+                 if not any(x in p.name for x in exclude)]
+        if cands:
+            return cands[-1]
+    return None
+
+
+def _single_spec(case_dir, board, args, session):
+    return acquire.PortsDictSpec(
+        driver=DRIVER_NAME, root=SAMPLE_ROOT, tests_dir=SAMPLE_ROOT / "tests",
+        case=case_dir.name, board=board, tgt_uart=args.tgt_uart,
+        timeout=args.case_timeout, skip_build=args.skip_build,
+        archive=not args.no_archive, session=session, script=__file__,
+        target_rom_start="0x10000000",
+        src_dir="cpu1_perf_test", build_subdir="", build_progress="auto",
+        build_timeout=900, build_conf=True,
+        driver_kind="watch", hold_cpu2=False, stall_s=300,
+        retry_on_no_boot=True, tgt_banners=TGT_BANNERS)
+
+
+def run_single_ram(case_dir, board, args, session):
+    """1os cpu1 case: west build + GDB load + single-UART capture."""
+    spec = _single_spec(case_dir, board, args, session)
+    acq = acquire.ports_dict_case(spec, case_dir.name)
+    if not acq.ok:
+        log(f"[run] ERROR: {acq.err}")
+    return acq
+
+
+def run_single_xip(case_dir, board, args, session):
+    """1os cpu1 case: flash the XIP image, reset, capture one UART."""
+    spec = _single_spec(case_dir, board, args, session)
+    if not args.skip_build:
+        ok, err = acquire.west_build(spec, case_dir.name)
+        if not ok:
+            log(f"[run] ERROR: build failed: {err}")
+            return None
+
+    binpath = _first_bin(case_dir / "build",
+                         ["zephyr_flash_bram_xip_*.bin",
+                          "zephyr_flash_*.bin", "zephyr.bin"])
+    if binpath is None:
+        log("[run] ERROR: XIP bin not found under build/zephyr")
+        return None
+
+    sers, out, stop = _open_capture([args.tgt_uart])
+    try:
+        ok, msg = flash_xip([(binpath, XIP_ADDR_TGT)])
+        if not ok:
+            log(f"[run] ERROR: flash failed: {msg}")
+            return None
+        if not _wait_for(out, {args.tgt_uart: "PROJECT EXECUTION"},
+                         args.case_timeout):
+            log(f"[run] WARNING: no PROJECT EXECUTION within "
+                f"{args.case_timeout}s")
+    finally:
+        _close_capture(sers, stop)
+
+    lines = {"TGT": out.get(args.tgt_uart, [])}
+    acquire.archive(session, DRIVER_NAME, case_dir.name, lines,
+                    board=board, ports={"TGT": args.tgt_uart},
+                    timeout=args.case_timeout, script=__file__)
+    return acquire.Acquired(ok=True, lines=lines, session=session)
+
+
+def run_dual_xip(case_dir, board, args, session):
+    """case_default: cpu1 XIP image + cpu2 RAM image, both flashed once."""
+    bash = acquire.find_git_bash("filtered")
+    if not args.skip_build:
+        try:
+            acquire.build_via_test_sh_raise(case_dir, bash)
+        except RuntimeError as exc:
+            log(f"[run] ERROR: build failed: {exc}")
+            return None
+
+    tgt_bin = _first_bin(case_dir / "build" / "target",
+                         ["zephyr_flash_bram_xip_*.bin"])
+    ctrl_bin = _first_bin(case_dir / "build" / "controller",
+                          ["zephyr_flash_*.bin"], exclude=("bram_xip",))
+    if tgt_bin is None or ctrl_bin is None:
+        log("[run] ERROR: XIP bins not found "
+            f"(cpu1={tgt_bin}, cpu2={ctrl_bin})")
+        return None
+
+    sers, out, stop = _open_capture([args.tgt_uart, args.ctrl_uart])
+    try:
+        ok, msg = flash_xip([(tgt_bin, XIP_ADDR_TGT),
+                             (ctrl_bin, XIP_ADDR_CTRL)])
+        if not ok:
+            log(f"[run] ERROR: flash failed: {msg}")
+            return None
+        if not _wait_for(out, {args.tgt_uart: "PROJECT EXECUTION",
+                               args.ctrl_uart: "PROJECT EXECUTION"},
+                         args.case_timeout):
+            log(f"[run] WARNING: execution marker missing within "
+                f"{args.case_timeout}s")
+    finally:
+        _close_capture(sers, stop)
+
+    lines = {"TGT": out.get(args.tgt_uart, []),
+             "CTRL": out.get(args.ctrl_uart, [])}
+    acquire.archive(session, DRIVER_NAME, case_dir.name, lines,
+                    board=board,
+                    ports={"TGT": args.tgt_uart, "CTRL": args.ctrl_uart},
+                    timeout=args.case_timeout, script=__file__)
+    return acquire.Acquired(ok=True, lines=lines, session=session)
+
+
 def main():
     ap = argparse.ArgumentParser(description="perf_test dual-core runner")
     ap.add_argument("--case", default="case_default")
@@ -315,22 +563,82 @@ def main():
     ap.add_argument("--case-timeout", type=int, default=180)
     args = ap.parse_args()
 
-    ctrl_uart = args.ctrl_uart or os.environ.get("I3C_CTRL_UART")
     tgt_uart = args.tgt_uart or os.environ.get("I3C_TGT_UART")
-    if not ctrl_uart or not tgt_uart:
-        log("ERROR: --ctrl-uart/--tgt-uart required（双核脚本不支持自动发现）")
-        return 1
-
-    log(f"Controller UART (cpu2): {ctrl_uart}")
-    log(f"Target UART (cpu1):     {tgt_uart}")
-    log(f"Case timeout: {args.case_timeout}s")
+    ctrl_uart = args.ctrl_uart or os.environ.get("I3C_CTRL_UART")
+    if not tgt_uart:
+        tgt_uart = acquire.find_tgt_uart()
+    args.tgt_uart = tgt_uart
+    args.ctrl_uart = ctrl_uart
 
     case_dir = SAMPLE_ROOT / "tests" / args.case
     if not case_dir.is_dir():
         log(f"ERROR: case not found: {case_dir}")
         return 1
 
-    if not args.skip_build:
+    meta = read_case_meta(case_dir)
+    board = meta["board"] or "lsqsh_evb@2os（cpu1 / cpu2）"
+
+    if meta["single"]:
+        if not tgt_uart:
+            log("ERROR: no target UART found")
+            return 1
+        log(f"Target UART (cpu1): {tgt_uart}")
+    else:
+        if not ctrl_uart or not tgt_uart:
+            log("ERROR: --ctrl-uart/--tgt-uart required（双核脚本不支持自动发现）")
+            return 1
+        log(f"Controller UART (cpu2): {ctrl_uart}")
+        log(f"Target UART (cpu1):     {tgt_uart}")
+    log(f"Case timeout: {args.case_timeout}s")
+    log(f"Case mode: {'single' if meta['single'] else 'dual'} / "
+        f"{'XIP flash' if meta['xip'] else 'RAM load'} / board={board}")
+
+    date_str = datetime.now().strftime("%Y-%m-%d")
+    session_dir = Path(args.session_dir) if args.session_dir else None
+
+    def _session():
+        nonlocal session_dir
+        if session_dir is None:
+            session_dir = allocate_session_dir(REPORTS_ROOT, date_str)
+        return session_dir
+
+    if args.build_only:
+        bash = acquire.find_git_bash("filtered")
+        try:
+            acquire.build_via_test_sh_raise(case_dir, bash)
+        except RuntimeError as exc:
+            log(f"ERROR: {exc}")
+            return 1
+        log("Build-only requested; skipping run phase.")
+        return 0
+
+    if meta["single"]:
+        session = _session()
+        if meta["xip"]:
+            acq = run_single_xip(case_dir, board, args, session)
+        else:
+            acq = run_single_ram(case_dir, board, args, session)
+        lines = acq.lines if acq is not None else {"TGT": []}
+        if acq is None:
+            log("[run] ERROR: single-core capture failed")
+        l2 = l2_spec(board=board, single=True)
+        results = [process.judge(l2, process.L2Input(
+            case=case_dir.name, lines=lines))]
+        print_report(results)
+        if args.no_archive:
+            return 0 if all(r["result"] == "PASS" for r in results) else 1
+        process.emit(l2, results, session, case_label=args.case)
+        return process.rc(l2, results)
+
+    if meta["xip"]:
+        session = _session()
+        acq = run_dual_xip(case_dir, board, args, session)
+        if acq is None:
+            return 1
+        l2 = l2_spec(board=board)
+        results = [process.judge(l2, process.L2Input(
+            case=case_dir.name, lines=acq.lines))]
+    else:
         bash = acquire.find_git_bash("filtered")
         try:
             acquire.build_via_test_sh_raise(case_dir, bash)
@@ -338,37 +646,30 @@ def main():
             log(f"ERROR: {exc}")
             return 1
 
-    if args.build_only:
-        log("Build-only requested; skipping run phase.")
-        return 0
+        session = _session()
+        spec = acquire.DualRunSpec(
+            driver=DRIVER_NAME, root=SAMPLE_ROOT,
+            tests_dir=SAMPLE_ROOT / "tests", case=args.case,
+            board=board, ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
+            case_timeout=args.case_timeout, skip_build=True,
+            archive=not args.no_archive, script=__file__,
+            ctrl_banners=CTRL_BANNERS, tgt_banners=TGT_BANNERS,
+            abort_on_load_fail=True, session=session)
 
-    date_str = datetime.now().strftime("%Y-%m-%d")
-    session_dir = None
+        acquire.preflight_gdb(style="d3")
+        acq = acquire.dual_run(spec, case_dir)
+        if acq.rc:
+            return acq.rc
+        if not acq.ok:
+            return 1
+        session = acq.session
+        session_dir = session
 
-    spec = acquire.DualRunSpec(
-        driver=DRIVER_NAME, root=SAMPLE_ROOT,
-        tests_dir=SAMPLE_ROOT / "tests", case=args.case,
-        board="lsqsh_evb@2os", ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
-        case_timeout=args.case_timeout, skip_build=True,
-        archive=not args.no_archive, script=__file__,
-        ctrl_banners=CTRL_BANNERS, tgt_banners=TGT_BANNERS,
-        abort_on_load_fail=True,
-        session=lambda: session_dir or (
-            Path(args.session_dir) if args.session_dir
-            else allocate_session_dir(REPORTS_ROOT, date_str)))
+        l2 = l2_spec(board=board)
+        lines = split_ctrl_relay(acq.lines)
+        results = [process.judge(l2, process.L2Input(
+            case=case_dir.name, lines=lines, mem=acq.mem))]
 
-    acquire.preflight_gdb(style="d3")
-    acq = acquire.dual_run(spec, case_dir)
-    if acq.rc:
-        return acq.rc
-    if not acq.ok:
-        return 1
-    session_dir = acq.session
-
-    l2 = l2_spec()
-    lines = split_ctrl_relay(acq.lines)
-    results = [process.judge(l2, process.L2Input(
-        case=case_dir.name, lines=lines, mem=acq.mem))]
     print_report(results)
 
     if args.no_archive:

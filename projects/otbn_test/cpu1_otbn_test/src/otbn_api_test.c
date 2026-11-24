@@ -1038,17 +1038,19 @@ static int test_sm4(void)
 
     mbedtls_sm4_init(&sm4);
 
-    if((ret = mbedtls_sm4_setkey(k1)) !=0 ) {
+    if((ret = mbedtls_sm4_setkey_enc(&sm4, k1)) !=0 ) {
         goto exit;
     }
 
-    if((ret = mbedtls_sm4_ecb_encrypt(&sm4, enc, p1, sizeof(p1))) !=0 ){
+    if((ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_ENCRYPT,
+                                    sizeof(p1), p1, enc)) !=0 ){
         goto exit;
     }
 
     zassert_hash_eq(enc, c1_ecb, sizeof(c1_ecb), "sm4 ecb enc");
 
-    if((ret = mbedtls_sm4_ecb_decrypt(&sm4, dec, enc, sizeof(c1_ecb))) !=0 ) {
+    if((ret = mbedtls_sm4_crypt_ecb(&sm4, MBEDTLS_SM4_DECRYPT,
+                                    sizeof(c1_ecb), enc, dec)) !=0 ) {
         goto exit;
     }
 
@@ -1095,6 +1097,9 @@ static int sm4_ctr_test(void)
     mbedtls_sm4_context sm4;
     uint8_t enc[SM4_BLOCK_SIZE * 4];
     uint8_t dec[SM4_BLOCK_SIZE * 4];
+    uint8_t nonce[16];
+    uint8_t sb[16];
+    size_t off;
     int ret;
 
     /* 每一步驱动调用的非 0 返回都**先 zassert 记 FAIL**，再 goto exit 释放上下文。
@@ -1105,19 +1110,16 @@ static int sm4_ctr_test(void)
      * 并在结尾 `return ret` 让外层断言不再是恒真式。 */
     mbedtls_sm4_init(&sm4);
 
-    ret = mbedtls_sm4_setkey(k1);
+    ret = mbedtls_sm4_setkey_enc(&sm4, k1);
     zassert_equal(ret, 0, "sm4 ctr setkey ret=%d", ret);
     if (ret != 0) {
         goto exit;
     }
 
-    ret = mbedtls_sm4_setiv(&sm4, i1);
-    zassert_equal(ret, 0, "sm4 ctr setiv ret=%d", ret);
-    if (ret != 0) {
-        goto exit;
-    }
-
-    ret = mbedtls_sm4_ctr_crypto(&sm4, enc, p2, sizeof(p2));
+    memcpy(nonce, i1, sizeof(nonce));
+    memset(sb, 0, sizeof(sb));
+    off = 0;
+    ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(p2), &off, nonce, sb, p2, enc);
     zassert_equal(ret, 0, "sm4 ctr enc crypto ret=%d", ret);
     if (ret != 0) {
         goto exit;
@@ -1127,19 +1129,16 @@ static int sm4_ctr_test(void)
 
     mbedtls_sm4_init(&sm4);
 
-    ret = mbedtls_sm4_setkey(k1);
+    ret = mbedtls_sm4_setkey_enc(&sm4, k1);
     zassert_equal(ret, 0, "sm4 ctr setkey(2) ret=%d", ret);
     if (ret != 0) {
         goto exit;
     }
 
-    ret = mbedtls_sm4_setiv(&sm4, i1);
-    zassert_equal(ret, 0, "sm4 ctr setiv(2) ret=%d", ret);
-    if (ret != 0) {
-        goto exit;
-    }
-
-    ret = mbedtls_sm4_ctr_crypto(&sm4, dec, enc, sizeof(c2_ctr));
+    memcpy(nonce, i1, sizeof(nonce));
+    memset(sb, 0, sizeof(sb));
+    off = 0;
+    ret = mbedtls_sm4_crypt_ctr(&sm4, sizeof(c2_ctr), &off, nonce, sb, enc, dec);
     zassert_equal(ret, 0, "sm4 ctr dec crypto ret=%d", ret);
     if (ret != 0) {
         goto exit;

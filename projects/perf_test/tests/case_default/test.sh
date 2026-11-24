@@ -23,6 +23,12 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TEST_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+# Set before sourcing test_common.sh: that file applies its own
+# ${TARGET_BOARD:-default} fallback, which would otherwise win.
+TARGET_BOARD="${TARGET_BOARD:-lsqsh_evb@2os_cpu1_xip/lsqsh/cpu1}"
+CONTROLLER_BOARD="${CONTROLLER_BOARD:-lsqsh_evb@2os/lsqsh/cpu2}"
+
 source "${TEST_ROOT}/../../scripts/test_common.sh"
 
 TEST_NAME="case_default"
@@ -41,8 +47,16 @@ if [ "${AGENT_RUN}" = "y" ]; then SKIP_LAUNCH_PRINT="y"; RUN_TIMEOUT="0"; fi
 
 TARGET_SRC="${I3C_TEST_ROOT}/cpu1_perf_test"
 CONTROLLER_SRC="${I3C_TEST_ROOT}/cpu2_perf_peer"
-TARGET_OVERLAY="$(realpath "${TARGET_SRC}/app.overlay")"
+# cpu1 must not arm dmac2: the DW DMA ISR clears the shared per-channel
+# status, which would steal the completion of cpu2's spi4 RX transfer.
+TARGET_OVERLAY="$(realpath "${SCRIPT_DIR}/cpu1.overlay")"
 CONTROLLER_OVERLAY="$(realpath "${CONTROLLER_SRC}/app.overlay")"
+
+# 0915 matrix case_default: cpu1 executes from XIP flash (real XIP revision),
+# cpu2 stays on the standard RAM image.  Per-core Kconfig selects the matrix
+# suites (OTBN on cpu1, hardware on cpu2) via the case conf files.
+TARGET_CONF="$(realpath "${SCRIPT_DIR}/case.cpu1.conf")"
+CONTROLLER_CONF="$(realpath "${SCRIPT_DIR}/case.cpu2.conf")"
 
 TEST_BUILD_DIR="${I3C_TEST_ROOT}/tests/${TEST_NAME}/build"
 TARGET_BUILD="${TEST_BUILD_DIR}/target"
@@ -54,15 +68,15 @@ CONTROLLER_BIN="${CONTROLLER_BUILD}/zephyr/zephyr.bin"
 # vocabulary, so _detect_board cannot infer the role from the name; pass the
 # board explicitly (BOARD_OVERRIDE is the documented escape hatch, KNOWN_ISSUES #70).
 if [ "${AGENT_RUN}" != "y" ]; then
-BOARD_OVERRIDE="${CONTROLLER_BOARD}" build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "" "${CONTROLLER_BUILD}"
-BOARD_OVERRIDE="${TARGET_BOARD}" build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "" "${TARGET_BUILD}"
+BOARD_OVERRIDE="${CONTROLLER_BOARD}" build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "${CONTROLLER_CONF}" "${CONTROLLER_BUILD}"
+BOARD_OVERRIDE="${TARGET_BOARD}" build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "${TARGET_CONF}" "${TARGET_BUILD}"
 echo -e "${COLOR_GREEN}Build OK (both cores):${COLOR_RESET} ${TEST_BUILD_DIR}"
 else
 if [ ! -f "${TARGET_ELF}" ]; then
-BOARD_OVERRIDE="${TARGET_BOARD}" build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "" "${TARGET_BUILD}"
+BOARD_OVERRIDE="${TARGET_BOARD}" build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "${TARGET_CONF}" "${TARGET_BUILD}"
 fi
 if [ ! -f "${CONTROLLER_BIN}" ]; then
-BOARD_OVERRIDE="${CONTROLLER_BOARD}" build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "" "${CONTROLLER_BUILD}"
+BOARD_OVERRIDE="${CONTROLLER_BOARD}" build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "${CONTROLLER_CONF}" "${CONTROLLER_BUILD}"
 fi
 load_and_run "${TEST_NAME}" "${TARGET_ELF}" "${CONTROLLER_BIN}"
 fi

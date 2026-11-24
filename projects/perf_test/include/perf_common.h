@@ -42,4 +42,21 @@ static inline void perf_ops(const char *module, const char *op,
 	       (unsigned long long)us);
 }
 
+/* Stepped throughput (hash matrix): one line per update chunk size while the
+ * total payload stays constant.  `step` lets the report keep every point
+ * instead of collapsing them under one bytes= key. */
+static inline void perf_steps(const char *module, const char *op,
+			      uint64_t step, uint64_t bytes, uint64_t us)
+{
+	if (us == 0) {
+		us = 1;
+	}
+	double mb_s = (double)bytes / (double)us;
+
+	printk("PERF %s | %s | step=%llu | bytes=%llu | MB/s=%.4f | KB/s=%.2f | us=%llu\n",
+	       module, op, (unsigned long long)step,
+	       (unsigned long long)bytes, mb_s, mb_s * 1000.0,
+	       (unsigned long long)us);
+}
+
 #endif /* PERF_COMMON_H */
