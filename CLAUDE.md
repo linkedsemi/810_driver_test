@@ -117,5 +117,5 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | 已知坑完整清单 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | 遇到问题时 |
 | **框架分层索引** | [`FRAMEWORK_MAP.md`](FRAMEWORK_MAP.md) | 改框架前查"改哪层要验什么" |
 | Supervisor agent | `.claude/agents/runner.md` | 理解路由逻辑 |
-| Skill 清单 | `.claude/TOOLS_AND_SKILLS.md` | 需要特定 skill |
+| Skill 清单 | `../.claude/TOOLS_AND_SKILLS.md` | 需要特定 skill |
 | 文档规范 | `.claude/DOC_EDIT_RULES.md` | 编辑 CLAUDE.md/skill 前必读 |
