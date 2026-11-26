@@ -11,6 +11,7 @@ target_sources(app PRIVATE
     src/hash_test.c
     src/cipher_test.c
     src/ecc_test.c
+    src/alt_test.c
     src/rsa_test.c
     src/pointops_test.c
     src/thread_test.c

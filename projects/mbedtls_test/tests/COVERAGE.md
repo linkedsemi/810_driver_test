@@ -8,6 +8,12 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 
 **环境：无外部接线（片内软件库 + 片内加密引擎/TRNG，CLAUDE.md §14 片内标注）。**
 
+> 2026-11-26：OTBN ECDSA ALT 改为调用 `ls_otbn_ecc_scheme_*` 软件方案层，
+> 并新增 `ecdsa_alt` 套件（9 项，仅 ALT 开启的 case 编入；覆盖 3 曲线 ×
+> ECDSA/SM2/ECSchorr，含 P-256/P-384 原生软件 golden）。下方案例构成表中的
+> 项数为旧口径，实际项数以各 case 运行日志为准（例如 `case_otbn_ecc` 现为
+> 58 项）。
+
 ## case 与 Kconfig 路由
 
 | case | Kconfig 路由 | 测试项集合 |
@@ -87,6 +93,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | p384_keygen | 同上，curve=SECP384R1 | 功能通路 | verify=0 | 回环自洽 | ✅ |
 | sm2_keygen | 同上，curve=SM2（仅 SM2-enabled case） | 功能通路 | verify=0 | 回环自洽 | ✅ |
 | ecdsa_tamper_verify | sign 后改消息再 verify 应失败 | 负例 | ret != 0 | API 契约 | ✅ |
+| ecdsa_alt.*（9 项，仅 ALT 开启的 case） | 标准接口 native 方案 + `mbedtls_ls_otbn_ecdsa_*_scheme` 的 3×3 矩阵、固定 RNG、非法 k/d、verify 负例、genkey、双线程并发、软件 golden | 功能+边界+并发 | 21 条 3×3 向量与独立 Python 模型逐字节一致；P-256/P-384 固定 d/e/k 与原生 mbedtls 软件 golden 逐字节一致；P-256 KAT 不变 | `tests/gen_alt_vectors.py`、`tests/gen_sw_golden.py` + API 契约 | ✅ |
 
 ### RSA
 
