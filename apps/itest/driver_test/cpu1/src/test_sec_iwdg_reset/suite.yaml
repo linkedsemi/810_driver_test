@@ -40,11 +40,8 @@ execution:
   reset: hart
   reset_after: chip
   timeout_ms: 300000
-status: blocked
-blocked_reason: |
-  迁移中：编译闭合已保证；复位后的 PASS/FAIL 为串口裁决，需上板确认。
-unblock_conditions:
-  - 上板 `itest run sec_iwdg_reset`：两次复位后串口分别出现 SEC_IWDT_HART_RESET / SYS_IWDT_FULL_RESET 的 PASS。
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 budget:

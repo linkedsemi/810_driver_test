@@ -25,7 +25,8 @@ includes:
   - .
 conf:
   - conf/mbox_controller.conf
-overlay: []
+overlay:
+  - overlay/mbox_controller.overlay
 defines: []
 capabilities: []
 
@@ -41,16 +42,13 @@ execution:
   reset_after: none
   timeout_ms: 60000
 
-status: blocked
-blocked_reason: |
-  迁移中：静态适配已完成，按任务要求只产出到 tmp/pack_staging，尚未编译与上板验证。
-unblock_conditions:
-  - 上板 `itest run mbox` 通过：cpu2 mbox_ctrl 三条用例 PASS，且 cpu1 mbox_target 三条用例 PASS。
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 budget:
-  rom_kb: 8
-  ram_kb: 4
+  rom_kb: 10
+  ram_kb: 8
   stack_bytes: 2048
   mbox_channels: 0
   shmem_bytes: 0
@@ -63,3 +61,7 @@ adaptations:
   - fifo_full 以 target 的 mask ACK 与 drain DONE ACK 双握手，替代旧工程固定 500/800 ms 的盲等。
   - invalid 的 size=0 与 mtu_get 观察项不再判负；size=0 不再实发，只保留只读日志。
   - 不定义 test_main：本 app 的 cpu2/src/glue/peer_ready.c 已提供 k_sleep(K_FOREVER) 停泊入口，重复定义会链接冲突。
+  - 2026-11-27 功能补回（C，用户 P0）：新增 `big_payload_crc`、`big_crc_chunk_ack`、`consumer_ch2`、`consumer_ch3`、`rtc_sync_delta`、`rtc_sync_monotonic`、`rtc_read_advances`（controller 3→10 例）。判据沿用 projects/mbox_test 同名项，未放宽；4 KiB 载荷 + 逐片 ACK + DONE/STAT 走 ch4/ch5，consumer 走 ch2/ch3（8 B）。
+  - ch4/ch5 协商：cpu2 `echo_peer` 原本 boot 即占用 perf_ch5 RX 并向 perf_ch6 回环。新增 `echo_peer_stop()/echo_peer_resume()`（`glue/echo_peer.c`，均幂等），由 `mbox_ctrl` 套件 setup/teardown 调用；停止期间回调丢弃帧，恢复时先清队列再使能，失败/异常路径也会恢复。现有 basic/fifo_full 判据不变。
+  - 跳过 `consumer_ch1`（OTBN delegation 占用，替代=`otbn_deleg` 组）与 `consumer_same_channel_bidir`/`consumer_ch5_short_frame`（ch4/ch5 被本组 basic/fifo_full + echo_peer 占用，替代=现有 basic/fifo_full）；恢复方式见 projects/mbox_test/tests/case_mbox_consumers。
+  - RTC 归属（2026-11-27 A 方案）：cpu2 **不拥有 RTC**，不编入 rtc_ls、不打开 `&rtc`——否则 IRQ16 被 cpu2 的 rtc_ls ISR（alarm_cb=NULL）抢走并清 alarm 标志，cpu1 的 rtc_ls/alarm_fires 永远收不到。`rtc_sync_delta` / `rtc_sync_monotonic` 改为经 mbox 向 cpu1 取两轮时间戳：判据 = 两轮差 ∈[0,2] s / 单调；`rtc_read_advances` 仍复核 target 回传的本地推进 0..3 s。cpu1 的 `rtc_read_advances` 保留。原"cpu2 本地读同一 RTC 比对 |Δ|≤2 s"判据因 cpu2 不再有 RTC 而重做，已在本条登记。

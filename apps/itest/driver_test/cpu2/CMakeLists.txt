@@ -30,6 +30,20 @@ itest_app_configure(${ITEST_APP_ROOT} cpu2 ${DRIVER_TEST_PACKS})
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(driver-test-cpu2)
 
+# cpu2 only: the linker's GP relaxation rewrites mbedtls ECP HI20/LO12 refs to
+# %gp_rel; when the image grows (e.g. sm4_hw) secp256r1_T falls outside the
+# GP +/-2K window and ld reports R_RISCV_GPREL_I.  Disable ONLY the GP
+# relaxation; call/jump relaxation stays.  zephyr_link_libraries() reaches both
+# zephyr_pre0.elf and the final zephyr.elf (same path as EXTRA_LDFLAGS).
+zephyr_link_libraries(-Wl,--no-relax-gp)
+
+# cpu2 RAM-exec layout: move selected rodata (mbedtls ECP tables, itest
+# catalog, large test string/table blocks) out of the sram_ro (ROM) span into
+# the sram (RAM) span.  Must use ROM_SECTIONS so the fragment is emitted before
+# the generic .rodata output section and can preempt its wildcard; LMA == VMA in
+# RAM, so the bytes stay in the contiguous image copied by boot_cpu2().
+zephyr_linker_sources(ROM_SECTIONS ${CMAKE_CURRENT_SOURCE_DIR}/src/cpu2_ram_rodata.ld)
+
 if(ITEST_GEN_INCS)
     zephyr_include_directories(${ITEST_GEN_INCS})
 endif()

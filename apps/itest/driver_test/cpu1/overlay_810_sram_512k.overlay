@@ -1,0 +1,23 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * 810 本地验证专用的 cpu1 RAM 放宽（不是测试包，也不属于平台基线）。
+ *
+ * 2os_cpu1_xip 板型把 cpu1 的 0x100C0000..0x10100000 划成 sram_ro（"代码区"），
+ * 但 XIP 镜像的代码/只读数据都在 flash（zephyr,flash = flash_xip_partition），
+ * 这段 RAM 在链接里根本没人用。这里把 sram_ro 关掉、sram 从 0x100C0000 起
+ * 给满 512 KB（物理 SRAM 到 0x10140000 为止）。
+ *
+ * ⚠️ 仅 810 板有效。移植到 prot（或板级 SRAM 更小）时不要包含本文件：
+ * prot 的 cpu1 可写窗是 0x10102000..0x1013DFFF（240 KB），0x1013E000 是
+ * AROT_SRAM_ROM_BOOT_INFO_ADDR；声明 256 KB 时链接期不报 overflow，越界只在
+ * 实板上表现为 BL2 TPM boot timeout / DICE UDS seed CRC 失败。
+ */
+
+&sram_ro {
+	status = "disabled";
+};
+
+&sram {
+	reg = <0x100c0000 DT_SIZE_K(512)>;
+};

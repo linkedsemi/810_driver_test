@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# otbn_scheme（driver_test / cpu1，2026-11-27 从 projects/otbn_scheme_test 并入）。
+#
+# OTBN 软件 ECDSA/SM2 scheme 层：keygen / sign / verify / 篡改拒绝，
+# 以及 12 组验签向量（6 正例 + 6 跨方案反例）。源码与 projects/ 下同名文件
+# 逐字节一致，只去掉工程自带的 main.c。
+
+schema: itest-suite/1
+id: otbn_scheme
+selection_id: otbn_scheme
+name: otbn_scheme
+command: otbn_scheme
+description: |
+  OTBN 软件 ECDSA/SM2 scheme 层（ls_otbn_ecc_scheme_*）：四种曲线/方案组合的
+  keygen 公钥、sign r/s、roundtrip verify、篡改摘要拒绝，外加 12 组独立验签向量
+  （6 正例 + 6 跨方案反例）。
+core: primary
+sources:
+  - otbn_scheme_test.c
+includes:
+  - .
+conf:
+  - conf/otbn_scheme.conf
+overlay:
+  - overlay/otbn_scheme.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: otbn_scheme
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: ready
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 16
+  ram_kb: 16
+  stack_bytes: 8192
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 源文件 otbn_scheme_test.c 与 projects/otbn_scheme_test/cpu1_otbn_scheme_test/src/otbn_scheme_test.c 逐字节一致（md5 d981aad5d5f74d5c00a802291fc75ae6），36 个 ZTEST(otbn_scheme, ...) 名与源头相同。
+  - 不搬 main.c：工程入口（zt_init/zt_run_all + banner）由 itest 框架的 Stage/run 提供，包内不再自打。
+  - 工程 app.overlay 里的 chosen（uart1）与 common/gpio_toggle.dtsi 属平台层，已由 driver_test/cpu1/app.overlay 提供（console=uart3、gpioa okay），包 overlay 因此为空。
+  - 工程 prj.conf 里的 LOG/libc/路由键（MBEDTLS、OTBN ALT、PICOLIBC 等）全部由平台 cpu1/prj.conf 提供，包 conf 不重复声明。
+  - 栈压缩（2026-11-27）：不再沿用工程原值 CONFIG_ZTEST_STACK_SIZE=16384，改用平台 cpu1/prj.conf 的 8192（ztest 线程栈总 10368 B = 8192 + CONFIG_TEST_EXTRA_STACK_SIZE 1536 + 640 B PMP guard），省 8 KiB。8192 下 36/36 PASS；逐例 `k_thread_stack_space_get` 实测 36 个样本，最小空闲 6836 B ⇒ 峰值用量 3532 B、余量 6836 B（66%）。即 8192 远够，最小可行值按留 2× 余量约 5 KiB（仍保留平台基线 8192 不进一步下调）。
+  - 去掉 CONFIG_MAIN_STACK_SIZE=10240：itest 的主线程只跑框架，ztest 线程栈由 CONFIG_ZTEST_STACK_SIZE 承载，不需要抬高主线程栈。
+  # ---- 上游 API / 许可 ----
+  - 依赖 SoC 提供的 OTBN scheme 层 API `ls_otbn_ecc_scheme_*`（实现在 `zephyr/soc/linkedsemi/lsqsh/otbn/`，由平台 `CONFIG_MBEDTLS_LINKEDSEMI_OTBN=y` 选中）。`dependencies` 字段只允许填“同 selection 内的包 id”（生成器校验），外部 SoC API 依赖登记在此处与 PORTING-GUIDE 平台前置清单，不填 `dependencies`。
+  - 源文件 `otbn_scheme_test.c` 从 projects 逐字节复制，源头（`projects/otbn_scheme_test/.../otbn_scheme_test.c`）无 SPDX 头；为保持**逐字节一致**（AC-02）未加 SPDX 头，许可**继承 projects 目录**（同仓库 Apache-2.0 约定）。包内自有文件（`conf/`、`CMakeLists.txt`、`suite.yaml`、`overlay/`）均带 Apache-2.0 SPDX。

@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * OTBN scheme 包 overlay：故意为空。
+ *
+ * 工程 app.overlay 里的两段都不是包私有内容：
+ *   - chosen { zephyr,console = &uart1; } —— 平台统一 console=uart3；
+ *   - #include common/gpio_toggle.dtsi   —— 平台 app.overlay 已使能 &gpioa。
+ *
+ * OTBN 本身没有 DT 节点（CONFIG_LINKEDSEMI_OTBN 由 mbedtls 路由键选中，
+ * 源文件由 SoC 的 otbn/CMakeLists.txt 编入），所以本包无需追加任何节点。
+ */

@@ -1,0 +1,11 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * mbox target（cpu1）包级 overlay。
+ *
+ * rtc_sync：SoC dtsi 里 rtc 默认 status=disabled；本包只在 mbox 组运行期间
+ * 需要它（与 projects/mbox_test/tests/case_mbox_rtc_sync/target.overlay 同款）。
+ */
+&rtc {
+	status = "okay";
+};

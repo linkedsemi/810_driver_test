@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * mbedtls HW ALT 被测引擎：SoC dtsi 默认 status="disabled"，驱动/ALT 的
+ * Kconfig depends 依赖 DT_HAS_*_ENABLED，故包内显式使能。
+ */
+
+&sm4 {
+	status = "okay";
+};
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};

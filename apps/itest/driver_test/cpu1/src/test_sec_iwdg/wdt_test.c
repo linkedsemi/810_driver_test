@@ -28,6 +28,12 @@
 #define IWDG_LOAD_OFFSET 0u
 #define IWDG_CTRL_OFFSET 1u
 
+/* IWDT_CTRL functional bits (reg_iwdgv2_type.h): EN bit0 / RST_EN bit1.
+ * Bit2 (INTR_CLR) and bit3 (CNT_CLR) are strobes latched by hardware after a
+ * feed; they are not part of the "disabled" predicate. */
+#define IWDT_CTRL_EN     BIT(0)
+#define IWDT_CTRL_RST_EN BIT(1)
+
 /* iwdt_calculate_load 的 64 位算式（wdt_iwdg_ls.c:43-51）：ms * 32768 / 1000 */
 #define WDT_TICKS_5000MS  163840u   /*  5000 * 32768 / 1000 */
 #define WDT_TICKS_10000MS 327680u   /* 10000 * 32768 / 1000 */
@@ -123,13 +129,15 @@ ZTEST(sec_iwdg, test_wdt_disable)
 
 	wdt_disable(wdt_dev);
 
-	/* disable 生效判据：驱动 iwdt_ls_disable 把 IWDT_CTRL 写 0
-	 * （wdt_iwdg_ls.c:131-136），回读必为 0。
-	 * 驱动正确时必过；disable 未真正清 CTRL（例如漏写或写错实例）时必不过。
-	 * （原用例只靠"1s 内没复位"隐式判定：若 disable 没生效但超时窗口早已错过，
-	 *  同样不会复位 ⇒ 判别力弱，补此直接判据。） */
-	zassert_equal(SEC_IWDG_REGS[IWDG_CTRL_OFFSET], 0u,
-		      "IWDT_CTRL must read 0 right after wdt_disable()");
+	/* disable 生效判据：只看功能位 EN(bit0) / RST_EN(bit1)。
+	 * IWDT_CTRL 里还有 strobe 位（CNT_CLR bit3 / INTR_CLR bit2），由硬件在
+	 * feed 后置位、写 0 未必能清；整值断言会把上一条用例的 feed 副作用
+	 * 当成缺陷（下游 prot 实测踩到）。写 0 后功能位必须为 0。 */
+	uint32_t ctrl = SEC_IWDG_REGS[IWDG_CTRL_OFFSET];
+
+	zassert_false(ctrl & (IWDT_CTRL_EN | IWDT_CTRL_RST_EN),
+		      "IWDT_CTRL functional bits must be 0 after wdt_disable() "
+		      "(ctrl=0x%08x)", ctrl);
 
 	/* 等 1s（超过 500ms 超时），因已 disable 不应复位 */
 	k_msleep(1000);

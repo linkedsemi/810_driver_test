@@ -6,7 +6,7 @@
  * 顺序：
  *   1. APPLICATION 10  关掉主核装的 BL2 看门狗、读复位原因、开 mbox echo、
  *                      起通用控制面（ICTL 结构帧：MODE_SET / RESET_INFO /
- *                      HWRESET / IOPMP_PROBE / TARGET_STATS / START）与逐 case
+ *                      HWRESET / TARGET_STATS / START）与逐 case
  *                      结果面（协议 v2：HELLO / START / RESULT / FINISH / ACK），
  *                      并挂上结果面的接收线程（它只被动应答，不会自己跑测试）。
  *                      本核不注册 itest / ztest Shell 命令：UART5 上的原生 Shell
@@ -81,7 +81,7 @@ static int peer_ready_early(void)
 	(void)echo_peer_start();
 
 	/* 通用控制面：ICTL 结构帧（MODE_SET / RESET_INFO / HWRESET /
-	 * IOPMP_PROBE / TARGET_STATS / START）都从这里进来。没有旧的 LIST
+	 * TARGET_STATS / START）都从这里进来。没有旧的 LIST
 	 * 清单帧 —— 日志不再跨核，也没有任何 "LIST" 子命令。 */
 	(void)peer_control_init();
 

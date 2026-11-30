@@ -37,12 +37,12 @@ execution:
   reset_after: none
   timeout_ms: 180000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run spi_spif` 通过，结果与旧 integrated/ 套件一致。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
+# 装配元数据（下游用）：依赖 pfr_tpm 的四态 pinctrl（spif_switch_to_mode 的
+# no_passthrough 分支）；三态 revision 需自行屏蔽相应用例。
+interface_rev:
+  pfr_tpm: spif-pinctrl-four-state
 dependencies: []
 resources: []
 

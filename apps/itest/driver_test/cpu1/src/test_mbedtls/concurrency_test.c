@@ -24,7 +24,7 @@
 ZTEST_SUITE(mbedtls_thread_safety, NULL, NULL, NULL, NULL, NULL);
 
 #define MT_CONC_LOOPS     5
-#define MT_CONC_STACK     8192
+#define MT_CONC_STACK     4096   /* 原 8192→6144→4096；同路径 ECDSA/SHA 实测峰值 3532 B，4096 留 564 B。若并发组栈溢出改 4736 */
 #define MT_CONC_PRIO      K_PRIO_PREEMPT(-1)
 
 static K_THREAD_STACK_DEFINE(conc_sha_stack, MT_CONC_STACK);

@@ -40,9 +40,10 @@ PINCTRL_DT_DEV_CONFIG_DECLARE(DT_NODELABEL(i3c5));
 
 static const struct device *const master_i2c_dev = DEVICE_DT_GET(DT_NODELABEL(i2c5));
 
-/* 每项传输缓冲：最大 512B（write_256 / read_256 / wave 用 16B）。 */
-static uint8_t ctrl_wbuf[512];
-static uint8_t ctrl_rbuf[512];
+/* 每项传输缓冲：本包用例长度上限 256B（write_256 / read_256 / wave 用 16B），
+ * 原 512B 无任何用例使用；降到 256B 与对核 target 缓冲同宽。 */
+static uint8_t ctrl_wbuf[256];
+static uint8_t ctrl_rbuf[256];
 
 static char ctrl_fail_reason[256];
 static bool ctrl_failed;

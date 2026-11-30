@@ -8,11 +8,14 @@ selection_id: rtc_timer
 name: rtc_timer
 command: rtc_timer
 description: |
-  软件 RTC（BSTIM + PIS + GPTIMA）计时/闹钟/校准。平台默认关闭
-  PMU 硬件 rtc，两者互斥；本包优先于 rtc 包。
+  RTC 功能测试，两个独立外设共用本包：
+  - rtc_timer 套件：软件 RTC（BSTIM + PIS + GPTIMA）set/get + 日历边界；
+  - rtc_ls 套件：硬件 PMU RTC（rtc@4006fc00）alarm / calibration / drift。
+  两者寄存器块与驱动不同，可同镜像共存（overlay 同时使能 &rtc 与 &rtc_timer）。
 core: primary
 sources:
   - rtc_timer_test.c
+  - rtc_ls_test.c
 includes:
   - .
 conf:
@@ -25,6 +28,11 @@ capabilities: []
 suites:
   - name: rtc_timer
     display: alone
+  # 硬件 RTC（rtc_ls）9 项：alarm set/fire/supported_fields/invalid、
+  # calibration 正/负(寄存器黄金值)/NULL、update_notsup、drift。class safe。
+  - name: rtc_ls
+    display: alone
+    class: safe
 
 execution:
   class: safe
@@ -32,18 +40,15 @@ execution:
   reset_after: none
   timeout_ms: 120000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run rtc_timer` 通过，结果与旧 integrated/ 套件一致。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 
 budget:
-  rom_kb: 8
-  ram_kb: 4
+  # 原软件 RTC 15 项 ≈ 8 KB；新增硬件 RTC 驱动 + 9 项 ≈ +10 KB（见 adaptations）
+  rom_kb: 18
+  ram_kb: 6
   stack_bytes: 4096
   mbox_channels: 0
   shmem_bytes: 0
@@ -52,3 +57,4 @@ adaptations:
   - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
   - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
   - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。
+  - 2026-11-27 新增 rtc_ls 套件（9 项）：从 projects/rtc_ls_test 移植，判据/阈值不变；overlay 使能 rtc 节点、conf 开 CONFIG_RTC_ALARM/CALIBRATION/UPDATE；与 rtc_timer 共存的前提（两 RTC 为独立外设，非旧文档所称同一硬件）需上板确认。

@@ -365,20 +365,9 @@
 	status = "okay";
 };
 
-/* ---- cpu1 RAM：本地验证版扩到 512 KB ----
+/* ---- cpu1 RAM：810 本地验证版扩到 512 KB ----
  *
- * 2os_cpu1_xip 板型把 cpu1 的 0x100C0000..0x10100000 划成 sram_ro（"代码区"），
- * 但 XIP 镜像的代码/只读数据都在 flash（zephyr,flash = flash_xip_partition），
- * 这段 RAM 在链接里根本没人用。这里把 sram_ro 关掉、sram 从 0x100C0000 起
- * 给满 512 KB（物理 SRAM 到 0x10140000 为止）。
- *
- * ⚠️ 这是 810 本地验证用的放宽；移植到 prot（或板级 SRAM 更小）时必须按
- * 实际容量裁剪测试项，见 apps/itest/810-MIGRATION.md。
+ * 拆到独立文件，便于下游在打包/移植时整体剔除（prot 的 cpu1 可写窗只有
+ * 240 KB，且 0x1013E000 起是 AROT_SRAM_ROM_BOOT_INFO）。详见该文件头注释。
  */
-&sram_ro {
-	status = "disabled";
-};
-
-&sram {
-	reg = <0x100c0000 DT_SIZE_K(512)>;
-};
+#include "overlay_810_sram_512k.overlay"

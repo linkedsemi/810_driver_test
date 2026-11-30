@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# mbedtls_hw（driver_test / cpu2）—— 2026-11-27 用 mbedtls 硬件 ALT 替换 crypto_api。
+
+schema: itest-suite/1
+id: mbedtls_hw
+selection_id: mbedtls_hw
+name: mbedtls_hw
+command: mbedtls_hw
+description: |
+  cpu2 mbedtls 硬件 ALT：hash_hw 套件（SHA224/SHA256、SHA384/SHA512、SM3 走
+  LinkedSemi 硬件加速）。cipher 源码已在包内保留但**编译期关闭**：prot cpu2 代码区
+  ram_ro 仅 376 KiB，cipher 对象级 code+rodata+库约 54 KiB，连框架 catalog/libc
+  后实测增量约 88 KiB（本板 392→480 KiB，溢出 69,632 B）；恢复方式见
+  cipher_test.c 顶部开关与 adaptations。ECC/RSA 无硬件 ALT（会走软件/OTBN
+  代理）；robustness 内含 RSA/ECDSA keygen 用例（需软件 RSA_C + RNG，而 cpu2
+  无熵源），按 "HW ALT only" 原则一并排除。
+core: secondary
+sources:
+  - mbedtls_test_common.c
+  - hash_test.c
+  - cipher_test.c      # 编译期关闭（MT_MBEDTLS_HW_CIPHER=0），保留源码待恢复
+includes:
+  - .
+conf:
+  - conf/mbedtls_hw.conf
+overlay:
+  - overlay/mbedtls_hw.overlay
+defines: []
+capabilities: []
+
+suites:
+  # 套件名必须与 cpu1 `test_mbedtls/hash` 不同：itest 的逻辑 case 键是
+  # 「套件/用例」，两核同名套件会互相污染 casecap/arm，导致单独跑 cpu1
+  # `mbedtls` 时把 cpu2 的候选行也 arm 进来 -> 全局 verdict INCOMPLETE。
+  - name: hash_hw
+    display: alone
+  # cipher：功能核心，因 prot cpu2 ram_ro 376 KiB 放不下（增量约 88 KiB）暂缓。
+  # 用例源码与向量完整保留在包内；恢复条件见 cipher_test.c 顶部与 adaptations。
+  # 恢复时在下方加回：
+  # - name: cipher
+  #   display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 300000
+
+status: ready
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 64
+  ram_kb: 48
+  stack_bytes: 8192
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - mbedtls_test_common.c 与 cpu1/src/test_mbedtls 同名文件一致，仅增加 cpu2 无 trng1 时的 -ENODEV 分支（未改测试逻辑）。
+  - hash_test.c 与 cpu1 的同名文件**有意分叉**：套件名从 `hash` 改为 `hash_hw`（避免与 cpu1 test_mbedtls/hash 的「套件/用例」键冲突，导致 casecap 把对核候选行 arm 进单独 mbedtls 运行 -> 全局 INCOMPLETE）；`sha256_alt_null_params` / `sha512_alt_null_params` 去掉 `#if CONFIG_..._HARDWARE_ALT` 门控改为无条件编入（包 conf 恒开 ALT；去掉门控后对核静态 peer 清单才能枚举到 7 例，否则 itest list 只显示 5 例）。7 个用例的断言/向量/ZT_INFO 未改。
+  - cipher_test.c 的测试逻辑/用例与 cpu1 一致（含同一份 malloc 缓冲改造），仅在文件首尾加编译开关（MT_MBEDTLS_HW_CIPHER=0）与说明注释。
+  - 2026-11-27 修复 fresh boot `itest run mbedtls_hw` 在 sha224_kat 忙等挂死：Zephyr 35475a9 把加密时钟准备从 soc.c 移到 weak `soc_peripheral_clock_init_hook()`，itest app 没有强定义；cpu2 不能访问 SEC_SYSC，且本包 `CONFIG_CRYPTO=n` 没有驱动 init 去开时钟。已在 `cpu1/src/glue/soc_clock_hook.c`（glue/CMakeLists.txt 编译）提供强定义，寄存器级开启 SHA256/SHA512/AES/SM4/TRNG；该 hook 在 `soc_early_init_hook()` 内、boot_cpu2 之前执行（cpu1 强定义覆盖 soc.c 的 weak 空实现）。
+  - 只装 hash 一组（cipher 编译期关闭，见下条）：ECC/RSA 无硬件 ALT（会走软件或 OTBN 代理），与 HW ALT 目标不符，故不装。
+  - 替换原 crypto_api（用户 2026-11-27 决定不再测 Zephyr crypto 驱动接口）。
+  - D2（2026-11-27，待用户确认）：cipher 套件（cpu2 侧 29 例）暂缓，非删除。实测构成：cipher_test.c.obj ROM 46,508 B（text 45,904 含 rodata；其中代码约 23.4K、向量+字符串 rodata 22.5K）+ GC 后 AES/SM4/GCM 库 8,547 B + 框架为 29 个新 case 生成的 catalog 约 21,758 B + cipher 拉入的 libc 格式化约 7–9K + 杂项 ≈ **增量 90,112 B（88 KiB）**。本板 hash-only 392 KiB → 480 KiB，>412 KiB **溢出 69,632 B**（`-mno-relax` 下测量；不放宽 relaxation 时先报 `R_RISCV_GPREL_I against secp384r1_b`）。对比 prot 376 KiB：当前树已无余量，即使回到 360 KiB 基线也需 ≤16 KiB，cipher 下限（全部 29 例保留：代码 23.4K + 库 8.5K + catalog 21.8K ≈ 53.7K，加向量 22.5K = 76K+）远超之 ⇒ **保留全部功能用例时不可能压到 376K**。3x8K bss→malloc 只减数据区 −24 KiB 静态 RAM，对 rodata 无帮助。替代覆盖：cpu1 `test_mbedtls/cipher` 覆盖 19 个 AES 用例（同源），但 **9 个 SM4 硬件用例（sm4_ecb/cbc/ctr/gcm 及契约）在 cpu1 因无 SM4 ALT 未编入，cpu2 hash-only 下暂无替代覆盖**——这是本次暂缓的真实功能缺口，需用户裁决，不是"可删"。恢复方式：cipher_test.c 顶部 MT_MBEDTLS_HW_CIPHER 改为 1 + 本文件 suites 加回 cipher；触发条件 = 平台放宽 ram_ro / 把 cipher 代码与向量移到 flash 执行区（或用户确认裁剪功能向量）。
+  - status=ready：上板 `itest run mbedtls_hw`（hash-only）全部 PASS 后确认。

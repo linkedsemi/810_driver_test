@@ -32,15 +32,20 @@ LOG_MODULE_REGISTER(trng_test, LOG_LEVEL_INF);
 const struct device *trng_dev = DEVICE_DT_GET(DT_NODELABEL(trng1));
 const struct device *trng0_dev = DEVICE_DT_GET(DT_NODELABEL(trng0));
 
-/* 大数据缓冲放 .bss（cpu1 SRAM 充足），不占 ztest 线程栈：
- *   monobit_8k    8192B
- *   throughput_64k 65536B
- *   distinct_32   32 x 64B
- *   large_1024    1024B
- *   not_all_*     256B
+/* 大数据缓冲放 .bss，不占 ztest 线程栈。cpu1 RAM 已接近满（2026-11-27），
+ * 一律用 8 KB 滚动缓冲、分片累计统计，不再保留整段大缓冲。
+ *
+ * buf8k 由所有"大样本"用例串行共享：ztest 在同一线程上顺序执行用例，且每个
+ * 用例读取前都会先调用 entropy_get_entropy() 重新填满缓冲，故
+ * monobit_8k / throughput_64k / block_freq_8k / runs_8k / autocorr_8k /
+ * long_seq_1m 以及 trng0 的 apb_monobit_8k / apb_throughput 共用这一块，
+ * 不必各留一份（原 buf_mono + buf_stat + buf_long = 24 KiB → 8 KiB）。
+ *   buf8k         8192B  上述大样本用例（逐个重取，不跨用例保留语义）
+ *   buf_dist      32 x 64B
+ *   buf_1024      1024B
+ *   buf_256       256B
  */
-static uint8_t buf_mono[8192];
-static uint8_t buf_64k[65536];
+static uint8_t buf8k[8192];
 static uint8_t buf_dist[32][64];
 static uint8_t buf_1024[1024];
 static uint8_t buf_256[256];
@@ -158,11 +163,11 @@ ZTEST(trng1,invalid_args)
 /* 7. 8KB 单比特统计：1 占比 46%~54%（宽松门限，见 count_ones 注释）。 */
 ZTEST(trng1,monobit_8k)
 {
-	int ret = entropy_get_entropy(trng_dev, buf_mono, sizeof(buf_mono));
+	int ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
 
-	uint32_t ones = count_ones(buf_mono, sizeof(buf_mono));
-	uint32_t total = (uint32_t)sizeof(buf_mono) * 8u;
+	uint32_t ones = count_ones(buf8k, sizeof(buf8k));
+	uint32_t total = (uint32_t)sizeof(buf8k) * 8u;
 	uint32_t lo = total * 46u / 100u;
 	uint32_t hi = total * 54u / 100u;
 	double percent = 100.0 * (double)ones / (double)total;
@@ -197,6 +202,8 @@ ZTEST(trng1,distinct_32)
 }
 
 /* 9. 64KB 连续获取：吞吐测量（§13.4 INFO 上报 mbps）+ ret==0 即 PASS。
+ *    对齐 prot 的"多次 8K 计算"做法：只保留一个 8 KB 滚动缓冲（复用 buf8k），
+ *    每片取完立即累计 bytes / ones / 全零标志，8 片后统一判定，不再保留 64 KB 整段缓冲。
  *    注意：entropy API 的 length 是 uint16_t，65536 会截断为 0 触发 -EINVAL
  *    （见 ENTROPY_API_UINT16_LENGTH_OVERFLOW.md），故分 8 次 x 8KB；
  *    单次 8192B = 2^19 bits 恰触发 trng_issue_next 的 ADVANCE_STATE 隐藏分支。
@@ -205,43 +212,53 @@ ZTEST(trng1,throughput_64k)
 {
 	uint32_t t0 = k_cycle_get_32();
 	int ret = 0;
+	uint32_t total_bytes = 0;
+	uint64_t total_ones = 0;
+	bool all_zero = true;
 
-	for (int i = 0; i < 8 && ret == 0; i++) {
-		ret = entropy_get_entropy(trng_dev, buf_64k + i * 8192, 8192);
+	for (int i = 0; i < 8; i++) {
+		ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
+		if (ret != 0) {
+			break;
+		}
+		total_bytes += (uint32_t)sizeof(buf8k);
+		total_ones += count_ones(buf8k, sizeof(buf8k));
+		if (!buf_is_const(buf8k, sizeof(buf8k), 0x00)) {
+			all_zero = false;
+		}
 	}
 	uint32_t t1 = k_cycle_get_32();
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
-	zassert_false(buf_is_const(buf_64k, sizeof(buf_64k), 0x00),
-		      "all 64KB are 0x00");
+	/* 8 片都必须真实取到数据：总量与 8×8192 完全相等。 */
+	zassert_equal(total_bytes, 8u * (uint32_t)sizeof(buf8k),
+		      "only %u of 65536 bytes fetched", total_bytes);
+	zassert_false(all_zero, "all 64KB are 0x00");
 
 	uint64_t us = k_cyc_to_us_floor64(t1 - t0);
 	/* 单位：bits/us = Mbps（8 bit/byte，1us=1e-6s） */
-	double mbps = 8.0 * (double)sizeof(buf_64k) / (double)(us ? us : 1);
-	LOG_INF("throughput: %u bytes in %llu us (%.2f Mbps)",
-		(unsigned int)sizeof(buf_64k),
-		(unsigned long long)us, mbps);
+	double mbps = 8.0 * (double)total_bytes / (double)(us ? us : 1);
+	LOG_INF("throughput: %u bytes in %llu us (%.2f Mbps), ones=%llu",
+		total_bytes, (unsigned long long)us, mbps,
+		(unsigned long long)total_ones);
 	ZT_INFO("throughput_64k", "bytes=%u,us=%llu,mbps=%.2f",
-		(unsigned int)sizeof(buf_64k),
-		(unsigned long long)us, mbps);
+		total_bytes, (unsigned long long)us, mbps);
 }
 
 /* ==================================================================
- * 后续用例独立缓冲区（不与其他用例共享，保证单项可独立通过）
- *   block_freq_8k / runs_8k / autocorr_8k  共用 buf_stat（各用例自行重取）
- *   long_seq_1m  滚动 8KB 复用缓冲（1MB 超出 SRAM，分片累计统计）
+ * 其余用例缓冲
+ *   block_freq_8k / runs_8k / autocorr_8k / long_seq_1m 复用上面的 buf8k
+ *   （每个用例读取前都重新取熵；用例串行执行，不跨用例保留数据）
  *   concurrent_get 双线程各自 512B
  *   isr_nonblock  64B
  * ================================================================== */
-static uint8_t buf_stat[8192];
-static uint8_t buf_long[8192];
 static uint8_t conc_buf[2][512];
 static uint8_t buf_isr_nb[64];
 static int conc_ret[2];
 static struct k_thread conc_thread_a;
 static struct k_thread conc_thread_b;
-static K_THREAD_STACK_DEFINE(conc_stack_a, 4096);
-static K_THREAD_STACK_DEFINE(conc_stack_b, 4096);
+static K_THREAD_STACK_DEFINE(conc_stack_a, 1024);   /* 原 4096→2048→1024；线程只调 entropy_get_entropy 填 512 B */
+static K_THREAD_STACK_DEFINE(conc_stack_b, 1024);
 
 /* 取第 i 个 bit（LSB-first，与 count_ones 的位序口径一致） */
 static inline uint32_t bit_get(const uint8_t *buf, size_t i)
@@ -261,11 +278,11 @@ static inline double dabs(double x)
  *    门限只拦"分块后局部严重偏置"（如高位恒 1 / 周期性图案），真实 TRNG 不误报。 */
 ZTEST(trng1,block_freq_8k)
 {
-	int ret = entropy_get_entropy(trng_dev, buf_stat, sizeof(buf_stat));
+	int ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
 
-	const size_t n_bits = sizeof(buf_stat) * 8u;   /* 65536 */
+	const size_t n_bits = sizeof(buf8k) * 8u;   /* 65536 */
 	const size_t blk_bits = 512u;                  /* NIST 推荐 M=128 时的块长 */
 	const size_t n_blk = n_bits / blk_bits;        /* 128 */
 	double sum = 0.0;
@@ -274,7 +291,7 @@ ZTEST(trng1,block_freq_8k)
 		uint32_t ones = 0;
 
 		for (size_t i = 0; i < blk_bits; i++) {
-			ones += bit_get(buf_stat, b * blk_bits + i);
+			ones += bit_get(buf8k, b * blk_bits + i);
 		}
 
 		double pi = (double)ones / (double)blk_bits;
@@ -298,12 +315,12 @@ ZTEST(trng1,block_freq_8k)
  *    z = |V − 2nπ(1−π)| / (2·sqrt(2n)·π(1−π)) 近似标准正态 ⇒ 取 ±6σ 门限。 */
 ZTEST(trng1,runs_8k)
 {
-	int ret = entropy_get_entropy(trng_dev, buf_stat, sizeof(buf_stat));
+	int ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
 
-	const double n = (double)(sizeof(buf_stat) * 8u);
-	uint32_t ones = count_ones(buf_stat, sizeof(buf_stat));
+	const double n = (double)(sizeof(buf8k) * 8u);
+	uint32_t ones = count_ones(buf8k, sizeof(buf8k));
 	double pi = (double)ones / n;
 	/* 常量展开免 libm：sqrt(65536)=256 ⇒ tau=2/256；sqrt(2·65536)=362.03867 */
 	const double tau = 0.0078125;
@@ -312,10 +329,10 @@ ZTEST(trng1,runs_8k)
 		     "pi=%.5f deviates from 0.5 by more than tau=%.5f", pi, tau);
 
 	uint32_t v = 1;
-	uint32_t prev = bit_get(buf_stat, 0);
+	uint32_t prev = bit_get(buf8k, 0);
 
 	for (size_t i = 1; i < (size_t)n; i++) {
-		uint32_t cur = bit_get(buf_stat, i);
+		uint32_t cur = bit_get(buf8k, i);
 
 		if (cur != prev) {
 			v++;
@@ -336,11 +353,11 @@ ZTEST(trng1,runs_8k)
  *    只拦"周期性/强相关"坏源（real TRNG 不可能越界）。 */
 ZTEST(trng1,autocorr_8k)
 {
-	int ret = entropy_get_entropy(trng_dev, buf_stat, sizeof(buf_stat));
+	int ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
 
-	const size_t n = sizeof(buf_stat) * 8u;
+	const size_t n = sizeof(buf8k) * 8u;
 	/* 常量展开免 libm：sd=1/sqrt(65536)=1/256 ⇒ 6σ 门限 6/256 */
 	const double gate = 0.0234375;
 	double worst = 0.0;
@@ -350,8 +367,8 @@ ZTEST(trng1,autocorr_8k)
 		int32_t acc = 0;
 
 		for (size_t i = 0; i + (size_t)d < n; i++) {
-			int32_t a = bit_get(buf_stat, i) ? -1 : 1;
-			int32_t b = bit_get(buf_stat, i + (size_t)d) ? -1 : 1;
+			int32_t a = bit_get(buf8k, i) ? -1 : 1;
+			int32_t b = bit_get(buf8k, i + (size_t)d) ? -1 : 1;
 
 			acc += a * b;
 		}
@@ -384,19 +401,19 @@ ZTEST(trng1,long_seq_1m)
 	uint32_t t0 = k_cycle_get_32();
 
 	for (int i = 0; i < 128 && ret == 0; i++) {
-		ret = entropy_get_entropy(trng_dev, buf_long, sizeof(buf_long));
+		ret = entropy_get_entropy(trng_dev, buf8k, sizeof(buf8k));
 		if (ret != 0) {
 			fail_chunk = i;
 			break;
 		}
-		if (buf_is_const(buf_long, sizeof(buf_long), 0x00) ||
-		    buf_is_const(buf_long, sizeof(buf_long), 0xFF)) {
+		if (buf_is_const(buf8k, sizeof(buf8k), 0x00) ||
+		    buf_is_const(buf8k, sizeof(buf8k), 0xFF)) {
 			degenerate = true;
 			fail_chunk = i;
 			break;
 		}
-		ones += count_ones(buf_long, sizeof(buf_long));
-		total_bits += (uint64_t)sizeof(buf_long) * 8u;
+		ones += count_ones(buf8k, sizeof(buf8k));
+		total_bits += (uint64_t)sizeof(buf8k) * 8u;
 	}
 	uint32_t t1 = k_cycle_get_32();
 
@@ -602,15 +619,21 @@ ZTEST(trng0, apb_large_1024)
 		     "1024B quarters repeat (q1 == q2)");
 }
 
-/* 7. 8KB monobit: same 46%..54% window as the trng1 case. */
+/* 7. 8KB monobit: same 46%..54% window as the trng1 case.
+ *
+ * known-driver-issue: B2 —— 共享树 zephyr APB TRNG 驱动（3e7f982 改 RO 配置）
+ * 之后 trng0 的 0/1 平衡偏到 ~64%（810 与 prot rev1 实测一致，trng1 正常
+ * 50.04%）。这是**要暴露的驱动缺陷**，不是用例问题：本用例保留在 run all 里，
+ * FAIL 即为有效信号；不要为让它变绿而放宽窗口或拆出自动批跑。
+ */
 ZTEST(trng0, apb_monobit_8k)
 {
-	int ret = entropy_get_entropy(trng0_dev, buf_mono, sizeof(buf_mono));
+	int ret = entropy_get_entropy(trng0_dev, buf8k, sizeof(buf8k));
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
 
-	uint32_t ones = count_ones(buf_mono, sizeof(buf_mono));
-	uint32_t total = (uint32_t)sizeof(buf_mono) * 8u;
+	uint32_t ones = count_ones(buf8k, sizeof(buf8k));
+	uint32_t total = (uint32_t)sizeof(buf8k) * 8u;
 	uint32_t lo = total * 46u / 100u;
 	uint32_t hi = total * 54u / 100u;
 	double percent = 100.0 * (double)ones / (double)total;
@@ -627,11 +650,11 @@ ZTEST(trng0, apb_monobit_8k)
 ZTEST(trng0, apb_throughput)
 {
 	uint32_t t0 = k_cycle_get_32();
-	int ret = entropy_get_entropy(trng0_dev, buf_mono, TRNG0_PERF_BYTES);
+	int ret = entropy_get_entropy(trng0_dev, buf8k, TRNG0_PERF_BYTES);
 	uint32_t t1 = k_cycle_get_32();
 
 	zassert_equal(ret, 0, "entropy_get_entropy ret %d", ret);
-	zassert_false(buf_is_const(buf_mono, TRNG0_PERF_BYTES, 0x00),
+	zassert_false(buf_is_const(buf8k, TRNG0_PERF_BYTES, 0x00),
 		      "throughput output all 0x00");
 
 	uint64_t us = k_cyc_to_us_floor64(t1 - t0);

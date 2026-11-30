@@ -19,6 +19,27 @@
 
 /* 通过 partition label 获取 flash_area */
 /* 注意：FIXED_PARTITION_ID 需要裸标识符，不能传字符串宏 */
+/*
+ * Downstream override point: platforms whose flash layout has no
+ * `test_scratch_partition` define FLASH_TEST_PARTITION_LABEL to their own
+ * writable partition label.  The default keeps the 810 layout.
+ */
+#ifndef FLASH_TEST_PARTITION_LABEL
+#define FLASH_TEST_PARTITION_LABEL test_scratch_partition
+#endif
+
+/* 测试窗口在分区内的起始偏移（字节）。下游分区里若前面还有别人的数据，
+ * 定义 FLASH_TEST_BASE 把测试区让开；默认 0 = 从分区头开始。 */
+#ifndef FLASH_TEST_BASE
+#define FLASH_TEST_BASE 0
+#endif
+
+#define FA_OFF(o) ((off_t)(FLASH_TEST_BASE) + (off_t)(o))
+
+#if !FIXED_PARTITION_EXISTS(FLASH_TEST_PARTITION_LABEL)
+#error "FLASH_TEST_PARTITION_LABEL must name an existing fixed partition (see board dts)"
+#endif
+
 static const struct flash_area *fa;
 static uint8_t test_buf[256];
 static uint8_t read_buf[256];
@@ -28,13 +49,14 @@ static void *flash_test_setup(void)
 	/* 通过 partition label 获取 flash_area（勿硬编码 index，分区表会变）。
 	 * test_scratch 是 4 MiB boot flash 上唯一的可写空档：
 	 * 0x80000..0x100000（512 KB），两端都不碰 cpu1/cpu2 镜像。 */
-	int ret = flash_area_open(FIXED_PARTITION_ID(test_scratch_partition), &fa);
-	zassert_equal(ret, 0, "flash_area_open(test_scratch, id=%d) failed: %d",
-		      FIXED_PARTITION_ID(test_scratch_partition), ret);
+	int ret = flash_area_open(FIXED_PARTITION_ID(FLASH_TEST_PARTITION_LABEL), &fa);
+	zassert_equal(ret, 0, "flash_area_open(%s, id=%d) failed: %d",
+		      STRINGIFY(FLASH_TEST_PARTITION_LABEL),
+		      FIXED_PARTITION_ID(FLASH_TEST_PARTITION_LABEL), ret);
 	zassert_not_null(fa, "flash_area_open returned NULL");
 
 	/* 擦除第一 page 作为测试起点 */
-	flash_area_erase(fa, 0, 4096);
+	flash_area_erase(fa, FA_OFF(0), 4096);
 	return NULL;
 }
 
@@ -43,7 +65,7 @@ static void flash_test_teardown(void *data)
 	ARG_UNUSED(data);
 	if (fa) {
 		/* 清理：擦除测试区域 */
-		flash_area_erase(fa, 0, 4096);
+		flash_area_erase(fa, FA_OFF(0), 4096);
 		flash_area_close(fa);
 		fa = NULL;
 	}
@@ -67,11 +89,11 @@ ZTEST(flash, test_flash_read_write_basic)
 		test_buf[i] = (uint8_t)i;
 	}
 
-	int ret = flash_area_write(fa, 0, test_buf, 256);
+	int ret = flash_area_write(fa, FA_OFF(0), test_buf, 256);
 	zassert_equal(ret, 0, "flash_area_write failed: %d", ret);
 
 	memset(read_buf, 0, sizeof(read_buf));
-	ret = flash_area_read(fa, 0, read_buf, 256);
+	ret = flash_area_read(fa, FA_OFF(0), read_buf, 256);
 	zassert_equal(ret, 0, "flash_area_read failed: %d", ret);
 
 	zassert_mem_equal(test_buf, read_buf, 256, "data mismatch");
@@ -89,27 +111,27 @@ ZTEST(flash, test_flash_erase_all_ff)
 
 	/* 前置：把待擦区首 512B 写成 0x00，制造"非 FF"起点 */
 	memset(test_buf, 0x00, sizeof(test_buf));
-	ret = flash_area_write(fa, 0, test_buf, sizeof(test_buf));
+	ret = flash_area_write(fa, FA_OFF(0), test_buf, sizeof(test_buf));
 	zassert_equal(ret, 0, "pre-write 0x00 @0 failed: %d", ret);
-	ret = flash_area_write(fa, 256, test_buf, sizeof(test_buf));
+	ret = flash_area_write(fa, FA_OFF(256), test_buf, sizeof(test_buf));
 	zassert_equal(ret, 0, "pre-write 0x00 @256 failed: %d", ret);
 
 	/* 回读确认写入真的落地：否则若"写"也静默失败，区域仍是 FF，
 	 * 后面的擦除断言会退化成恒真（正是旧版的假覆盖形态）。 */
 	memset(read_buf, 0xAA, sizeof(read_buf));
-	ret = flash_area_read(fa, 0, read_buf, sizeof(read_buf));
+	ret = flash_area_read(fa, FA_OFF(0), read_buf, sizeof(read_buf));
 	zassert_equal(ret, 0, "pre-read failed: %d", ret);
 	zassert_true(buf_is_const(read_buf, sizeof(read_buf), 0x00),
 		     "pre-write not effective: 首 256B 回读非全 0x00");
 
 	/* 擦除整个 4K 扇区 */
-	ret = flash_area_erase(fa, 0, 4096);
+	ret = flash_area_erase(fa, FA_OFF(0), 4096);
 	zassert_equal(ret, 0, "flash_area_erase failed: %d", ret);
 
 	/* 跨扇区回读 4096B（16 × 256B），逐字节必须 0xFF */
 	for (off_t off = 0; off < 4096; off += (off_t)sizeof(read_buf)) {
 		memset(read_buf, 0x00, sizeof(read_buf));
-		ret = flash_area_read(fa, off, read_buf, sizeof(read_buf));
+		ret = flash_area_read(fa, FA_OFF(off), read_buf, sizeof(read_buf));
 		zassert_equal(ret, 0, "read @%ld failed: %d", (long)off, ret);
 
 		for (size_t i = 0; i < sizeof(read_buf); i++) {
@@ -132,12 +154,12 @@ ZTEST(flash, test_flash_write_read_multiple_patterns)
 	memset(patterns[4], 0xFF, 256);
 
 	for (int p = 0; p < 5; p++) {
-		flash_area_erase(fa, 0, 4096);
-		int ret = flash_area_write(fa, 0, patterns[p], 256);
+		flash_area_erase(fa, FA_OFF(0), 4096);
+		int ret = flash_area_write(fa, FA_OFF(0), patterns[p], 256);
 		zassert_equal(ret, 0, "write pattern %d failed: %d", p, ret);
 
 		memset(read_buf, 0, sizeof(read_buf));
-		ret = flash_area_read(fa, 0, read_buf, 256);
+		ret = flash_area_read(fa, FA_OFF(0), read_buf, 256);
 		zassert_equal(ret, 0, "read pattern %d failed: %d", p, ret);
 
 		zassert_mem_equal(patterns[p], read_buf, 256, "pattern %d mismatch", p);
@@ -154,13 +176,13 @@ ZTEST(flash, test_flash_page_boundary)
 		boundary_data[i] = (uint8_t)(0xB0 + i);
 	}
 
-	flash_area_erase(fa, 0, 4096 * 2);
+	flash_area_erase(fa, FA_OFF(0), 4096 * 2);
 
-	int ret = flash_area_write(fa, addr, boundary_data, 256);
+	int ret = flash_area_write(fa, FA_OFF(addr), boundary_data, 256);
 	zassert_equal(ret, 0, "boundary write failed: %d", ret);
 
 	memset(read_buf, 0, sizeof(read_buf));
-	ret = flash_area_read(fa, addr, read_buf, 256);
+	ret = flash_area_read(fa, FA_OFF(addr), read_buf, 256);
 	zassert_equal(ret, 0, "boundary read failed: %d", ret);
 
 	zassert_mem_equal(boundary_data, read_buf, 256, "boundary data mismatch");
@@ -169,7 +191,7 @@ ZTEST(flash, test_flash_page_boundary)
 /* TC-5: non-4K-aligned erase -> -EINVAL */
 ZTEST(flash, test_flash_erase_size_boundary)
 {
-	int ret = flash_area_erase(fa, 0, 100);
+	int ret = flash_area_erase(fa, FA_OFF(0), 100);
 	zassert_not_equal(ret, 0, "erase 100B should fail but returned %d", ret);
 }
 
@@ -185,7 +207,7 @@ ZTEST(flash, test_flash_area_info)
 ZTEST(flash, test_flash_write_out_of_bounds)
 {
 	uint32_t size = fa->fa_size;
-	int ret = flash_area_write(fa, size, test_buf, 256);
+	int ret = flash_area_write(fa, FA_OFF(size), test_buf, 256);
 	zassert_not_equal(ret, 0, "write beyond area should fail");
 }
 

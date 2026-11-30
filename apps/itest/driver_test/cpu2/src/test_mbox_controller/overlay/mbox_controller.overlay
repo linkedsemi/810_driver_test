@@ -1,0 +1,11 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * mbox controller（cpu2）包级 overlay。
+ *
+ * 2026-11-27：cpu2 **不拥有** RTC。RTC（&rtc）由 cpu1 独占（cpu1 的
+ * test_rtc_timer/rtc_ls 套件与 test_mbox target 使用）。若 cpu2 也打开
+ * &rtc 并编入 rtc_ls，会把 IRQ16 连到 cpu2 的 ISR（alarm_cb=NULL），
+ * 抢先清掉 IRQ16 标志，导致 cpu1 的 rtc_ls/alarm_fires 永远收不到。
+ * 因此本 overlay 不使能 &rtc；rtc_sync 只经 mbox 向 cpu1 取时间戳。
+ */

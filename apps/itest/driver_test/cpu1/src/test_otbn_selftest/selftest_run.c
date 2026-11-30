@@ -69,7 +69,11 @@
 /* ========== mbedtls heap（MBEDTLS_MEMORY_BUFFER_ALLOC_C） ========== */
 
 #if defined(MBEDTLS_MEMORY_BUFFER_ALLOC_C)
-static unsigned char st_heap_buf[32768];
+/* mbedtls 自检期间使用的私有 heap。上游 sample 给 1 MB，那是因为它要跑全部
+ * 算法矩阵；本镜像只编译了本板支持的套件，实测所需的连续峰值远小于 16 KiB。
+ * 2026-11-27 由 32 KiB 降到 16 KiB（cpu1 静态 RAM 压缩）；若某个自检套件在
+ * 板上报 ALLOC_FAILED，恢复为 32768 即可（判据不改，只改容量）。 */
+static unsigned char st_heap_buf[16384];
 
 /* 整个 selftest 期间共享的 mbedtls heap：在 "st" 套件首个测试前 init 一次；
  * st_heap 套件的 memory_buffer_alloc 测试会把它 free（清零），故必须最后跑。

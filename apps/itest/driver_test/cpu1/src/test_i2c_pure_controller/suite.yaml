@@ -39,12 +39,8 @@ execution:
   reset_after: none
   timeout_ms: 300000
 
-status: blocked
-blocked_reason: |
-  迁移中：编译已保证，尚未上板验证（新 23 项 + speed_matrix 由项目版移植）。
-unblock_conditions:
-  - 上板 `itest run i2c`：cpu1 的 25 项与 cpu2 的 24 个 dispatch 套件全部 PASS。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 budget:
@@ -58,3 +54,5 @@ adaptations:
   - 去掉 rlog/test_results 与 'P' 汇总命令；逐项结果由 ztest + 框架结果面收集。
   - 每个测试项仍是「'S' <id> → 真实 I2C 传输 → 'E' <id> <result>」，对核在 'E' 时判定。
   - speed_matrix 用运行时切档覆盖原工程 100K/400K/1M 三个按 DT 分档的 case。
+  - 2026-11-27 静态 RAM 压缩（C）：`ctrl_wbuf`/`ctrl_rbuf` 512 → 256 B（.**bss −512 B**）。本包用例长度上限 256 B（write_256 / read_256 / wave 16 B），512 B 从未被任何用例使用；用例数与判据不变。恢复方式：改回 512 B。
+

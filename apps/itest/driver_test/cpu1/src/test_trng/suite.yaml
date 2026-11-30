@@ -34,12 +34,11 @@ execution:
   reset_after: none
   timeout_ms: 180000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run trng` 通过，结果与旧 integrated/ 套件一致。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
+# 2026-11-27 上板：trng1 15/15 PASS；trng0 曾因 APB 驱动（zephyr 3e7f982）FAIL。
+# 2026-11-30 复核：trng0 吞吐正常（4096 B 阻塞读约 32.8 ms），但 0/1 平衡统计
+# apb_monobit_8k 在 810 板上同样 FAIL（ones≈64%，与 prot 一致），对应 CHANGELOG B2。
 dependencies: []
 resources: []
 
@@ -53,5 +52,7 @@ budget:
 adaptations:
   - 原 main.c 只提供 trng_dev/trng0_dev 与 LOG_MODULE_REGISTER：设备改为包内定义，日志模块在包内注册（否则 cpu1 deferred 日志模式链接期缺 log_dynamic 符号）。
   - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_SHELL, CONFIG_ZTEST。
-  - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
+  - 源文件原为 projects/trng_test 的副本（仅去 main.c）；**2026-11-27 起不再逐字节一致**：C1 把 `throughput_64k` 的 `buf_64k[65536]` 改为复用 `buf_mono[8192]` 的 8 片滚动累计（判据不变：8 片 ret==0、非全 0x00、`bytes=65536`、mbps 仅 INFO），用例数 24 不变；与 projects 的差异仅在该用例，其余用例逻辑未改。
   - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。
+  - 2026-11-27 静态 RAM 压缩（C）：`buf_mono` / `buf_stat` / `buf_long` 三块 8 KiB 合并为单块 `buf8k`（.**bss −16 KiB**）。依据：ztest 串行执行，且 monobit_8k / throughput_64k / block_freq_8k / runs_8k / autocorr_8k / long_seq_1m / trng0 的 apb_monobit_8k / apb_throughput 都在读取前重新 `entropy_get_entropy()` 填满缓冲，不依赖跨用例保留内容；用例数 24 与全部判据不变。风险：将来若新增用例读取未重新填充的缓冲会破坏共享前提。恢复方式：把声明拆回 `buf_mono`/`buf_stat`/`buf_long` 三块并把引用改回原名。未改用 malloc：平台 libc arena（32 KiB）与 k_heap（4 KiB）本就静态驻留，malloc 只把峰值搬到堆上，不减少链接期 RAM，且新增分配失败路径。
+

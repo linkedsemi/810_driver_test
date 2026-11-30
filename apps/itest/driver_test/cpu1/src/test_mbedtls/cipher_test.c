@@ -17,6 +17,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <zephyr/kernel.h>
@@ -1768,15 +1769,21 @@ ZTEST(cipher, aes_ctr_state_contract)
  */
 #define CONC_BYTES 8192
 
-static K_THREAD_STACK_DEFINE(conc_a_stack, 4096);
-static K_THREAD_STACK_DEFINE(conc_b_stack, 4096);
+static K_THREAD_STACK_DEFINE(conc_a_stack, 1024);   /* 原 4096→2048→1024；线程只做 AES CBC/ECB，栈用量 <1 K */
+static K_THREAD_STACK_DEFINE(conc_b_stack, 1024);
 static struct k_thread conc_a_td, conc_b_td;
 static K_SEM_DEFINE(conc_b_go, 0, 1);
 
 static mbedtls_aes_context conc_ctx_a, conc_ctx_b;
-static unsigned char conc_in[CONC_BYTES]  __attribute__((aligned(4)));
-static unsigned char conc_out[CONC_BYTES] __attribute__((aligned(4)));
-static unsigned char conc_ref[CONC_BYTES] __attribute__((aligned(4)));
+/* The three 8 KiB buffers are used by one test only, so they are allocated
+ * from the shared libc arena (CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE, 32 KiB)
+ * instead of living in .bss for the whole boot.  This removes 24 KiB of
+ * permanent static RAM; the test size, timing window and pass criteria are
+ * unchanged.  malloc() returns max_align_t alignment, which satisfies the
+ * 4-byte alignment the AES path needs. */
+static unsigned char *conc_in;
+static unsigned char *conc_out;
+static unsigned char *conc_ref;
 static unsigned char conc_key_a[16], conc_key_b[16], conc_iv[16];
 
 /* A（可抢占，低优先级）：长 CBC —— 给 B 留出足够宽的抢占窗口 */
@@ -1810,8 +1817,20 @@ static void conc_thread_b(void *p1, void *p2, void *p3)
 ZTEST(cipher, aes_concurrent_ctx)
 {
 	unsigned char iv[16];
+	unsigned char *arena;
 	int same;
 	int i;
+
+	/* 3x8 KiB buffers live only for this test: take them from the libc arena
+	 * (32 KiB) instead of keeping 24 KiB in .bss for the whole boot.  Same
+	 * size / same timing / same criterion as before. */
+	arena = malloc(3U * CONC_BYTES);
+	zassert_not_null(arena,
+			 "cipher concurrency: malloc(%u) failed (libc arena size?)",
+			 (unsigned int)(3U * CONC_BYTES));
+	conc_in  = arena;
+	conc_out = arena + CONC_BYTES;
+	conc_ref = arena + 2U * CONC_BYTES;
 
 	/* 两把不同的密钥 —— 若 B 覆盖成功，A 的密文必然改变 */
 	for (i = 0; i < 16; i++) {
@@ -1860,6 +1879,9 @@ ZTEST(cipher, aes_concurrent_ctx)
 	mbedtls_aes_free(&conc_ctx_b);
 
 	same = (memcmp(conc_out, conc_ref, CONC_BYTES) == 0);
+
+	free(arena);
+	conc_in = conc_out = conc_ref = NULL;
 
 	ZT_INFO("aes_concurrent_ctx",
 		"bytes=%d,interleaved_eq_single_threaded=%d", CONC_BYTES, same);

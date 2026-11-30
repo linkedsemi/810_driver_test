@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * sm4_hw 被测引擎：SoC dtsi 默认 status="disabled"，mbedtls SM4 ALT 的
+ * Kconfig/硬件访问依赖该节点处于 okay。只动 &sm4，不碰其它受保护节点。
+ */
+
+&sm4 {
+	status = "okay";
+};

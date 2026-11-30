@@ -29,11 +29,19 @@
 #include <errno.h>
 #include <string.h>
 
+#if defined(CONFIG_RTC)
+#include <zephyr/drivers/rtc.h>
+#endif
+
 #include "mbox_test_protocol.h"
 #include "mbox_target_state.h"
 
 LOG_MODULE_REGISTER(mbox_tgt, LOG_LEVEL_INF);
 
+static const struct mbox_dt_spec mbox_ch2 =
+	MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_espi1), mbox);
+static const struct mbox_dt_spec mbox_ch3 =
+	MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_vuart1), mbox);
 static const struct mbox_dt_spec mbox_ch4 = MBOX_DT_SPEC_GET(DT_NODELABEL(perf_ch5), mbox);
 static const struct mbox_dt_spec mbox_ch5 = MBOX_DT_SPEC_GET(DT_NODELABEL(perf_ch6), mbox);
 
@@ -71,10 +79,36 @@ static uint32_t fifo_drop_snapshot;
 
 static K_SEM_DEFINE(fifo_arm_sem, 0, 1);
 
+/* ------------------------------------------------ 4 KiB 分片 + CRC32 */
+static uint8_t big[MBOX_BIG_CRC_TOTAL];
+static uint8_t big_frame[MBOX_TEST_V2_MSG_LEN];
+static volatile uint8_t big_pending_op;
+static volatile bool big_pending;
+static volatile bool big_active;
+static bool big_done;
+static struct mbox_target_big_result big_result;
+static K_SEM_DEFINE(big_sem, 0, 1);
+
+/* ------------------------------------------------ consumer ch2/ch3 */
+static uint8_t probe_frame[2][sizeof(struct mbox_test_probe)];
+static volatile bool probe_pending[2];
+static volatile uint32_t probe_count[2];
+static volatile bool probe_ok[2];
+static K_SEM_DEFINE(probe_sem, 0, 1);
+
+/* ------------------------------------------------ RTC 同步 */
+static volatile int32_t rtc_advance = -1;
+static volatile uint32_t rtc_e1;
+static volatile uint32_t rtc_e2;
+static volatile uint32_t rtc_bad;
+static volatile uint32_t rtc_count;
+
 /* ISR：只记账，不打 log。 */
 static void mbox_rx_callback(const struct device *dev, mbox_channel_id_t channel,
 			      void *user_data, struct mbox_msg *msg)
 {
+	bool is_ch2 = ((uint32_t)channel == (uint32_t)mbox_ch2.channel_id);
+	bool is_ch3 = ((uint32_t)channel == (uint32_t)mbox_ch3.channel_id);
 	bool is_ch4 = ((uint32_t)channel == (uint32_t)mbox_ch4.channel_id);
 	bool is_ch5 = ((uint32_t)channel == (uint32_t)mbox_ch5.channel_id);
 	const void *data;
@@ -82,6 +116,21 @@ static void mbox_rx_callback(const struct device *dev, mbox_channel_id_t channel
 
 	ARG_UNUSED(dev);
 	ARG_UNUSED(user_data);
+
+	/* consumer_ch2/ch3：8 B 最小帧，先收进单槽，由常驻线程回 ACK。 */
+	if (is_ch2 || is_ch3) {
+		int idx = is_ch2 ? 0 : 1;
+
+		if (msg == NULL || msg->data == NULL ||
+		    msg->size < sizeof(struct mbox_test_probe)) {
+			probe_ok[idx] = false;
+			return;
+		}
+		memcpy(probe_frame[idx], msg->data, sizeof(struct mbox_test_probe));
+		probe_pending[idx] = true;
+		k_sem_give(&probe_sem);
+		return;
+	}
 
 	if (!is_ch4 && !is_ch5) {
 		return;
@@ -125,6 +174,18 @@ static void mbox_rx_callback(const struct device *dev, mbox_channel_id_t channel
 					fifo_rx_snapshot = 0;
 					fifo_drop_snapshot = 0;
 					fifo_done = false;
+				} else if (v2->seq == MBOX_V2_CASE_BIG) {
+					big_active = true;
+					big_done = false;
+					memset(big, 0, sizeof(big));
+					memset(&big_result, 0, sizeof(big_result));
+					big_result.stat = MBOX_V2_ST_TIMEOUT;
+				} else if (v2->seq == MBOX_V2_CASE_RTC) {
+					rtc_advance = -1;
+					rtc_e1 = 0;
+					rtc_e2 = 0;
+					rtc_bad = 0;
+					rtc_count = 0;
 				}
 				return;
 			case MBOX_V2_OP_FIFO_PREP:
@@ -139,6 +200,25 @@ static void mbox_rx_callback(const struct device *dev, mbox_channel_id_t channel
 					} else {
 						fifo_rx_count++;
 					}
+				}
+				return;
+			case MBOX_V2_OP_DATA:
+			case MBOX_V2_OP_DONE:
+				if (is_ch4 && big_active) {
+					memcpy(big_frame, data,
+					       MIN(len, (uint32_t)sizeof(big_frame)));
+					big_pending_op = v2->op;
+					big_pending = true;
+					k_sem_give(&big_sem);
+				}
+				return;
+			case MBOX_V2_OP_TS:
+				if (is_ch4) {
+					memcpy(big_frame, data,
+					       MIN(len, (uint32_t)sizeof(big_frame)));
+					big_pending_op = v2->op;
+					big_pending = true;
+					k_sem_give(&big_sem);
 				}
 				return;
 			default:
@@ -295,6 +375,191 @@ static void fifo_sequence(void)
 		fifo_rx_snapshot, fifo_drop_snapshot, rc);
 }
 
+/* ---------------------------------------------------------------- big CRC */
+
+static int send_v2_ch5(const struct mbox_test_msg_v2 *m)
+{
+	struct mbox_msg msg = { .data = (void *)m, .size = sizeof(*m) };
+
+	return mbox_send_dt(&mbox_ch5, &msg);
+}
+
+static void rtc_process(const struct mbox_test_msg_v2 *req);
+
+static void big_process(void)
+{
+	struct mbox_test_msg_v2 m;
+	uint8_t op;
+
+	unsigned int key = irq_lock();
+
+	if (!big_pending) {
+		irq_unlock(key);
+		return;
+	}
+	memcpy(&m, big_frame, sizeof(m));
+	op = big_pending_op;
+	big_pending = false;
+	irq_unlock(key);
+
+	if (op == MBOX_V2_OP_DATA) {
+		uint32_t off = m.seq * (uint32_t)MBOX_TEST_V2_DATA_LEN;
+		struct mbox_test_msg_v2 ack = {
+			.magic = MBOX_TEST_MAGIC_V2,
+			.op = MBOX_V2_OP_ACK,
+			.seq = m.seq,
+		};
+
+		if (off >= MBOX_BIG_CRC_TOTAL) {
+			big_result.stat = MBOX_V2_ST_SEQ;
+			return;
+		}
+
+		uint32_t n = MIN((uint32_t)MBOX_TEST_V2_DATA_LEN,
+				 (uint32_t)MBOX_BIG_CRC_TOTAL - off);
+
+		memcpy(&big[off], m.payload, n);
+		for (uint32_t i = 0; i < n; i++) {
+			if (big[off + i] != MBOX_BIG_CRC_PATTERN(off + i)) {
+				big_result.pattern_err++;
+			}
+		}
+		big_result.got += n;
+		/* ACK status 用布尔化结果，避免 pattern_err>255 时 uint8 截断为 0。 */
+		ack.status = (big_result.pattern_err != 0) ? MBOX_V2_ST_PATTERN
+							   : MBOX_V2_ST_OK;
+		ack.aux = big_result.got;
+		if (send_v2_ch5(&ack) != 0) {
+			big_result.ack_err++;
+		}
+	} else if (op == MBOX_V2_OP_DONE) {
+		struct mbox_test_msg_v2 stat = {
+			.magic = MBOX_TEST_MAGIC_V2,
+			.op = MBOX_V2_OP_STAT,
+			.seq = MBOX_BIG_CRC_CHUNKS,
+		};
+		uint32_t crc = mbox_test_crc32(big, MBOX_BIG_CRC_TOTAL, 0);
+		uint32_t verdict = MBOX_V2_ST_OK;
+
+		if (big_result.got != MBOX_BIG_CRC_TOTAL) {
+			verdict = MBOX_V2_ST_SEQ;
+		} else if (big_result.pattern_err != 0) {
+			verdict = MBOX_V2_ST_PATTERN;
+		}
+
+		stat.status = (uint8_t)verdict;
+		stat.aux = crc;
+		memcpy(&stat.payload[0], &big_result.got, 4);
+		memcpy(&stat.payload[4], &big_result.pattern_err, 4);
+		memcpy(&stat.payload[8], &big_result.ack_err, 4);
+		(void)send_v2_ch5(&stat);
+
+		key = irq_lock();
+		big_result.crc = crc;
+		big_result.stat = verdict;
+		big_done = true;
+		big_active = false;
+		irq_unlock(key);
+	} else if (op == MBOX_V2_OP_TS) {
+		rtc_process(&m);
+	}
+}
+
+/* ------------------------------------------------------------ consumer probes */
+
+static void probe_process(void)
+{
+	for (int idx = 0; idx < 2; idx++) {
+		uint8_t frame[sizeof(struct mbox_test_probe)];
+		const struct mbox_dt_spec *spec = (idx == 0) ? &mbox_ch2 : &mbox_ch3;
+		struct mbox_test_probe ack;
+		bool valid;
+
+		unsigned int key = irq_lock();
+
+		if (!probe_pending[idx]) {
+			irq_unlock(key);
+			continue;
+		}
+		memcpy(frame, probe_frame[idx], sizeof(frame));
+		probe_pending[idx] = false;
+		irq_unlock(key);
+
+		const struct mbox_test_probe *req = (const void *)frame;
+
+		valid = (req->magic == MBOX_TEST_MAGIC_V2) &&
+			(req->op == MBOX_V2_OP_ECHO);
+		ack.magic = MBOX_TEST_MAGIC_V2;
+		ack.op = MBOX_V2_OP_ACK;
+		ack.status = valid ? MBOX_V2_ST_OK : MBOX_V2_ST_ARG;
+		ack.seq = req->seq;
+
+		struct mbox_msg msg = { .data = &ack, .size = sizeof(ack) };
+		int rc = mbox_send_dt(spec, &msg);
+
+		probe_count[idx]++;
+		probe_ok[idx] = (rc == 0) && valid;
+	}
+}
+
+/* -------------------------------------------------------------- RTC sync */
+
+#if defined(CONFIG_RTC)
+static uint32_t rtc_epoch(const struct rtc_time *tm)
+{
+	return mbox_test_epoch(tm->tm_year + 1900, tm->tm_mon, tm->tm_mday,
+			       tm->tm_hour, tm->tm_min, tm->tm_sec);
+}
+#endif
+
+static void rtc_process(const struct mbox_test_msg_v2 *req)
+{
+	struct mbox_test_msg_v2 ack = {
+		.magic = MBOX_TEST_MAGIC_V2,
+		.op = MBOX_V2_OP_TS,
+		.seq = req->seq,
+	};
+	uint32_t e1 = 0;
+	uint32_t e2 = 0;
+	uint32_t bad = 0;
+	int32_t advance = -1;
+
+#if defined(CONFIG_RTC)
+	const struct device *rtc = DEVICE_DT_GET(DT_NODELABEL(rtc));
+	struct rtc_time tm;
+
+	if (!device_is_ready(rtc)) {
+		bad++;
+	} else {
+		if (rtc_get_time(rtc, &tm) != 0) {
+			bad++;
+		} else {
+			e1 = rtc_epoch(&tm);
+		}
+		k_msleep(300);
+		if (rtc_get_time(rtc, &tm) != 0) {
+			bad++;
+		} else {
+			e2 = rtc_epoch(&tm);
+			advance = (int32_t)e2 - (int32_t)e1;
+		}
+	}
+#else
+	bad++;
+#endif
+
+	ack.status = (uint8_t)bad;
+	ack.aux = e1;
+	memcpy(&ack.payload[0], &advance, 4);
+	(void)send_v2_ch5(&ack);
+
+	rtc_advance = advance;
+	rtc_e1 = e1;
+	rtc_e2 = e2;
+	rtc_bad = bad;
+	rtc_count++;
+}
+
 static void resident_entry(void *p1, void *p2, void *p3)
 {
 	ARG_UNUSED(p1);
@@ -302,8 +567,14 @@ static void resident_entry(void *p1, void *p2, void *p3)
 	ARG_UNUSED(p3);
 
 	for (;;) {
-		if (k_sem_take(&fifo_arm_sem, K_MSEC(50)) == 0) {
+		if (k_sem_take(&big_sem, K_MSEC(50)) == 0) {
+			big_process();
+		}
+		if (k_sem_take(&fifo_arm_sem, K_NO_WAIT) == 0) {
 			fifo_sequence();
+		}
+		if (k_sem_take(&probe_sem, K_NO_WAIT) == 0) {
+			probe_process();
 		}
 		basic_poll();
 	}
@@ -332,6 +603,18 @@ static int mbox_target_init(void)
 		LOG_ERR("[TGT] register ch5 callback failed: %d", rc);
 	}
 
+	/* consumer_ch2/ch3（espi1 / vuart1）：本镜像无其它 consumer 使用。 */
+	rc = mbox_register_callback(mbox_ch2.dev, mbox_ch2.channel_id,
+				    mbox_rx_callback, NULL);
+	if (rc != 0) {
+		LOG_ERR("[TGT] register ch2 callback failed: %d", rc);
+	}
+	rc = mbox_register_callback(mbox_ch3.dev, mbox_ch3.channel_id,
+				    mbox_rx_callback, NULL);
+	if (rc != 0) {
+		LOG_ERR("[TGT] register ch3 callback failed: %d", rc);
+	}
+
 	rc = mbox_set_enabled(mbox_ch4.dev, mbox_ch4.channel_id, true);
 	if (rc != 0) {
 		LOG_ERR("[TGT] enable ch4 failed: %d", rc);
@@ -339,6 +622,14 @@ static int mbox_target_init(void)
 	rc = mbox_set_enabled(mbox_ch5.dev, mbox_ch5.channel_id, true);
 	if (rc != 0) {
 		LOG_ERR("[TGT] enable ch5 failed: %d", rc);
+	}
+	rc = mbox_set_enabled(mbox_ch2.dev, mbox_ch2.channel_id, true);
+	if (rc != 0) {
+		LOG_ERR("[TGT] enable ch2 failed: %d", rc);
+	}
+	rc = mbox_set_enabled(mbox_ch3.dev, mbox_ch3.channel_id, true);
+	if (rc != 0) {
+		LOG_ERR("[TGT] enable ch3 failed: %d", rc);
 	}
 
 	k_thread_create(&resident_td, resident_stack,
@@ -410,6 +701,79 @@ void mbox_target_get_fifo(uint32_t *rx, uint32_t *drop)
 	}
 	if (drop != NULL) {
 		*drop = fifo_drop_snapshot;
+	}
+	irq_unlock(key);
+}
+
+int mbox_target_wait_big(uint32_t timeout_ms)
+{
+	int64_t deadline = k_uptime_get() + timeout_ms;
+
+	for (;;) {
+		unsigned int key = irq_lock();
+		bool done = big_done;
+
+		irq_unlock(key);
+		if (done) {
+			return 0;
+		}
+		if (k_uptime_get() >= deadline) {
+			return -ETIMEDOUT;
+		}
+		k_msleep(10);
+	}
+}
+
+void mbox_target_get_big(struct mbox_target_big_result *out)
+{
+	unsigned int key = irq_lock();
+
+	*out = big_result;
+	irq_unlock(key);
+}
+
+void mbox_target_get_probe(int idx, uint32_t *count, bool *ok)
+{
+	unsigned int key = irq_lock();
+
+	if (idx < 0 || idx > 1) {
+		irq_unlock(key);
+		if (count != NULL) {
+			*count = 0;
+		}
+		if (ok != NULL) {
+			*ok = false;
+		}
+		return;
+	}
+	if (count != NULL) {
+		*count = probe_count[idx];
+	}
+	if (ok != NULL) {
+		*ok = probe_ok[idx];
+	}
+	irq_unlock(key);
+}
+
+void mbox_target_get_rtc(int32_t *advance, uint32_t *e1, uint32_t *e2,
+			 uint32_t *bad, uint32_t *count)
+{
+	unsigned int key = irq_lock();
+
+	if (advance != NULL) {
+		*advance = rtc_advance;
+	}
+	if (e1 != NULL) {
+		*e1 = rtc_e1;
+	}
+	if (e2 != NULL) {
+		*e2 = rtc_e2;
+	}
+	if (bad != NULL) {
+		*bad = rtc_bad;
+	}
+	if (count != NULL) {
+		*count = rtc_count;
 	}
 	irq_unlock(key);
 }

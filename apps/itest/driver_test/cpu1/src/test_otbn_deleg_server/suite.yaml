@@ -24,15 +24,22 @@ core: primary
 sources:
   - otbn_deleg_init.c
   - otbn_delegation_test.c
+  - otbn_delegation_rsa.c
+  - otbn_delegation_slot.c
+  - otbn_slot_race.c
+  - otbn_deleg_arena.c
 includes:
   - .
-conf: []
+conf:
+  - conf/otbn_slot.conf
 overlay: []
 defines: []
 capabilities: []
 
 suites:
   - name: otbn_deleg
+    display: alone
+  - name: otbn_slot
     display: alone
 
 execution:
@@ -41,12 +48,8 @@ execution:
   reset_after: none
   timeout_ms: 300000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run otbn_deleg`：本核本地矩阵全部 PASS，且 cpu2 侧代理矩阵同步 PASS。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 
@@ -58,8 +61,17 @@ budget:
   shmem_bytes: 0
 
 adaptations:
-  - 只迁 case_default 主矩阵：TU 取 tests/src/otbn_delegation_test.c（协议头平铺），bench/soak/rsa/slot/iso 等编译期变体未迁。
+  - 只迁 case_default 主矩阵：TU 取 tests/src/otbn_delegation_test.c（协议头平铺），bench/soak/iso 等编译期变体未迁；rsa/slot 于 2026-11-27 补回（见下）。
   - 原 cpu1_target_otbn_delegation_test/src/main.c 删除：ls_otbn_delegation_server_init() 移入 otbn_deleg_init.c 的 SYS_INIT(APPLICATION,10)，zt_init/zt_run_all 由 itest 框架与 ztest shell 取代。
   - prj.conf 前半段是 itest cpu1 基线（ZTEST_SHELL/SHELL/PICOLIBC），mbedtls/OTBN 段与 projects/otbn_delegation_test/cpu1_target_otbn_delegation_test/prj.conf 一致（DELEGATION_SERVER + 本地 OTBN ECDSA ALT）。
   - 原 app.overlay 的 gpio_toggle.dtsi（PA05/PA07 翻转线程）未迁入：itest 镜像不编 gpio_toggle.c，本矩阵不依赖该引脚。
   - mbox 消费者序号沿用 crypto_test 平台布局（perf_ch5..9 + itest_ctrl=10），与 cpuN/src/itest/CMakeLists.txt 的 ITEST_CTRL_CHANNEL_INDEX 成对。
+  - 栈压缩（2026-11-27，按实测峰值；不改判据）：线程栈 8192→4096——neg_stks 8×（峰值 2336 B）、conc_stk a/b（峰值 940 B）、probe_stk、mb_probe_stk（峰值 940 B）。.noinit 由 ~96 KiB 降到 ~48 KiB（neg_stks 符号 0x11400→0x9400），cpu1 RAM 412→368 KiB；otbn_deleg 上板 25/25 PASS。恢复方式：把上述常量改回 8192。
+  - 共享栈 arena（2026-11-27，续上文；不改判据、不删用例）：把 conc_stk a/b、probe_stk、mb_probe_stk、neg_stks 共 11 条静态栈合并为 2 槽 × 4096 的共享 arena（otbn_deleg_arena.c，2 槽）；线程结束经 k_thread_join 确认后才归还槽位，超时未 join 的线程不归还（安全规则）。NEG_JOBS 8→2（= 槽数，负例串行执行）。本包 .noinit 52096→9472 B（−41.6 KiB），.bss 线程/作业表 3288→694 B；用例数 25 不变。每个 worker join 后打印 `INFO stack_peak` 行（what/slot/used/unused/of 字段），供后续上板确认 4 KiB 是否够。恢复方式：恢复离散 K_THREAD_STACK_DEFINE / neg_stks 并为每条栈改回原尺寸。
+  - RSA 补回（2026-11-27，来源 projects/otbn_delegation_test/tests/src/otbn_delegation_rsa.c）：r01/r02/r03/r04/r90 共 5 例。本 TU 不定义 ZTEST_SUITE，ZTEST(otbn_deleg, r*) 挂到 otbn_delegation_test.c 已定义的同一 otbn_deleg 套件（避免重复 suite 节点链接冲突），故 otbn_deleg = 25 + 5 = 30 例。判据未改。依赖的 CONFIG_MBEDTLS_LINKEDSEMI_OTBN_RSA_MBOX=y 与 CONFIG_MBEDTLS_RSA_LINKEDSEMI_OTBN_ALT=y 已在平台 prj.conf。r90 的 8 KiB 专用探针栈改为复用共享 arena（client 槽）；r90 掩码 otbn_crypto 通道后在末尾 `mbox_set_enabled(true)` 恢复，使同 suite 内排在其后的 t* 项仍可用代理；若上板证明恢复不安全，回退为改名 z90_* 排到 t91 之后并在此登记。
+  - 私钥槽补回（2026-11-27，来源 projects/otbn_delegation_test/tests/src/otbn_delegation_slot.c）：s01–s18 共 18 例（s12 已并回，见下方条目），独立 suite otbn_slot。原 2×8 KiB（client conc）/8 KiB（server race）专用栈改为复用共享 arena（不新增静态栈，峰值由上板 `INFO stack_peak` 确认）。slot 驱动经包 conf/otbn_slot.conf 打开 CONFIG_MBEDTLS_LINKEDSEMI_OTBN_ECDSA_SLOT_MBOX=y + CONFIG_LS_OTBN_ECDSA_SLOT_MBOX_COUNT=8；服务端槽 0..3 注册从原 test_main 移入 otbn_deleg_init.c。向量走 static const（flash）。合计 otbn_deleg 30 + otbn_slot 18 = 48 例。
+  - t16d / t90 不启用（2026-11-27 决策）：t16d 在 client 全局 CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION=y 下 plain API 已是代理，退化成“代理 vs 代理”，失去原意；t90 的“屏蔽通道”行为与 r90 重复，plain API 路径已由现有 delegation 用例覆盖。两项源码保留、宏门控不打开。
+  - slot s08 适配（2026-11-27，统一验证修复）：itest 镜像为省 ROM 只编 P256/P384/SM2，CONFIG_MBEDTLS_ECP_DP_SECP521R1_ENABLED=n；s08 原直接 group_load(P521) 断言 0，统一镜像报 "load P521 failed: -20096"。改为：P521 未编入时按 t10 同法合成 group 身份（id=P521,nbits=521），仍断言一次越白名单签名返回 LS_OTBN_ERR_NOSUPP；判据不变。P521 编入时仍走真实 group_load。恢复方式：删除 #if 分支恢复原 group_load（需同时开启 P521）。
+  - slot s12 修复（2026-11-27，统一验证修复）：s12_server_race 由共享 arena 的 4 KiB 槽改为独立 8 KiB 栈（race_stack/race_thread，server-only）。根因：race_worker 反复走 ls_otbn_ecdsa_key_slot_register -> slot_key_validate -> mbedtls_ecp_group_load，栈需求超过 4 KiB；原 case_slot 一直用 8 KiB 且上板 PASS，改到 4K arena 后统一镜像在 s12 挂起（itest 看门狗触发后 panic）。成本：该栈（现 4 KiB）随 s12 留在本包（cpu1 .noinit +4224 B）；join 后打印 `INFO stack_peak ... of=8192` 供上板确认峰值。恢复方式：改回 arena 槽（需先证明峰值 <4K）。
+  - s12 并回本包（2026-11-30，恢复条件已满足）：此前独立 manual 包 test_otbn_race 因其 class 会把整个 otbn_deleg 组拖成 manual 而拆出。根因（服务端本地 sign 经 otbn_lock 长时间等待、超过看门狗）已由两项修复消除：cpu1 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占，delegation server 不再被饿死）与 `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`（session/代理等待有界）。实测：含修复固件单跑 `itest run otbn_race` 两次 PASS（0.101 s / 0.098 s，stack used 364~412 B/4096），故 s12 回到 otbn_slot（safe），独立包 test_otbn_race 删除。恢复方式：若再出现 run-all 挂死，按 11-27 原方案改回独立 manual 包。
+  - 角色专属用例恢复两核对称注册（2026-11-27）：slot/rsa 的角色分支恢复 `#if 角色 ... #else ztest_test_skip();`，两核都注册该用例（一个跑、一个 SKIP）。组 verdict 因角色 SKIP 判 INCOMPLETE（0 FAIL）是已知框架记账口径（按核 catalog 计缺失），比“错误核不注册”导致的跨核 unknown/missing 更好。恢复条件：框架按 (group, core) 期望集计算后，可改为对核不注册。

@@ -29,7 +29,8 @@ includes:
   - .
 conf:
   - conf/mbox.conf
-overlay: []
+overlay:
+  - overlay/mbox.overlay
 defines: []
 capabilities: []
 
@@ -45,16 +46,13 @@ execution:
   reset_after: none
   timeout_ms: 60000
 
-status: blocked
-blocked_reason: |
-  迁移中：静态适配已完成，按任务要求只产出到 tmp/pack_staging，尚未编译与上板验证。
-unblock_conditions:
-  - 上板 `itest run mbox` 通过：cpu1 mbox_target 三条用例 PASS，且 cpu2 mbox_ctrl 三条用例 PASS。
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 budget:
-  rom_kb: 8
-  ram_kb: 4
+  rom_kb: 10
+  ram_kb: 8
   stack_bytes: 2048
   mbox_channels: 0
   shmem_bytes: 0
@@ -66,3 +64,7 @@ adaptations:
   - 每个 case 由 controller 先发 V2 RESET 帧（seq=case 标记）清零记账，使 ztest 用例执行顺序不影响判据。
   - fifo_full 的 controller 突发以 target 的 V2 ACK 为握手点，替代旧工程固定 500/800 ms 的盲等。
   - invalid 的 size=0 观察项不再实际发送（会复用 FIFO 陈旧槽位、可被误计为 basic 帧），只保留只读的 mtu_get 观察日志。
+  - 2026-11-27 功能补回（C，用户 P0）：新增 `big_payload_crc`、`big_crc_chunk_ack`、`consumer_ch2`、`consumer_ch3`、`rtc_read_advances`（target 3→8 例）。实现：常驻线程增加 4 KiB 分片重组 + CRC32、consumer ch2/ch3 8 B ECHO/ACK、RTC TS 应答；新增 `big[4096]` 与单槽帧缓冲（约 +4.2 KiB .bss）。判据沿用 projects/mbox_test 同名项，未放宽。
+  - 跳过 `consumer_ch1`（有替代覆盖，非删除）：ch1=`mbox_consumer_otbn_crypto` 被 OTBN delegation 端到端占用（`otbn_deleg` 组），不能共存。替代覆盖=`otbn_deleg` 组；恢复方式=改在 otbn_deleg 不在镜像的独立构建中测 ch1。
+  - 跳过 `consumer_same_channel_bidir` / `consumer_ch5_short_frame`（有替代覆盖，非删除）：ch4/ch5 被现有 basic/fifo_full 与 cpu2 `echo_peer` 占用；本轮仅为 big_crc/RTC 增加 `echo_peer_stop/resume` 的组级让路，未改变 ch4/ch5 的短帧/双向契约测试。替代覆盖=现有 basic/fifo_full + echo_peer；恢复方式=在独占镜像中运行 projects/mbox_test 的 consumers case。
+  - RTC 归属（2026-11-27 A 方案）：RTC 由 **cpu1 独占**；本包 `conf/mbox.conf` 增加 CONFIG_RTC/CONFIG_RTC_LS，`overlay/mbox.overlay` 打开 `&rtc`；cpu2 不再打开 `&rtc`/编入 rtc_ls（避免 IRQ16 抢占导致 cpu1 rtc_ls 的 alarm_fires 失败）。cpu1 的 `rtc_read_advances` 保留；cpu2 的 rtc_sync 用例改为向 cpu1 取时间戳。

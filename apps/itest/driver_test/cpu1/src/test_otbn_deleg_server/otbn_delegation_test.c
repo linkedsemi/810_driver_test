@@ -102,6 +102,8 @@
 
 /* ZT_INFO comes from the 810 common ztest glue; this TU must include it. */
 #include "ztest_glue.h"
+/* Shared worker-thread stack arena (also used by the RSA and slot TUs). */
+#include "otbn_deleg_arena.h"
 
 /*
  * Deterministic 32-byte digest. Same value for both cores; the delegated and
@@ -426,14 +428,10 @@ static void genkey_job_thread(void *p1, void *p2, void *p3)
 	k_sem_give(&j->done);
 }
 
-#define CONC_STACK 8192
-static K_THREAD_STACK_DEFINE(conc_stk_a, CONC_STACK);
-static K_THREAD_STACK_DEFINE(conc_stk_b, CONC_STACK);
-
 static void assert_concurrent_genkey(mbedtls_ecp_group_id gid)
 {
 	static struct genkey_job ja, jb;
-	static struct k_thread ta, tb;
+	int sa, sb;
 	int ok_a, ok_b;
 
 	DELEG_GATE();
@@ -442,13 +440,32 @@ static void assert_concurrent_genkey(mbedtls_ecp_group_id gid)
 	ja.gid = jb.gid = gid;
 	ja.rc = jb.rc = -1;
 
-	k_thread_create(&ta, conc_stk_a, CONC_STACK, genkey_job_thread, &ja,
-			NULL, NULL, K_PRIO_PREEMPT(6), 0, K_NO_WAIT);
-	k_thread_create(&tb, conc_stk_b, CONC_STACK, genkey_job_thread, &jb,
-			NULL, NULL, K_PRIO_PREEMPT(6), 0, K_NO_WAIT);
+	/* Two threads at once -> the only item that needs both arena slots. */
+	sa = otbn_worker_slot_alloc();
+	sb = (sa >= 0) ? otbn_worker_slot_alloc() : -1;
+	if (sa < 0 || sb < 0) {
+		if (sa >= 0) {
+			otbn_worker_slot_release(sa);
+		}
+		if (sb >= 0) {
+			otbn_worker_slot_release(sb);
+		}
+		zassert_true(false,
+			"no free worker stack slot (leaked by a timeout?)");
+		return;
+	}
 
-	ok_a = k_sem_take(&ja.done, K_MSEC(8000));
-	ok_b = k_sem_take(&jb.done, K_MSEC(8000));
+	k_thread_create(otbn_worker_thread(sa), otbn_worker_stack(sa), otbn_worker_stack_size(),
+			genkey_job_thread, &ja, NULL, NULL, K_PRIO_PREEMPT(6), 0,
+			K_NO_WAIT);
+	k_thread_create(otbn_worker_thread(sb), otbn_worker_stack(sb), otbn_worker_stack_size(),
+			genkey_job_thread, &jb, NULL, NULL, K_PRIO_PREEMPT(6), 0,
+			K_NO_WAIT);
+
+	ok_a = otbn_worker_wait_and_recycle(sa, &ja.done, K_MSEC(8000),
+				       "t15_concurrent_genkey/a");
+	ok_b = otbn_worker_wait_and_recycle(sb, &jb.done, K_MSEC(8000),
+				       "t15_concurrent_genkey/b");
 
 	ZT_INFO("concurrent_genkey", "gid=%d,a_done=%d,b_done=%d,rc=%d/%d",
 		(int)gid, ok_a == 0, ok_b == 0, ja.rc, jb.rc);
@@ -718,35 +735,42 @@ static void neg_job_thread(void *p1, void *p2, void *p3)
 }
 
 /*
- * Each negative item gets its OWN k_thread object and stack (no reuse): reusing
- * a single static thread across items was suspected of the sched.c:486
- * "aborted _current back from dead" assert; this removes the test-side suspect.
+ * Negative jobs borrow arena slots like every other worker. They run strictly
+ * one at a time (each item blocks on its completion semaphore before the next
+ * starts), so a job record per arena slot is enough: NEG_JOBS == OTBN_ARENA_SLOTS.
+ * A record is only ever touched by the worker owning the SAME arena slot, so
+ * two records cannot alias even if two negatives were ever in flight.
+ *
+ * (History: items used to get a dedicated k_thread + stack each because
+ * reusing a single static thread across items was suspected of the sched.c:486
+ * "aborted _current back from dead" assert. The arena recycles slots now, but
+ * only after k_thread_join() confirms the previous thread is fully dead, which
+ * removes that hazard; see otbn_worker_wait_and_recycle().)
  */
-#define NEG_JOBS 8
+#define NEG_JOBS OTBN_ARENA_SLOTS
 static struct neg_job neg_jobs[NEG_JOBS];
-static struct k_thread neg_thr[NEG_JOBS];
-static K_THREAD_STACK_ARRAY_DEFINE(neg_stks, NEG_JOBS, 8192);
-static unsigned neg_seq;
 
 static void assert_neg_bounded(enum neg_op op, mbedtls_ecp_group_id gid,
 			       const char *what, const char *test_name)
 {
-	unsigned i = neg_seq++;
 	struct neg_job *j;
-	int got;
+	int slot, got;
 
 	DELEG_GATE();
-	zassert_true(i < NEG_JOBS, "too many negative jobs (%u)", i);
-	j = &neg_jobs[i];
+	slot = otbn_worker_slot_alloc();
+	zassert_true(slot >= 0,
+		"no free worker stack slot (leaked by a timeout?)");
+	j = &neg_jobs[slot];
 	k_sem_init(&j->done, 0, 1);
 	j->op = op;
 	j->gid = gid;
 	j->rc = 0x7FFFFFFF;
 
-	k_thread_create(&neg_thr[i], neg_stks[i], 8192, neg_job_thread, j,
-			NULL, NULL, K_PRIO_PREEMPT(7), 0, K_NO_WAIT);
+	k_thread_create(otbn_worker_thread(slot), otbn_worker_stack(slot), otbn_worker_stack_size(),
+			neg_job_thread, j, NULL, NULL, K_PRIO_PREEMPT(7), 0,
+			K_NO_WAIT);
 
-	got = k_sem_take(&j->done, K_MSEC(5000));
+	got = otbn_worker_wait_and_recycle(slot, &j->done, K_MSEC(5000), test_name);
 
 	/* Tag the line with the test name (ZT_INFO contract) so the report and the
 	 * independent-expectation checker get rc for this item. */
@@ -905,7 +929,15 @@ ZTEST(otbn_deleg, t16d_mbedtls_and_explicit_agree)
  * client's channel is disabled (and in case_no_server the peer is absent), so
  * it FAILS -- which is exactly the "client blocks forever" defect.
  */
+/* Normal proxy round-trip must answer quickly; the masked-channel bound
+ * follows the platform request timeout (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS). */
 #define PROXY_PROBE_TIMEOUT_MS 3000
+#ifdef CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
+#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS)
+#else
+#define OTBN_PROXY_BOUND_MS 120000
+#endif
+#define PROXY_BOUND_TIMEOUT_MS (OTBN_PROXY_BOUND_MS + 10000)
 
 struct proxy_probe {
 	struct k_sem done;
@@ -923,13 +955,10 @@ static void proxy_probe_thread(void *p1, void *p2, void *p3)
 	k_sem_give(&pp->done);
 }
 
-static K_THREAD_STACK_DEFINE(probe_stk, 8192);
-
 ZTEST(otbn_deleg, t80_proxy_responds_within_timeout)
 {
 	static struct proxy_probe pp;
-	static struct k_thread pt;
-	int got;
+	int slot, got;
 
 	k_sem_init(&pp.done, 0, 1);
 	pp.rc = -1;
@@ -952,10 +981,16 @@ ZTEST(otbn_deleg, t80_proxy_responds_within_timeout)
 	}
 #endif
 
-	k_thread_create(&pt, probe_stk, 8192, proxy_probe_thread, &pp, NULL, NULL,
-			K_PRIO_PREEMPT(7), 0, K_NO_WAIT);
+	slot = otbn_worker_slot_alloc();
+	zassert_true(slot >= 0,
+		"no free worker stack slot (leaked by a timeout?)");
+	k_thread_create(otbn_worker_thread(slot), otbn_worker_stack(slot), otbn_worker_stack_size(),
+			proxy_probe_thread, &pp, NULL, NULL, K_PRIO_PREEMPT(7), 0,
+			K_NO_WAIT);
 
-	got = k_sem_take(&pp.done, K_MSEC(PROXY_PROBE_TIMEOUT_MS));
+	got = otbn_worker_wait_and_recycle(slot, &pp.done,
+				      K_MSEC(PROXY_PROBE_TIMEOUT_MS),
+				      "t80_proxy_responds_within_timeout");
 
 	ZT_INFO("proxy_probe", "responded=%d,rc=%d,timeout_ms=%d",
 		got == 0, pp.rc, PROXY_PROBE_TIMEOUT_MS);
@@ -983,7 +1018,7 @@ ZTEST(otbn_deleg, t80_proxy_responds_within_timeout)
  *      is off; asserted at compile time below), so the crypto cannot be local OTBN.
  *   2. With the client's otbn_crypto channel masked, the plain-name genkey must
  *      NOT succeed: the forwarder blocks on the reply until
- *      DELEGATE_REPLY_TIMEOUT_MS and then returns non-zero, whereas software
+ *      CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS and then returns non-zero, whereas software
  *      ECDSA would return a valid key at once and PASS this item -- so a silent
  *      software fallback is caught here.
  *
@@ -1008,9 +1043,7 @@ ZTEST(otbn_deleg, t90_plain_api_mailbox_bound)
 {
 #if defined(CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION)
 	static struct proxy_probe pp;
-	static struct k_thread pt;
-	static K_THREAD_STACK_DEFINE(mb_probe_stk, 8192);
-	int got;
+	int slot, got;
 
 	DELEG_GATE();
 
@@ -1025,18 +1058,24 @@ ZTEST(otbn_deleg, t90_plain_api_mailbox_bound)
 
 	k_sem_init(&pp.done, 0, 1);
 	pp.rc = 0x7FFFFFFF;
-	k_thread_create(&pt, mb_probe_stk, 8192, proxy_probe_thread, &pp,
-			NULL, NULL, K_PRIO_PREEMPT(7), 0, K_NO_WAIT);
-	got = k_sem_take(&pp.done, K_MSEC(PROXY_PROBE_TIMEOUT_MS));
+	slot = otbn_worker_slot_alloc();
+	zassert_true(slot >= 0,
+		"no free worker stack slot (leaked by a timeout?)");
+	k_thread_create(otbn_worker_thread(slot), otbn_worker_stack(slot), otbn_worker_stack_size(),
+			proxy_probe_thread, &pp, NULL, NULL, K_PRIO_PREEMPT(7), 0,
+			K_NO_WAIT);
+	got = otbn_worker_wait_and_recycle(slot, &pp.done,
+				      K_MSEC(PROXY_BOUND_TIMEOUT_MS),
+				      "t90_plain_api_mailbox_bound");
 
 	ZT_INFO("mailbox_bound", "returned=%d,rc=%d,timeout_ms=%d",
-		got == 0, pp.rc, PROXY_PROBE_TIMEOUT_MS);
+		got == 0, pp.rc, PROXY_BOUND_TIMEOUT_MS);
 
 	/* The forwarder must give up (non-zero) once the reply cannot arrive. */
 	zassert_equal(got, 0,
 		"plain-name genkey did not return within %d ms after the channel "
 		"was masked (forwarder should time out, not block forever)",
-		PROXY_PROBE_TIMEOUT_MS);
+		PROXY_BOUND_TIMEOUT_MS);
 	zassert_true(pp.rc != 0,
 		"plain mbedtls_ecdsa_genkey() returned rc=%d with the otbn_crypto "
 		"channel masked -- it is NOT bound to the mailbox (software?)",

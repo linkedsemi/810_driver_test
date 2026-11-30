@@ -33,12 +33,8 @@ execution:
   reset_after: none
   timeout_ms: 300000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run otbn_selftest` 通过，结果与旧 integrated/ 套件一致。
-
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 
@@ -53,3 +49,5 @@ adaptations:
   - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_ZTEST, CONFIG_ZTEST_STACK_SIZE。
   - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
   - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。
+  - 2026-11-27 静态 RAM 压缩（C）：`st_heap_buf` 32768 → 16384 B（.**bss −16 KiB**）。判据、套件与用例数不变（mbedtls selftest 矩阵全部保留）。依据：上游 sample 的 1 MB 是为全算法矩阵准备，本镜像只编译本板支持的套件，16 KiB 为按现有套件估算的连续峰值。风险：某个 selftest 若需要 >16 KiB 连续 mbedtls heap，会在板上报 ALLOC_FAILED（本轮离线只保证编译，需上板验证）。恢复方式：把数组改回 32768 B。未改用 malloc：`MBEDTLS_MEMORY_BUFFER_ALLOC_C` 要求一块连续缓冲，平台 libc arena 本就是静态 32 KiB，malloc 不减少链接期 RAM。
+

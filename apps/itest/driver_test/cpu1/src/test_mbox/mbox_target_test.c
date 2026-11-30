@@ -18,6 +18,7 @@
 
 #include "mbox_test_protocol.h"
 #include "mbox_target_state.h"
+#include "ztest_glue.h"
 
 LOG_MODULE_REGISTER(mbox_tgt_test, LOG_LEVEL_INF);
 
@@ -83,6 +84,108 @@ ZTEST(mbox_target, fifo_full)
 	zassert_equal(drop, 0, "drop=%u", drop);
 
 	LOG_INF("[TGT] fifo_full: drained=%u drop=%u", rx, drop);
+}
+
+/* ---------------------------------------------------------------- 4 KiB CRC */
+
+/* 4096 B pattern 的期望 CRC32（不额外驻留 4 KiB 缓冲）。 */
+static uint32_t pattern_crc32(void)
+{
+	uint32_t crc = ~0u;
+
+	for (uint32_t n = 0; n < MBOX_BIG_CRC_TOTAL; n++) {
+		crc ^= MBOX_BIG_CRC_PATTERN(n);
+		for (int b = 0; b < 8; b++) {
+			crc = (crc >> 1) ^ (0xEDB88320u * (crc & 1u));
+		}
+	}
+	return ~crc;
+}
+
+ZTEST(mbox_target, big_payload_crc)
+{
+	struct mbox_target_big_result r;
+	int rc = mbox_target_wait_big(MBOX_TGT_WAIT_MS);
+
+	zassert_equal(rc, 0, "big_crc not completed within %u ms",
+		      (unsigned)MBOX_TGT_WAIT_MS);
+	mbox_target_get_big(&r);
+
+	ZT_INFO("big_payload_crc", "got=%u,pattern_err=%u,ack_err=%u,crc=0x%08x,stat=%u",
+		r.got, r.pattern_err, r.ack_err, r.crc, r.stat);
+
+	zassert_equal(r.got, MBOX_BIG_CRC_TOTAL,
+		      "reassembled %u of %u bytes", r.got,
+		      (unsigned)MBOX_BIG_CRC_TOTAL);
+	zassert_equal(r.pattern_err, 0, "pattern_err=%u", r.pattern_err);
+	zassert_equal(r.stat, MBOX_V2_ST_OK, "target verdict stat=%u", r.stat);
+	zassert_equal(r.crc, pattern_crc32(),
+		      "target crc=0x%08x != pattern crc=0x%08x", r.crc,
+		      pattern_crc32());
+}
+
+ZTEST(mbox_target, big_crc_chunk_ack)
+{
+	struct mbox_target_big_result r;
+	int rc = mbox_target_wait_big(MBOX_TGT_WAIT_MS);
+
+	zassert_equal(rc, 0, "big_crc not completed within %u ms",
+		      (unsigned)MBOX_TGT_WAIT_MS);
+	mbox_target_get_big(&r);
+
+	ZT_INFO("big_crc_chunk_ack", "ack_err=%u,got=%u", r.ack_err, r.got);
+
+	zassert_equal(r.ack_err, 0, "ch5 ACK send failures=%u", r.ack_err);
+	zassert_equal(r.got, MBOX_BIG_CRC_TOTAL,
+		      "only %u of %u bytes received", r.got,
+		      (unsigned)MBOX_BIG_CRC_TOTAL);
+}
+
+/* ------------------------------------------------------------ consumer probes */
+
+ZTEST(mbox_target, consumer_ch2)
+{
+	uint32_t count = 0;
+	bool ok = false;
+
+	mbox_target_get_probe(0, &count, &ok);
+	ZT_INFO("consumer_ch2", "count=%u,ok=%d", count, (int)ok);
+
+	zassert_true(count > 0, "no ECHO frame received on ch2 (espi1)");
+	zassert_true(ok, "ch2 ECHO was not ACKed back on the same channel");
+}
+
+ZTEST(mbox_target, consumer_ch3)
+{
+	uint32_t count = 0;
+	bool ok = false;
+
+	mbox_target_get_probe(1, &count, &ok);
+	ZT_INFO("consumer_ch3", "count=%u,ok=%d", count, (int)ok);
+
+	zassert_true(count > 0, "no ECHO frame received on ch3 (vuart1)");
+	zassert_true(ok, "ch3 ECHO was not ACKed back on the same channel");
+}
+
+/* -------------------------------------------------------------- RTC sync */
+
+ZTEST(mbox_target, rtc_read_advances)
+{
+	int32_t advance = -1;
+	uint32_t e1 = 0;
+	uint32_t e2 = 0;
+	uint32_t bad = 0;
+	uint32_t count = 0;
+
+	mbox_target_get_rtc(&advance, &e1, &e2, &bad, &count);
+	ZT_INFO("rtc_read_advances", "e1=%u,e2=%u,advance_s=%d,bad=%u,count=%u",
+		e1, e2, advance, bad, count);
+
+	zassert_true(count > 0, "no RTC timestamp request handled by target");
+	zassert_equal(bad, 0, "target RTC read errors=%u", bad);
+	zassert_true(advance >= 0 && advance <= 3,
+		     "RTC advance %d s out of [0,3] (1 Hz counter expected)",
+		     advance);
 }
 
 ZTEST_SUITE(mbox_target, NULL, NULL, NULL, NULL, NULL);

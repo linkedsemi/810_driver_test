@@ -21,7 +21,7 @@
 
 schema: itest-platform/2
 app: driver_test
-description: 810（lsqsh_evb 2os）双核驱动测试平台常量 —— 骨架占位值，待按实测重填
+description: 810（lsqsh_evb 2os）专用平台常量。⚠️ 下游（prot2 等）不得直接复用本文件的 limit/reserve —— 那是 810 板的口径，必须按自己的 map/分区表重填
 
 # 两个核的角色**不能换**：cpu1 = primary（唯一控制台、唯一能驱动对核、唯一权威表），
 # cpu2 = secondary。

@@ -30,6 +30,12 @@
 &pwm {
 	status = "okay";
 	prescaler = <3>;
-	pinctrl-0 = <&pwm1_pa04 &pwm7_pg02 &fan_pwm10_ph05>;
-	pinctrl-names = "default";
+	/*
+	 * 焊盘不在这里声明：PA04/PG02/PH05 的归属是板级事实（prot2 上归 spif2）。
+	 * 平台层（810：driver_test/cpu2/app.overlay；下游：自己的平台 overlay）
+	 * 负责给 &pwm 提供 pinctrl-0 / pinctrl-names。若平台确实没有其它占用，
+	 * 可在平台层写：
+	 *   pinctrl-0 = <&pwm1_pa04 &pwm7_pg02 &fan_pwm10_ph05>;
+	 *   pinctrl-names = "default";
+	 */
 };

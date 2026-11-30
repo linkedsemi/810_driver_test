@@ -13,8 +13,12 @@
 /* console 走 uart1（TGT）：板级 overlay 已设同值，此处按单核工程规范
  * （qsh-test-validate §1.9b）显式声明，避免换板级/换分型时静默丢 console。 */
 
+/* 本包现同时覆盖两套独立 RTC 外设：
+ *   - &rtc_timer：软件 RTC（BSTIM1+PIS+GPTIMA1），原 rtc_timer 套件；
+ *   - &rtc：硬件 PMU RTC（rtc@4006fc00），新增 rtc_ls 套件（alarm/calibration）。
+ * 两者寄存器块与驱动不同（0x4006fc00 vs 0x4002f050），可同镜像共存。 */
 &rtc {
-	status = "disabled";
+	status = "okay";
 };
 
 &rtc_timer {

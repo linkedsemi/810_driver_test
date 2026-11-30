@@ -24,9 +24,15 @@
 #include <string.h>
 
 #include "mbox_test_protocol.h"
+#include "ztest_glue.h"
+#include "../../glue/echo_peer.h"
 
 LOG_MODULE_REGISTER(mbox_ctrl, LOG_LEVEL_INF);
 
+static const struct mbox_dt_spec mbox_ch2 =
+	MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_espi1), mbox);
+static const struct mbox_dt_spec mbox_ch3 =
+	MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_vuart1), mbox);
 static const struct mbox_dt_spec mbox_ch4 = MBOX_DT_SPEC_GET(DT_NODELABEL(perf_ch5), mbox);
 static const struct mbox_dt_spec mbox_ch5 = MBOX_DT_SPEC_GET(DT_NODELABEL(perf_ch6), mbox);
 
@@ -76,6 +82,7 @@ static int send_v2(const struct mbox_dt_spec *spec, uint8_t op, uint32_t seq,
 
 static struct mbox_test_msg_v2 ctrl_rx_msg;
 static volatile uint32_t ctrl_rx_len;
+static volatile uint32_t ctrl_rx_ch;
 
 static K_SEM_DEFINE(ctrl_rx_sem, 0, 8);
 
@@ -94,6 +101,7 @@ static void ctrl_rx_cb(const struct device *dev, mbox_channel_id_t ch,
 	}
 	memcpy(&ctrl_rx_msg, msg->data, msg->size);
 	ctrl_rx_len = msg->size;
+	ctrl_rx_ch = (uint32_t)ch;
 	k_sem_give(&ctrl_rx_sem);
 }
 
@@ -302,4 +310,310 @@ ZTEST(mbox_ctrl, fifo_full)
 	zassert_equal(ret, 0, "target did not finish draining after re-enable");
 }
 
-ZTEST_SUITE(mbox_ctrl, NULL, NULL, NULL, NULL, NULL);
+/* ================================================== 2026-11-27 扩展用例 */
+
+static uint8_t big[MBOX_BIG_CRC_TOTAL];
+
+static int wait_v2_op(uint8_t op, uint32_t seq, uint32_t timeout_ms,
+		      struct mbox_test_msg_v2 *out)
+{
+	int64_t deadline = k_uptime_get() + timeout_ms;
+
+	while (k_uptime_get() < deadline) {
+		if (k_sem_take(&ctrl_rx_sem, K_MSEC(50)) != 0) {
+			continue;
+		}
+		if (ctrl_rx_len >= 8 && ctrl_rx_msg.magic == MBOX_TEST_MAGIC_V2 &&
+		    ctrl_rx_msg.op == op && ctrl_rx_msg.seq == seq) {
+			if (out != NULL) {
+				memcpy(out, &ctrl_rx_msg, sizeof(*out));
+			}
+			return 0;
+		}
+	}
+	return -ETIMEDOUT;
+}
+
+struct big_crc_result {
+	uint32_t crc;
+	uint32_t tgt_crc;
+	uint32_t tgt_stat;
+	uint32_t got;
+	uint32_t chunk_err;
+	uint32_t ack_timeout;
+	uint32_t send_fail;
+};
+
+/* 4 KB / 79 片 DATA + 逐片 ACK + DONE/STAT。判据在调用方。 */
+static void run_big_crc(struct big_crc_result *res)
+{
+	struct mbox_test_msg_v2 m;
+	struct mbox_test_msg_v2 a;
+
+	memset(res, 0, sizeof(*res));
+	res->tgt_stat = MBOX_V2_ST_TIMEOUT;
+	ctrl_rx_setup();
+
+	/* 让 target 清空本轮记账并进入 big 模式。 */
+	memset(&m, 0, sizeof(m));
+	m.magic = MBOX_TEST_MAGIC_V2;
+	m.op = MBOX_V2_OP_RESET;
+	m.seq = MBOX_V2_CASE_BIG;
+
+	struct mbox_msg reset_msg = { .data = &m, .size = sizeof(m) };
+
+	(void)mbox_send_dt(&mbox_ch4, &reset_msg);
+	k_msleep(100);
+
+	for (uint32_t i = 0; i < MBOX_BIG_CRC_TOTAL; i++) {
+		big[i] = MBOX_BIG_CRC_PATTERN(i);
+	}
+	res->crc = mbox_test_crc32(big, MBOX_BIG_CRC_TOTAL, 0);
+
+	for (uint32_t c = 0; c < MBOX_BIG_CRC_CHUNKS; c++) {
+		uint32_t off = c * (uint32_t)MBOX_TEST_V2_DATA_LEN;
+		uint32_t n = MIN((uint32_t)MBOX_TEST_V2_DATA_LEN,
+				 (uint32_t)MBOX_BIG_CRC_TOTAL - off);
+
+		memset(&m, 0, sizeof(m));
+		m.magic = MBOX_TEST_MAGIC_V2;
+		m.op = MBOX_V2_OP_DATA;
+		m.seq = c;
+		memcpy(m.payload, &big[off], n);
+
+		struct mbox_msg msg = { .data = &m, .size = sizeof(m) };
+
+		if (mbox_send_dt(&mbox_ch4, &msg) != 0) {
+			res->send_fail++;
+		}
+		if (wait_v2_op(MBOX_V2_OP_ACK, c, 500, NULL) != 0) {
+			res->ack_timeout++;
+			continue;
+		}
+		if (ctrl_rx_msg.status != MBOX_V2_ST_OK) {
+			res->chunk_err++;
+		}
+	}
+
+	memset(&m, 0, sizeof(m));
+	m.magic = MBOX_TEST_MAGIC_V2;
+	m.op = MBOX_V2_OP_DONE;
+	m.seq = MBOX_BIG_CRC_CHUNKS;
+	m.aux = res->crc;
+
+	struct mbox_msg done = { .data = &m, .size = sizeof(m) };
+
+	(void)mbox_send_dt(&mbox_ch4, &done);
+
+	if (wait_v2_op(MBOX_V2_OP_STAT, MBOX_BIG_CRC_CHUNKS, 5000, &a) == 0) {
+		res->tgt_crc = a.aux;
+		res->tgt_stat = a.status;
+		memcpy(&res->got, &a.payload[0], 4);
+	} else {
+		res->tgt_stat = MBOX_V2_ST_TIMEOUT;
+	}
+}
+
+ZTEST(mbox_ctrl, big_payload_crc)
+{
+	struct big_crc_result r;
+
+	run_big_crc(&r);
+	ZT_INFO("big_payload_crc",
+		"bytes=%u,tgt_recv=%u,crc=0x%08x,tgt_crc=0x%08x,tgt_st=%u",
+		(unsigned)MBOX_BIG_CRC_TOTAL, r.got, r.crc, r.tgt_crc, r.tgt_stat);
+
+	zassert_equal(r.got, MBOX_BIG_CRC_TOTAL,
+		      "target reassembled %u of %u bytes", r.got,
+		      (unsigned)MBOX_BIG_CRC_TOTAL);
+	zassert_equal(r.tgt_stat, MBOX_V2_ST_OK,
+		      "target verdict stat=%u", r.tgt_stat);
+	zassert_equal(r.tgt_crc, r.crc,
+		      "crc mismatch: ctrl=0x%08x tgt=0x%08x", r.crc, r.tgt_crc);
+}
+
+ZTEST(mbox_ctrl, big_crc_chunk_ack)
+{
+	struct big_crc_result r;
+
+	run_big_crc(&r);
+	ZT_INFO("big_crc_chunk_ack", "chunks=%u,chunk_err=%u,ack_timeout=%u,send_fail=%u",
+		(unsigned)MBOX_BIG_CRC_CHUNKS, r.chunk_err, r.ack_timeout,
+		r.send_fail);
+
+	zassert_equal(r.chunk_err, 0, "chunk_err=%u", r.chunk_err);
+	zassert_equal(r.ack_timeout, 0, "ack_timeout=%u", r.ack_timeout);
+	zassert_equal(r.send_fail, 0, "send_fail=%u", r.send_fail);
+}
+
+/* consumer ch2/ch3：同通道 ECHO -> ACK（8 B 帧）。 */
+static int run_consumer(const struct mbox_dt_spec *spec)
+{
+	struct mbox_test_probe req = {
+		.magic = MBOX_TEST_MAGIC_V2,
+		.op = MBOX_V2_OP_ECHO,
+		.status = MBOX_V2_ST_OK,
+		.seq = (uint32_t)spec->channel_id,
+	};
+	struct mbox_msg msg = { .data = &req, .size = sizeof(req) };
+
+	/* 清掉 ch5 上可能的陈旧 ACK，避免与 consumer 的 seq 撞车。 */
+	ctrl_rx_setup();
+
+	(void)mbox_register_callback(spec->dev, spec->channel_id, ctrl_rx_cb, NULL);
+	(void)mbox_set_enabled(spec->dev, spec->channel_id, true);
+	while (k_sem_take(&ctrl_rx_sem, K_NO_WAIT) == 0) {
+	}
+
+	if (mbox_send_dt(spec, &msg) != 0) {
+		return -EIO;
+	}
+	if (wait_v2_op(MBOX_V2_OP_ACK, req.seq, 5000, NULL) != 0) {
+		return -ETIMEDOUT;
+	}
+	if (ctrl_rx_len != sizeof(req) || ctrl_rx_ch != (uint32_t)spec->channel_id) {
+		return -EBADMSG;
+	}
+	return (ctrl_rx_msg.status == MBOX_V2_ST_OK) ? 0 : -EINVAL;
+}
+
+ZTEST(mbox_ctrl, consumer_ch2)
+{
+	int rc = run_consumer(&mbox_ch2);
+
+	ZT_INFO("consumer_ch2", "ch=%u,size=%u,ret=%d",
+		(unsigned)mbox_ch2.channel_id,
+		(unsigned)sizeof(struct mbox_test_probe), rc);
+	zassert_ok(rc, "consumer ch2 roundtrip failed: %d", rc);
+}
+
+ZTEST(mbox_ctrl, consumer_ch3)
+{
+	int rc = run_consumer(&mbox_ch3);
+
+	ZT_INFO("consumer_ch3", "ch=%u,size=%u,ret=%d",
+		(unsigned)mbox_ch3.channel_id,
+		(unsigned)sizeof(struct mbox_test_probe), rc);
+	zassert_ok(rc, "consumer ch3 roundtrip failed: %d", rc);
+}
+
+/* RTC 同步（cpu2 不拥有 RTC）：两轮 TS 请求向 cpu1 取时间戳，
+ * 用 target 返回的两轮 epoch 判定"两轮差 ≤2 s / 单调"。
+ * 原实现由 cpu2 也打开 &rtc 本地读数；该配置会把 IRQ16 抢到 cpu2 的
+ * rtc_ls ISR（alarm_cb=NULL）并清掉 alarm 标志，导致 cpu1 rtc_ls 的
+ * alarm_fires 收不到。按"一个外设只归一个核"，RTC 由 cpu1 独占。 */
+struct rtc_sync_result {
+	uint32_t e_tgt[2];
+	int32_t delta;
+	int32_t advance;
+	uint32_t bad;
+	uint32_t tgt_bad;
+};
+
+static void run_rtc_sync(struct rtc_sync_result *res)
+{
+	struct mbox_test_msg_v2 m;
+	struct mbox_test_msg_v2 a;
+
+	memset(res, 0, sizeof(*res));
+	res->advance = -1;
+
+	ctrl_rx_setup();
+
+	/* 让 target 清空上一轮的 RTC 快照。 */
+	memset(&m, 0, sizeof(m));
+	m.magic = MBOX_TEST_MAGIC_V2;
+	m.op = MBOX_V2_OP_RESET;
+	m.seq = MBOX_V2_CASE_RTC;
+
+	struct mbox_msg reset_msg = { .data = &m, .size = sizeof(m) };
+
+	(void)mbox_send_dt(&mbox_ch4, &reset_msg);
+	k_msleep(100);
+
+	for (uint32_t r = 0; r < 2; r++) {
+		memset(&m, 0, sizeof(m));
+		m.magic = MBOX_TEST_MAGIC_V2;
+		m.op = MBOX_V2_OP_TS;
+		m.seq = r + 1;
+
+		struct mbox_msg msg = { .data = &m, .size = sizeof(m) };
+
+		if (mbox_send_dt(&mbox_ch4, &msg) != 0) {
+			res->bad++;
+			continue;
+		}
+		if (wait_v2_op(MBOX_V2_OP_TS, r + 1, 3000, &a) != 0) {
+			res->bad++;
+			continue;
+		}
+		res->e_tgt[r] = a.aux;
+		res->tgt_bad |= a.status;
+		if (r == 0) {
+			memcpy(&res->advance, &a.payload[0], 4);
+		}
+	}
+
+	res->delta = (int32_t)res->e_tgt[1] - (int32_t)res->e_tgt[0];
+}
+
+ZTEST(mbox_ctrl, rtc_sync_delta)
+{
+	struct rtc_sync_result r;
+
+	run_rtc_sync(&r);
+	ZT_INFO("rtc_sync_delta", "e_tgt1=%u,e_tgt2=%u,delta_s=%d,frame_bad=%u,tgt_bad=%u",
+		r.e_tgt[0], r.e_tgt[1], (int)r.delta, r.bad, r.tgt_bad);
+
+	zassert_equal(r.bad, 0, "frame_bad=%u", r.bad);
+	zassert_equal(r.tgt_bad, 0, "target reported bad=%u", r.tgt_bad);
+	/* 两轮都由 target 同一 RTC 给出：差应在 [0,2] s（1 Hz 计数，不倒退） */
+	zassert_true(r.delta >= 0 && r.delta <= 2,
+		     "two-round target RTC delta %d s out of [0,2]", (int)r.delta);
+}
+
+ZTEST(mbox_ctrl, rtc_sync_monotonic)
+{
+	struct rtc_sync_result r;
+
+	run_rtc_sync(&r);
+	ZT_INFO("rtc_sync_monotonic", "e_tgt1=%u,e_tgt2=%u,frame_bad=%u",
+		r.e_tgt[0], r.e_tgt[1], r.bad);
+
+	zassert_equal(r.bad, 0, "frame_bad=%u", r.bad);
+	zassert_equal(r.tgt_bad, 0, "target reported bad=%u", r.tgt_bad);
+	zassert_true((int32_t)r.e_tgt[1] >= (int32_t)r.e_tgt[0],
+		     "target epoch not monotonic: %u -> %u", r.e_tgt[0],
+		     r.e_tgt[1]);
+}
+
+ZTEST(mbox_ctrl, rtc_read_advances)
+{
+	struct rtc_sync_result r;
+
+	run_rtc_sync(&r);
+	ZT_INFO("rtc_read_advances", "tgt_advance_s=%d,frame_bad=%u,tgt_bad=%u",
+		(int)r.advance, r.bad, r.tgt_bad);
+
+	zassert_equal(r.bad, 0, "frame_bad=%u", r.bad);
+	zassert_equal(r.tgt_bad, 0, "target reported bad=%u", r.tgt_bad);
+	zassert_true(r.advance >= 0 && r.advance <= 3,
+		     "target RTC advance %d s out of [0,3]", (int)r.advance);
+}
+
+/* mbox 组期间停掉 cpu2 echo_peer：它独占 perf_ch5 RX 并向 perf_ch6 回环，
+ * 会与 4 KB/ACK 和 RTC 用例的 ch4/ch5 收发竞争。停止/恢复幂等，teardown
+ * 在用例失败后也会执行。 */
+static void *mbox_ctrl_setup(void)
+{
+	(void)echo_peer_stop();
+	return NULL;
+}
+
+static void mbox_ctrl_teardown(void *data)
+{
+	ARG_UNUSED(data);
+	(void)echo_peer_resume();
+}
+
+ZTEST_SUITE(mbox_ctrl, NULL, mbox_ctrl_setup, NULL, NULL, mbox_ctrl_teardown);

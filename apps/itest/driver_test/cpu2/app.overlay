@@ -9,10 +9,13 @@
  * 内容来源：common/cpu2_console_uart5.overlay + integrated/sets/itest_all/cpu2/
  * app.overlay（已上板验证）+ 各测试工程 app.overlay 里被拆出的平台片段。
  *
- * 内存布局：2026-11-18 合并 crypto 包后，板级默认 384 KiB 代码区装不下
- * （rodata 溢出 16 KiB）。按 crypto_test cpu2 已验证的切分改成 412/348 KiB，
- * 止于 0x100BE000（SHMEM/MBOX 起点，不动两核契约）。总 768 KiB 减去两端
- * 各 4 KiB 保留。
+ * 内存布局：板级默认 384 KiB 代码区装不下（rodata 溢出）。总 768 KiB 减去
+ * SHMEM/MBOX 各 4 KiB 保留，止于 0x100BE000（不动两核契约）。2026-11-18
+ * （crypto 包合并）定为 412/348 KiB。
+ * 2026-11-27：mbedtls_hw（hash+cipher）替换 crypto_api 后，cpu2 代码区仍溢出
+ * 8 KiB；把 RO 扩到 424 又会令 noinit 顶进 PFR_TPM（0x100B1000）。⇒ cpu2 分区
+ * 双满，cipher 放不下（cipher_test 约 77K code + 18K 向量 + 35K bss）。当前保持
+ * 412/348，mbedtls_hw 仅 hash 可容（cipher 待压缩后再定）。
  * MBOX 布局与 cpu1 完全一致（5..9）；两核不一致会静默串道。
  */
 
@@ -199,6 +202,15 @@
  * 需要互斥 DT 配置，留在 standalone 工程里）。 */
 &app_iwdg {
 	status = "okay";
+};
+
+/* ---- PWM 焊盘（平台事实，2026-11-30 从 test_pwm 包 overlay 移出）----
+ * 本板 PA04 / PG02 / PH05 无其它已使能外设占用；下游板（如 prot2 上
+ * PA04/PG02/PH05 归 spif2）应在自己的平台 overlay 里给 &pwm 提供这两项。
+ */
+&pwm {
+	pinctrl-0 = <&pwm1_pa04 &pwm7_pg02 &fan_pwm10_ph05>;
+	pinctrl-names = "default";
 };
 
 /* ---- qspi2 上的 NOR：flash2 ----

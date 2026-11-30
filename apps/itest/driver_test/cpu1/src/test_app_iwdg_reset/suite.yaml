@@ -40,11 +40,8 @@ execution:
   reset: hart
   reset_after: none
   timeout_ms: 120000
-status: blocked
-blocked_reason: |
-  新增（2026-11-13），待上板手动验证。
-unblock_conditions:
-  - '上板 itest run app_iwdg_reset：cpu1 打印 cpu2 reset reason = 9 (APP_IWDT_HART_RESET) 且组 PASS'
+status: ready
+# 2026-11-30 上板验证：v1.1.0 final_acceptance_5 全组通过（见 CHANGELOG/COVERAGE）
 dependencies: []
 resources: []
 budget:

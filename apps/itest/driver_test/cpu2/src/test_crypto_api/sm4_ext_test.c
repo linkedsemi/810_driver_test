@@ -313,6 +313,9 @@ ZTEST(sm4_ext, sm4_ccm_aad_tamper)
  *
  * ⚠️ Zephyr cipher API 文档未明文规定失败后清空；本条按安全硬化要求守
  * 「不释放未认证明文」，驱动现状会 FAIL，属缺陷暴露而非用例写错。
+ *
+ * known-driver-issue: O-59（SM4-GCM；CCM / AES-256-GCM 同族：认证失败后
+ * out_buf 仍留未认证明文）。统计时请单列为「已知驱动缺陷」，不要混进失败率。
  */
 ZTEST(sm4_ext, sm4_gcm_tagfail_output_cleared)
 {

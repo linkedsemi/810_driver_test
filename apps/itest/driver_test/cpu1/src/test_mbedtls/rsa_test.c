@@ -26,6 +26,9 @@
 
 #include <mbedtls/rsa.h>
 #include <mbedtls/sha256.h>
+#if defined(CONFIG_MBEDTLS_MEMORY_DEBUG)
+#include <mbedtls/memory_buffer_alloc.h>
+#endif
 
 #include "rsa_vectors.h"
 #include "rsa_vectors_3072_4096.h"
@@ -204,6 +207,23 @@ static int rsa_modexp_kat(const char *ztest_name, int bits,
 	size_t dec_len;
 	uint32_t t0, us;
 	int ret;
+
+	/* Diagnostic only (no criterion change): the 4096-bit import/complete
+	 * path needs ~12.9 KiB of the mbedtls buffer allocator; a low cur_used
+	 * here with ALLOC_FAILED means the heap is too small, a high cur_used
+	 * means an earlier suite leaked.  See docs_deltas §10. */
+#if defined(CONFIG_MBEDTLS_MEMORY_DEBUG)
+	{
+		size_t cu = 0, cb = 0, mu = 0, mb = 0;
+
+		mbedtls_memory_buffer_alloc_cur_get(&cu, &cb);
+		mbedtls_memory_buffer_alloc_max_get(&mu, &mb);
+		ZT_INFO(ztest_name,
+			"heap_before cur=%u/%u max=%u/%u limit=%d",
+			(unsigned)cu, (unsigned)cb, (unsigned)mu,
+			(unsigned)mb, CONFIG_MBEDTLS_HEAP_SIZE);
+	}
+#endif
 
 	mbedtls_rsa_init(&rsa);
 	ret = mbedtls_rsa_import_raw(&rsa,

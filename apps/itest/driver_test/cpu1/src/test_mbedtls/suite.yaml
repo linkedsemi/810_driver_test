@@ -8,7 +8,7 @@ selection_id: mbedtls
 name: mbedtls
 command: mbedtls
 description: |
-  mbedtls 全套算法：hash / cipher / ecc / rsa / robustness，
+  mbedtls 全套算法：hash / cipher / ecc / rsa / robustness / ecdsa_alt，
   CPU1 走硬件 ALT、CPU2 走 OTBN ALT。同一份源码两核各编一次，后端由
   Kconfig 选择（同编译单元里两个 ALT 互斥）。pointops 在 OTBN 侧（cpu1）；thread 因 OTBN 与硬件 AES/SM4 不再同核而移出。
 # 2026-11-18 合并进 driver_test：mbedtls 只在 cpu1（OTBN ALT）编译。
@@ -26,6 +26,7 @@ sources:
   - thread_test.c
   - concurrency_test.c
   - robustness_test.c
+  - alt_test.c
 includes:
   - .
 conf:
@@ -54,6 +55,10 @@ suites:
     display: alone
   - name: robustness
     display: alone
+  # ecdsa_alt：OTBN ECDSA ALT 契约测试（2026-11-27 从 projects/mbedtls_test 并入）。
+  # 只并入 9 例中的 8 例；concurrent_sign_verify 见 adaptations 的 D1 记录。
+  - name: ecdsa_alt
+    display: alone
 
 execution:
   class: safe
@@ -61,11 +66,9 @@ execution:
   reset_after: none
   timeout_ms: 300000
 
-status: blocked
-blocked_reason: |
-  迁移中：只保证声明闭合与两核可构建，尚未上板验证。
-unblock_conditions:
-  - 上板 `itest run mbedtls` 通过，结果与旧 integrated/ 套件一致。
+status: ready
+# 2026-11-27 上板验证：干净 boot `itest run mbedtls` PASS 59/59（含新增 ecdsa_alt 8/8）。
+
 
 dependencies: []
 resources: []
@@ -81,3 +84,8 @@ adaptations:
   - 去掉平台基线已提供的 Kconfig 键：CONFIG_LOG, CONFIG_LOG_MODE_DEFERRED, CONFIG_MINIMAL_LIBC, CONFIG_NEWLIB_LIBC, CONFIG_PICOLIBC, CONFIG_ZTEST, CONFIG_ZTEST_STACK_SIZE。
   - 源文件与 projects/ 下同名文件逐字节一致，仅去 main.c。
   - overlay 里 chosen/分区/受保护节点片段已移到平台 app.overlay。
+  # ---- 2026-11-27 ecdsa_alt 并入（D1）----
+  - alt_test.c / alt_vectors.h / sw_golden.h 从 projects/mbedtls_test/cpu1_mbedtls_test/src/ 复制。**alt_vectors.h / sw_golden.h 逐字节一致**（md5 5a28e1e127f96bf9b1cf8e60e16e5984 / d4095b6caad7de47dd6919e7ac680a93）；**alt_test.c 非逐字节一致**：它从 9 例删成 8 例（删 concurrent_sign_verify 及其栈），projects 真身 md5=0d645dcd8157928cebe626a06b9288e4，包内交付态 md5=68c9832ee8622097c5e0038c687edb1b，其余 8 例逐字节保留。
+  - D1（用户 2026-11-27 确认）：ecdsa_alt 9 例只并入 8 例，剔除 concurrent_sign_verify。理由：① 与既有 mbedtls_thread_safety/concurrent_hash_ecdsa 覆盖重叠（OTBN ECDSA 会话串行化已被覆盖）；② 该用例独占 2×6144 B 静态 K_THREAD_STACK + 2 个 k_thread，无论是否运行都链进 .noinit，cpu1 RAM 已近满。移除方式：在 alt_test.c 内把该 ZTEST 与线程/栈定义整块注释，并在同处写明恢复步骤；源码其余 8 例逐字节保留。
+  - ecdsa_alt 的门控宏 CONFIG_MBEDTLS_ECDSA_SECP256R1_SECP384R1_SM2_LINKEDSEMI_OTBN_ALT 由平台 cpu1/prj.conf 提供（=y），包不重复声明。
+  - alt_vectors.h / sw_golden.h 均为 static const 数据，落 flash .rodata，不占 RAM；其体积计入本包 ROM 预算（csv 约 55 KB + 6 KB）。
