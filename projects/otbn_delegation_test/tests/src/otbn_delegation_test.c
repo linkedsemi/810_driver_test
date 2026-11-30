@@ -896,7 +896,15 @@ ZTEST(otbn_deleg, t16d_mbedtls_and_explicit_agree)
  * client's channel is disabled (and in case_no_server the peer is absent), so
  * it FAILS -- which is exactly the "client blocks forever" defect.
  */
-#define PROXY_PROBE_TIMEOUT_MS 3000
+/* Bound of the delegation bus, from the single platform knob. Both masked
+ * cases below must survive one full bus timeout before the call returns. */
+#ifdef CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
+#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS)
+#else
+#define OTBN_PROXY_BOUND_MS 120000
+#endif
+#define PROXY_BOUND_TIMEOUT_MS (OTBN_PROXY_BOUND_MS + 10000)
+#define PROXY_PROBE_TIMEOUT_MS PROXY_BOUND_TIMEOUT_MS
 
 struct proxy_probe {
 	struct k_sem done;

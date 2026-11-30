@@ -153,7 +153,12 @@ ZTEST(otbn_deleg, r03_reject_unsupported_modulus)
  * observable cannot be produced without the bus path. Runs LAST; masking the
  * channel leaves the proxy unusable for the rest of the suite.
  */
-#define RSA_PROBE_TIMEOUT_MS 15000U
+#ifdef CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
+#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS)
+#else
+#define OTBN_PROXY_BOUND_MS 120000
+#endif
+#define RSA_PROBE_TIMEOUT_MS (OTBN_PROXY_BOUND_MS + 10000U)
 
 #if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 struct rsa_probe {
@@ -239,10 +244,10 @@ ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 	zassert_true(pp.rc != 0,
 		"explicit RSA proxy returned rc=%d with the otbn_crypto channel "
 		"masked -- it is NOT bound to the mailbox (local?)", pp.rc);
-	/* The bus bound is OTBN_DELEG_TIMEOUT_RSA_MS (10 s); a local computation
-	 * returns in well under 1 s. Require most of the bound to have elapsed. */
-	zassert_true(pp.ms >= 8000U,
-		"RSA call returned in %u ms -- too fast for the 10 s bus timeout "
+	/* The bus bound comes from CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS; a local
+	 * computation returns far faster. Require most of the bound to elapse. */
+	zassert_true(pp.ms >= (OTBN_PROXY_BOUND_MS * 9U / 10U),
+		"RSA call returned in %u ms -- too fast for the bus timeout "
 		"(local, not proxied?)", (unsigned)pp.ms);
 #else
 	ztest_test_skip();
