@@ -97,6 +97,10 @@ PACK_TOP_KEYS = {
     "capabilities", "suites", "execution", "peer", "dependencies", "resources",
     "budget", "adaptations", "status", "blocked_reason", "unblock_conditions",
     "logical",
+    # 下游装配决策用的可选元数据（2026-11-30，prot 反馈 §7.2）：
+    #   interface_rev:   {接口名: revision/口径字符串}，声明本包依赖的平台接口版本
+    #   exclusive_engine: [引擎名]，同一引擎的驱动层与 ALT 层不能同时装（不同核同层不算）
+    "interface_rev", "exclusive_engine",
 }
 PACK_REQUIRED = {
     "schema", "id", "selection_id", "name", "command", "core", "sources", "conf",

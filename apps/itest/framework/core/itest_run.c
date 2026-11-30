@@ -587,8 +587,7 @@ static uint16_t expect_build(const struct itest_selector *sel,
 		if ((c->flags & ITEST_CAT_DISPATCH) != 0u) {
 			/* Only the selected parent's own bus-driven suites can be
 			 * triggered by this run.  Another group's dispatch anchors
-			 * (e.g. iopmp_probe_target while running i3c) are never
-			 * driven here, and counting them made every such run report
+			 * are never driven here, and counting them made every such run report
 			 * a missing case -- observed as "missing=1" on a 34/34 run. */
 			want = p->target && sel->parent >= 0 &&
 			       c->group == (uint16_t)sel->parent;

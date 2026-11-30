@@ -291,7 +291,7 @@ CONFIG_DT_HAS_ZEPHYR_POWER_STATE_ENABLED=y
 #
 
 #
-# acpica (D:/zephyr4_0/modules/lib/acpica)
+# acpica (<repo>/modules/lib/acpica)
 #
 
 #
@@ -301,47 +301,47 @@ CONFIG_DT_HAS_ZEPHYR_POWER_STATE_ENABLED=y
 # end of ACPI driver support
 
 CONFIG_ZEPHYR_ACPICA_MODULE=y
-# end of acpica (D:/zephyr4_0/modules/lib/acpica)
+# end of acpica (<repo>/modules/lib/acpica)
 
 #
-# cmsis (D:/zephyr4_0/modules/hal/cmsis)
+# cmsis (<repo>/modules/hal/cmsis)
 #
 CONFIG_ZEPHYR_CMSIS_MODULE=y
-# end of cmsis (D:/zephyr4_0/modules/hal/cmsis)
+# end of cmsis (<repo>/modules/hal/cmsis)
 
 #
-# cmsis-dsp (D:/zephyr4_0/modules/lib/cmsis-dsp)
+# cmsis-dsp (<repo>/modules/lib/cmsis-dsp)
 #
 CONFIG_ZEPHYR_CMSIS_DSP_MODULE=y
 # CONFIG_CMSIS_DSP is not set
-# end of cmsis-dsp (D:/zephyr4_0/modules/lib/cmsis-dsp)
+# end of cmsis-dsp (<repo>/modules/lib/cmsis-dsp)
 
 #
-# cmsis-nn (D:/zephyr4_0/modules/lib/cmsis-nn)
+# cmsis-nn (<repo>/modules/lib/cmsis-nn)
 #
 CONFIG_ZEPHYR_CMSIS_NN_MODULE=y
-# end of cmsis-nn (D:/zephyr4_0/modules/lib/cmsis-nn)
+# end of cmsis-nn (<repo>/modules/lib/cmsis-nn)
 
 #
-# fatfs (D:/zephyr4_0/modules/fs/fatfs)
+# fatfs (<repo>/modules/fs/fatfs)
 #
 CONFIG_ZEPHYR_FATFS_MODULE=y
-# end of fatfs (D:/zephyr4_0/modules/fs/fatfs)
+# end of fatfs (<repo>/modules/fs/fatfs)
 
 #
-# hal_nordic (D:/zephyr4_0/modules/hal/nordic)
+# hal_nordic (<repo>/modules/hal/nordic)
 #
 CONFIG_ZEPHYR_HAL_NORDIC_MODULE=y
-# end of hal_nordic (D:/zephyr4_0/modules/hal/nordic)
+# end of hal_nordic (<repo>/modules/hal/nordic)
 
 #
-# hal_telink (D:/zephyr4_0/modules/hal/telink)
+# hal_telink (<repo>/modules/hal/telink)
 #
 CONFIG_ZEPHYR_HAL_TELINK_MODULE=y
-# end of hal_telink (D:/zephyr4_0/modules/hal/telink)
+# end of hal_telink (<repo>/modules/hal/telink)
 
 #
-# linkedsemi (D:/zephyr4_0/modules/hal/linkedsemi)
+# linkedsemi (<repo>/modules/hal/linkedsemi)
 #
 CONFIG_SOC_LSQSH_BUILD_OUTPUT_HEADER_BIN=y
 CONFIG_SOC_LSQSH_BUILD_OUTPUT_BRAM_BIN=y
@@ -349,17 +349,17 @@ CONFIG_SOC_LSQSH_BUILD_OUTPUT_HEADER_BIN_ZSTD=y
 CONFIG_SOC_LSQSH_BUILD_OUTPUT_HEADER_BIN_GZIP=y
 # CONFIG_SOC_LSQSH_DUAL_BOOT is not set
 CONFIG_ZEPHYR_LINKEDSEMI_MODULE=y
-# end of linkedsemi (D:/zephyr4_0/modules/hal/linkedsemi)
+# end of linkedsemi (<repo>/modules/hal/linkedsemi)
 
 #
-# wolfssl (D:/zephyr4_0/modules/lib/wolfssl)
+# wolfssl (<repo>/modules/lib/wolfssl)
 #
 CONFIG_ZEPHYR_WOLFSSL_MODULE=y
 # CONFIG_WOLFSSL is not set
-# end of wolfssl (D:/zephyr4_0/modules/lib/wolfssl)
+# end of wolfssl (<repo>/modules/lib/wolfssl)
 
 #
-# mbedtls (D:/zephyr4_0/modules/crypto/mbedtls)
+# mbedtls (<repo>/modules/crypto/mbedtls)
 #
 CONFIG_ZEPHYR_MBEDTLS_MODULE=y
 CONFIG_MBEDTLS_BUILTIN=y
@@ -508,33 +508,33 @@ CONFIG_MBEDTLS_INIT=y
 # CONFIG_MBEDTLS_SHELL is not set
 # CONFIG_MBEDTLS_ZEROIZE_ALT is not set
 CONFIG_APP_LINK_WITH_MBEDTLS=y
-# end of mbedtls (D:/zephyr4_0/modules/crypto/mbedtls)
+# end of mbedtls (<repo>/modules/crypto/mbedtls)
 
 CONFIG_ZEPHYR_NRF_HW_MODELS_MODULE=y
 
 #
-# picolibc (D:/zephyr4_0/modules/lib/picolibc)
+# picolibc (<repo>/modules/lib/picolibc)
 #
 # CONFIG_PICOLIBC_MODULE is not set
 CONFIG_ZEPHYR_PICOLIBC_MODULE=y
-# end of picolibc (D:/zephyr4_0/modules/lib/picolibc)
+# end of picolibc (<repo>/modules/lib/picolibc)
 
 #
-# segger (D:/zephyr4_0/modules/debug/segger)
+# segger (<repo>/modules/debug/segger)
 #
 CONFIG_ZEPHYR_SEGGER_MODULE=y
-# end of segger (D:/zephyr4_0/modules/debug/segger)
+# end of segger (<repo>/modules/debug/segger)
 
 CONFIG_ZEPHYR_TINYCRYPT_MODULE=y
 
 #
-# trusted-firmware-m (D:/zephyr4_0/modules/tee/tf-m/trusted-firmware-m)
+# trusted-firmware-m (<repo>/modules/tee/tf-m/trusted-firmware-m)
 #
 CONFIG_ZEPHYR_TRUSTED_FIRMWARE_M_MODULE=y
-# end of trusted-firmware-m (D:/zephyr4_0/modules/tee/tf-m/trusted-firmware-m)
+# end of trusted-firmware-m (<repo>/modules/tee/tf-m/trusted-firmware-m)
 
 #
-# pfr_tpm (D:/zephyr4_0/modules/lib/pfr_tpm)
+# pfr_tpm (<repo>/modules/lib/pfr_tpm)
 #
 CONFIG_SPI_FILTER_ADDR_WHITELIST_BUF=y
 # CONFIG_SPIM_NAME is not set
@@ -543,14 +543,14 @@ CONFIG_SPI_FILTER_DMA_LOG=y
 CONFIG_SPI_FILTER_DMA_LOG_SIZE=8188
 CONFIG_SPID_LINKEDSEMI=y
 CONFIG_ZEPHYR_PFR_TPM_MODULE=y
-# end of pfr_tpm (D:/zephyr4_0/modules/lib/pfr_tpm)
+# end of pfr_tpm (<repo>/modules/lib/pfr_tpm)
 
 #
-# wolfssh (D:/zephyr4_0/modules/lib/wolfssh)
+# wolfssh (<repo>/modules/lib/wolfssh)
 #
 # CONFIG_WOLFSSH is not set
 CONFIG_ZEPHYR_WOLFSSH_MODULE=y
-# end of wolfssh (D:/zephyr4_0/modules/lib/wolfssh)
+# end of wolfssh (<repo>/modules/lib/wolfssh)
 
 # CONFIG_LVGL is not set
 # CONFIG_HAS_MEC_HAL is not set

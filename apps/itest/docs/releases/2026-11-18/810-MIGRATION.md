@@ -1,8 +1,12 @@
 # 810 测试迁移到 itest 框架（apps/itest）
 
+> **已归档（历史迁移记录，2026-11-12/13）**：过程记录，非权威；权威事实见顶层
+> [HARDWARE.md](../../../HARDWARE.md) / [PORTING.md](../../../PORTING.md)。
+>
 > **历史记录（2026-11-12/13）**：本文记录 810 侧迁移过程与踩坑。
-> 当前的使用/新增测试/移植规则以 [README.md](../../README.md)、[TEST-GUIDE.md](../../TEST-GUIDE.md)、
-> [ADDING-TESTS.md](ADDING-TESTS.md)、[PORTING-GUIDE.md](PORTING-GUIDE.md) 为准。
+> 当前的使用/新增测试/移植规则以 [README.md](../../../README.md)、[TEST-GUIDE.md](../../../TEST-GUIDE.md)、
+> [ADDING-TESTS.md](../../../framework/docs/ADDING-TESTS.md)、
+> [PORTING-GUIDE.md](../../../framework/docs/PORTING-GUIDE.md) 为准。
 
 本目录是 810 侧按 prot 的 itest 框架整理的测试工程。形态与 prot 同构：
 
@@ -73,27 +77,42 @@ test_<id>/
 
 ## 两个 app 的包清单——历史（2026-11-18 已删除 crypto_test，仅留痕）
 
+> **历史快照（2026-11-18 迁移时）**：本表为迁入当时的包清单，**不反映 2026-11-27 最终形态**；
+> 现行清单与计数以 [COVERAGE.md](../../../COVERAGE.md) 与 `driver_test/packs.cmake` 为准。
+> 与最终形态的差异（本历史表未含）：新增 `otbn_race`/`sm4_hw`/`mbedtls_hw`；`crypto_api`
+> 已于 2026-11-27 **停用**（下表仍列，仅留痕）；最终计数 cpu1 **31/335**、cpu2 **71/265**。
+
 ### driver_test（驱动）
 
 | 核 | 包 | 套件数 | 来源工程 |
 |---|---|---|---|
-| cpu1 | rtc | 1 | projects/rtc_ls_test |
-| cpu1 | spid | 1 | projects/spid_test |
+| cpu1 | rtc_timer | 1 | projects/rtc_timer_test |
+| cpu1 | spid | 2 | projects/spid_test |
 | cpu1 | trng | 2 | projects/trng_test |
 | cpu1 | flash | 1 | projects/flash_test |
-| cpu1 | sec_iwdg | 2 | projects/sec_iwdg_cpu1_test |
-| cpu1 | iopmp | 1 | projects/iopmp_test |
-| cpu1 | spi_spif | 3 | projects/spi_spif_test（spi/spif/spi_flash） |
-| cpu1 | i3c_controller | 1（34 用例） | projects/i3c_dualcore_test（controller 半边） |
-| cpu1 | pwm | 1 | projects/pwm_test |
-| cpu1 | uart | 1 | 框架骨架自检包（上板通过后删除） |
+| cpu1 | sec_iwdg / sec_iwdg_reset | 2 / 2 | projects/sec_iwdg_cpu1_test |
+| cpu1 | iopmp_probe（manual） | 1 | projects/iopmp_test |
+| cpu1 | app_iwdg_reset（destructive） | 1 | projects/app_iwdg_cpu2_test |
+| cpu1 | uart | 1 | 框架骨架自检包 |
+| cpu1 | mbedtls（OTBN ALT，含 `ecdsa_alt`） | 8 | projects/mbedtls_test |
+| cpu1 | otbn_selftest | 2 | projects/otbn_selftest |
+| cpu1 | **otbn_scheme**（2026-11-27 新增） | 1（36 用例） | projects/otbn_scheme_test |
+| cpu1 | i3c_controller（dual） | 1（33 用例） | projects/i3c_dualcore_test（controller 半边） |
+| cpu1 | i2c_pure_controller（dual） | 1 | projects/i2c_test |
+| cpu1 | mbox_target（dual） | 1 | projects/mbox_test |
+| cpu1 | otbn_deleg_server（dual） | 1 | projects/otbn_deleg |
 | cpu2 | adc_temper | 1 | projects/adc_temper_test |
 | cpu2 | dma | 1 | projects/dma_test |
 | cpu2 | i2cf | 1 | projects/i2cf_test |
-| cpu2 | qspi_flash | 4 | projects/qspi_flash_test |
-| cpu2 | emmc | 3 | projects/emmc_test |
+| cpu2 | qspi_flash | 1 | projects/qspi_flash_test |
+| cpu2 | pwm | 1 | projects/pwm_test |
+| cpu2 | spi_spif | 2 | projects/spi_spif_test |
 | cpu2 | app_iwdg | 1 | projects/app_iwdg_cpu2_test |
-| cpu2 | i3c_target | 34（dispatch） | projects/i3c_dualcore_test（target 半边） |
+| cpu2 | crypto_api（zephyr crypto HW）**（2026-11-27 已停用，仅留痕）** | 5 | projects/crypto_api_test |
+| cpu2 | i3c_target（dual，34 dispatch） | 34 | projects/i3c_dualcore_test（target 半边） |
+| cpu2 | i2c_pure_target（dual） | 24 | projects/i2c_test |
+| cpu2 | mbox_controller（dual） | 1 | projects/mbox_test |
+| cpu2 | otbn_deleg_client（dual） | 1 | projects/otbn_deleg |
 
 ### crypto_test（加密）——历史（2026-11-18 已删除，仅留痕）
 

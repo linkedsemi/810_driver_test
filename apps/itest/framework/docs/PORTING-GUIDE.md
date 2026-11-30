@@ -4,6 +4,10 @@
 工程本身的用法见 [TEST-GUIDE.md](../../TEST-GUIDE.md)，新增测试的规则见
 [ADDING-TESTS.md](ADDING-TESTS.md)。
 
+> **权威分层**：稳定的移植事实（三层分离 / 包来源 / t10 / 外设归属 / 交付包口径）见
+> app 顶层的 [PORTING.md](../../PORTING.md)；**本文件是逐步操作手册**，物理布局见
+> [HARDWARE.md](../../HARDWARE.md)。
+
 **可移植判据**：`<app>/cpuN/src/test_<id>/` 整目录可以原样拷到目标仓库；
 **装配与平台差异全部落在 `packs.cmake`、`cpuN/app.overlay`、`cpuN/prj.conf`、
 `cpuN/src/itest/port/`、`cpuN/src/glue/` 五处**，测试包内不允许出现板级细节。
@@ -65,6 +69,12 @@ prot 的归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2026-10
 | 看门狗 | 平台 `CONFIG_WDT_DISABLE_AT_BOOT=y`；需要 app 看门狗复位服务的镜像（如 driver_test cpu2）再放开 |
 | 日志 | 平台统一 `CONFIG_LOG_PRINTK=n` + `CONFIG_LOG_BUFFER_SIZE=16384`，包不要覆盖 |
 
+> **OTBN / mbedtls-OTBN 包平台前置**（`test_otbn_scheme`、`test_mbedtls` 的 `ecdsa_alt`）：
+> 平台 `cpuN/prj.conf` 需提供 `CONFIG_MBEDTLS_LINKEDSEMI_OTBN=y`；`ecdsa_alt` 另需
+> `CONFIG_MBEDTLS_ECDSA_SECP256R1_SECP384R1_SM2_LINKEDSEMI_OTBN_ALT=y`。SoC 侧需提供
+> `ls_otbn_ecc_scheme_*` API（本仓在 `zephyr/soc/linkedsemi/lsqsh/otbn/`）。OTBN 无 DT
+> 节点，`test_otbn_scheme` 包 overlay 为空；换板时这两条 Kconfig 与 SoC API 是要补的平台前置。
+
 `platform.yaml` 的 `guard` 段要按目标板的**真节点/真属性**改，`dtsguard` 会拒绝测试包
 改动受保护节点（chosen/aliases/分区/`reg`/`compatible`/MBOX 属性/根片段）。
 
@@ -94,7 +104,7 @@ port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 3. **结果面**：`itest_rsync_init_secondary()`。
 4. **READY + 心跳**：`itest_peer_announce_ready()` + `itest_peer_heartbeat_start()`。
 5. **可选常驻服务**：mbox 回环、`app_iwdg_reset_main()`（HWRESET 用）、
-   `itest_iopmp_probe_handle()`（越权探针用）——这些是**平台服务**，放 glue，
+   `itest_iopmp_probe_handle()`（cpu2 主动越权探针用）——这些是**平台服务**，放 glue，
    不放测试包。
 
 ⚠️ 新增 `glue/CMakeLists.txt` / 新增 glue 源文件后必须重新 configure
@@ -133,7 +143,8 @@ port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 | 片内 i2c target 无人应答（-EIO） | 驱动不自注册 | 应用里 `i2c_target_driver_register()`（SYS_INIT） |
 | `peer not ready` 但对核活着 | READY 状态字写回不可靠 | 就绪判据取「magic+版本+心跳在动」 |
 | 控制面偶发丢帧 | MBOX consumer 深度 1 | 保持深度 1（停等协议） |
-| 改 IOPMP 后对核卡死/访问被拒 | IOPMP 在 cpu2 启动后固定使能，不允许改策略 | `iopmp` 组已从套件移除；只保留 `iopmp_probe` 访问探针 |
+| 改 IOPMP 后对核卡死/访问被拒 | IOPMP 在 cpu2 启动后固定使能，不允许改策略 | 寄存器级 `iopmp` 组已移除；`iopmp_probe`（cpu2 主动越权）保留为 manual |
+| 非 owner 核仍编入单实例外设驱动（RTC 等） | 驱动 init 里无条件 `IRQ_CONNECT`/`irq_enable`，ISR 会抢先把 owner 核的中断标志清掉（RTC：`rtc_ls_init()` 末尾无条件连 IRQ16，ISR 见 `INTR!=0` 就清标志并清 `ALARM_EN`） | 非 owner 核必须**驱动级关闭**：`CONFIG_RTC=n` + `&rtc status="disabled"`，只删测试套件不够。同类：`sm4`/`aes` calc 引擎 |
 | 破坏性复位后 `__noinit` 状态残留/丢失 | 复位不清/会清 SRAM 两种都有 | boot 续跑加 magic 守卫；cpu2 HART 复位会清 SRAM ⇒ 跨复位判据放 cpu1（`RESET_INFO`） |
 | 组超时后 shell 无响应 | 组超时锁存 | 只能复位/重烧；每包 `timeout_ms` 留足 |
 

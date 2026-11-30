@@ -44,6 +44,8 @@ cpuN/src/test_<id>/
 | `execution.timeout_ms` | 组超时；超时会锁存，只能复位板子解除 |
 | `status` + `unblock_conditions` | 迁移状态；写了 `blocked` 就必须写至少一条 unblock 条件 |
 | `budget` | ROM/RAM/栈的预估（生成器用于容量告警） |
+| `interface_rev`（可选） | `{接口名: revision/口径}`：本包依赖的平台接口版本，下游据此决定能否直接装配（例：`pfr_tpm: "i2cf-relay"`, `mbedtls: "sm4-new-api"`） |
+| `exclusive_engine`（可选） | 引擎名列表（如 `[sm4, sha]`）：**同一引擎的驱动层与 ALT 层**不能同时装（不同核用同一层不算冲突）；下游据此在装配期拦冲突 |
 
 **套件名（`suites[].name`）在同一核内必须唯一**：cpu2 上 i3c target 与 i2c target
 都用过 `write_8` 这类名字，撞名会在构建期 FATAL；跨核同名的 dispatch 套件建议加前缀
@@ -110,11 +112,11 @@ prot 环境资源紧张，需要分批裁剪烧录，因此**屏蔽任何包都�
 | 组合 | 耦合点 | 现状 |
 |---|---|---|
 | `spi` ↔ `spid` | 物理共用 spi1（spid 用 spi1 作回环 master） | 每包各自使能 `&spi1`；屏蔽任一不影响另一；两者必须同核 |
-| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | `iopmp` 组已从套件移除（cpu2 启动后策略锁定）；`iopmp_probe` 保留为 manual |
+| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | 寄存器级组已移除（cpu2 启动后策略锁定）；`iopmp_probe` 保留为 manual（cpu2 主动触发越权 → 复位） |
 | `rtc` ↔ `rtc_timer` | 同一 RTC 硬件 | 只保留 `rtc_timer`（硬件 rtc 包已删） |
 | `sec_iwdg` ↔ `sec_iwdg_reset` | 同一看门狗/复位源 | 后者 destructive，`run all` 不调度 |
 
-双核测试（`_dual` 栏的 i3c / i2c / mbox / perf / otbn_deleg）在代码与
+双核测试（`_dual` 栏的 i3c / i2c / mbox / otbn_deleg）在代码与
 协议层已经强制成对，不在此列。
 
 ## 7. 外设归属与资源坑（最重要的一节）
@@ -178,7 +180,7 @@ SoC 外设（SPI/I2C/I3C/DMAC/TRNG/看门狗…）的寄存器与中断线是**�
 ## 9. 资源预算与裁剪
 
 - 每个包的 `budget` 只是预估；实际以两核链接结果为准。
-- 裁剪顺序：大缓冲组（`perf`、`emmc`、`qspi_flash`）→ 双核 target 缓冲 → 其它；
+- 裁剪顺序：大缓冲组（如 `qspi_flash`）→ 双核 target 缓冲 → 其它；
   每次只注释一行，两核重编确认。
 - cpu1 的本地验证镜像把 RAM 扩到 512 KB；**移植时按目标板实际容量重建 `app.overlay`**，
   不要沿用。

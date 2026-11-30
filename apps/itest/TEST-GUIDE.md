@@ -6,9 +6,14 @@
 | 文档 | 内容 |
 |---|---|
 | 本文 | 工程结构、构建/烧录/运行、当前测试组、增删测试（速览） |
+| [README.md](README.md) | 门面 + 文档地图（先看这个） |
+| [COVERAGE.md](COVERAGE.md) | 覆盖与裁剪总表（projects → itest） |
+| [HARDWARE.md](HARDWARE.md) | 板级/内存/分区/DTS/占用 |
+| [PORTING.md](PORTING.md) | 与 prot 的移植适配（权威事实） |
+| [FRAMEWORK.md](FRAMEWORK.md) | 框架分层/控制面·结果面契约 |
+| [ITERATION.md](ITERATION.md) | 新测试纳入要求（判据/预算/压缩/验收） |
 | [ADDING-TESTS.md](framework/docs/ADDING-TESTS.md) | **新增/停用/删除测试的完整规则**、解耦要求、外设归属与资源坑、自检清单 |
-| [PORTING-GUIDE.md](framework/docs/PORTING-GUIDE.md) | 搬到 prot / 其它板的步骤、平台层要求、验收清单 |
-| [README.md](README.md) | 交付入口与当前验收状态 |
+| [PORTING-GUIDE.md](framework/docs/PORTING-GUIDE.md) | 搬到 prot / 其它板的逐步操作、平台层要求、验收清单 |
 
 ---
 
@@ -99,6 +104,8 @@ python scripts/flash_program.py \
 
 - cpu1 **必须**用 `zephyr_flash_bram_xip_*.bin`（合并了 header/pad/payload 的镜像）；
   用普通 `zephyr_flash_*.bin` 会“烧录成功但起不来”。
+- cpu2 用 **plain** `zephyr_flash_*.bin`（本轮 **476,688 B**）；cpu2 代码/数据在 SRAM 执行，
+  不用 bram_xip 变体。
 - 烧录会独占 CKLink：GUI 烧录器/DebugServer 必须先关闭。
 
 ## 4. 运行
@@ -133,11 +140,12 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
    `SKIP <suite> (manual: 'itest run <组>)` 提示。因此混合组（既有 safe 又有
    manual 成员）会得到 **INCOMPLETE（部分覆盖）**，而不是静默 PASS；全部成员都
    不可批量的组整组 NOT RUN。破坏性测试（`sec_iwdg_reset` = 两个看门狗复位、
-   `iopmp_probe` = 会让 cpu2 复位的 IOPMP 探针）永远不会被 `all` 触发，只能
-   手动 `itest run <id>`。
-3. **IOPMP 组已移除**：IOPMP 在 cpu2 启动后由 SoC 驱动固定使能，**不允许再改寄存器**，
-   因此 `iopmp` 组已从装配清单移除；`iopmp_probe`（只做越权访问探针，不改策略）保留为
-   手动组。`run all` 的 iopmp-last 规则保留在代码里，供将来恢复该组时使用。
+   `iopmp_probe` = 会让 cpu2 越权触发 IOPMP 错误后被复位的探针）永远不会被 `all`
+   触发，只能手动 `itest run <id>`。
+3. **IOPMP 寄存器级组已移除**：IOPMP 在 cpu2 启动后由 SoC 驱动固定使能，**不允许
+   再改寄存器**，因此 `iopmp`（启动后由 cpu1 改配置的寄存器级用例）早已从装配清单移除；
+   **cpu2 主动触发越权错误的探针 `iopmp_probe` 保留**为 manual 组（它会复位 cpu2，
+   不进 `run all`）。`run all` 的 iopmp-last 规则保留在代码里，供将来恢复寄存器级组时使用。
 
 ### 判定口径
 
@@ -156,18 +164,31 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 
 ## 5. 当前测试组（driver_test / cpu1 侧视角）
 
+> **当前计数（构建定稿，`registration.json` 权威）**：cpu1 **30 套件 / 335 用例**（ROM
+> 642,816 B，RAM **208/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **71 套件 / 265 用例**
+> （ROM 364/412 KiB，RAM 288/348 KiB）。对 prot 余量：cpu1 248→**40**、cpu2 `ram_ro`
+> 376→12、`ram` 384→96 KiB。`crypto_api` 停用；cpu2 = `mbedtls_hw`(套件 `hash_hw`，7) +
+> `sm4_hw`(9)，cipher 29 暂缓。覆盖登记见 [COVERAGE.md](COVERAGE.md)，当轮明细见
+> [docs/releases/2026-11-27/](docs/releases/2026-11-27/)。
+
 | 组（selection_id） | 内容 | 类 |
 |---|---|---|
 | flash | 内置 NOR 分区读写擦 | safe |
 | i2c | i2c5 ↔ i2c6 纯 I2C：23 项功能/边界/异常（write/read 长度矩阵、repeated START、burst、quick command、背靠背、NACK 路径）+ `i2c_wave`（20 轮 16B，轮间 100ms）+ `speed_matrix`（运行时 100K/400K/1M 切档并计时自证）。`multi_msg_4`（repeated-START 多段）按用户裁定暂时屏蔽，驱动缺陷见 `reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md` | peer |
 | i3c | i3c5 controller ↔ i3c6 target，33 项协议 + `i3c_pins` 引脚用例。`multi_msg_4` / `multi_msg_short_read`（4 段帧、3 次 repeated-START）按“只要求单次 restart”的规格裁定关闭（CHG-001，2026-11-16） | peer |
-| iopmp_probe | 跨核越权探针：cpu2 读 cpu1 SRAM 被拒 → 看门狗复位 → cpu1 核对（cpu1 单核组，manual） | manual |
-| mbox | perf_ch5/6 上 6 条双核 mbox 用例 | peer |
-| rtc_timer / sec_iwdg / spid / trng / uart | cpu1 单核驱动组（spid 含 spi1/spi2 的 ls-spi 用例，共 28 项） | safe |
+| iopmp_probe | 跨核越权探针：cpu2 主动读 cpu1 SRAM（IOPMP 应拒绝）→ 看门狗复位 cpu2 → cpu1 握手核对（cpu1 单核组，manual） | manual |
+| mbox | 双核 mbox 用例（cpu1 8 + cpu2 10 = **18**；`rtc_sync` 经 mbox 向 cpu1 取时） | peer |
+| rtc_timer / sec_iwdg / spid / trng / uart | cpu1 单核驱动组（spid 含 spi1/spi2 的 ls-spi 用例，共 28 项；`rtc_timer` selection 内含 `rtc_ls` 9 例） | safe |
 | sec_iwdg_reset | 两个看门狗复位（destructive，只手动） | destructive |
 | adc_temper / app_iwdg / i2cf / qspi_flash / dma / pwm / spi_spif | cpu2 单核组（按 prot 归属表：dmac1/2、spi3/4、spif1~4、pwm 归 cpu2；spi_spif 含 spif 25 + spi_flash 11） | safe |
+| mbedtls_hw（cpu2，套件 `hash_hw`，7 例） | cpu2 mbedtls 硬件 ALT（HW SHA）；替换 `crypto_api`。ECC/RSA/robustness 不装（无硬件 ALT / 需软件 RSA+熵源）。**cipher 29 暂缓**（见 [HARDWARE.md](HARDWARE.md) §3.2 / [COVERAGE.md](COVERAGE.md) §5.2） | safe |
+| sm4_hw（cpu2，9 例） | SM4 硬件 ALT 覆盖（独立 selection） | safe |
 | app_iwdg_reset | cpu1 经控制面让 cpu2 的 app_iwdg 到期复位，再用 RESET_INFO 核对 `reset_reason=9 (APP_IWDT_HART_RESET)`；cpu1 单核组，destructive、只手动 | destructive |
 | perf（历史：crypto_test 已删除，仅留痕） | 加密吞吐 + TRNG/DMA/flash/mbox 驱动吞吐；**不再有可构建副本** | safe |
+| otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（2026-11-27 从 `projects/otbn_scheme_test` 并入） | safe |
+| mbedtls | hash / cipher / ecc / rsa / pointops / mbedtls_thread_safety / robustness + **ecdsa_alt（8 例，2026-11-27 并入）**；cpu1 OTBN ALT | safe |
+| otbn_selftest | mbedtls 自检（`st` / `st_heap`） | safe |
+| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**对称注册**（`#else ztest_test_skip`），每核 SKIP 角色用例 → 组判 INCOMPLETE（0 FAIL，框架记账） | peer |
 | otbn / otbn_selftest / mbedtls（历史：crypto_test 已删除；`mbedtls`/`otbn_selftest` 现属 driver_test cpu1） | OTBN 与 mbedtls 双核；原 crypto_test 部分仅留痕 | safe/peer |
 
 ## 6. 增删一个测试
@@ -216,10 +237,11 @@ DMAC（DT `status = "okay"` + 驱动 `irq_enable`），完成事件就会被先�
 ISR 清走，另一个核永远等不到回调（实测：cpu1 的 dmac1 ISR 偷走 cpu2 的
 DST_TRAN，cpu2 的 dma 组必挂）。
 
-约定：**一个 DMAC 实例只在一个核上使能**。本工程 cpu1 的 `spi3/4`、`spif1~4`
-的 `dmas` 已经占用 dmac1/dmac2，所以 `dma` 组放在 **cpu1**；cpu2 的
-`app.overlay` 把 `&dmac1`/`&dmac2` 置为 `disabled`。新增使用 DMA 的测试包时，
-先确认目标实例由哪个核独占，再决定包放哪一核。
+约定：**一个 DMAC 实例只在一个核上使能**。本工程 `dmac1`/`dmac2` 归 **cpu2**
+（`dma`、`spi_spif`、`pwm`、`qspi_flash` 在 cpu2；`spif1~4`/`spi3/4` 的 `dmas` 都在
+cpu2 侧使能）。cpu1 侧不使能 dmac1/dmac2 中断——`test_mbedtls`/`test_otbn_selftest`
+的 overlay 把 `&dmac2` 置为 `disabled`。新增使用 DMA 的测试包时，先确认目标实例由哪个
+核独占，再决定包放哪一核（物理通道见 [HARDWARE.md](HARDWARE.md) §5）。
 
 ## 7.2 解耦约定（裁剪测试时必须知道）
 
@@ -236,12 +258,12 @@ DST_TRAN，cpu2 的 dma 组必挂）。
 | 组合 | 耦合点 | 现状 |
 |---|---|---|
 | `spi` ↔ `spid` | 物理共用 spi1（spid 拿 spi1 作回环 master） | 两个包各自使能 `&spi1`，屏蔽任一不影响另一；但必须在**同一核**（cpu1） |
-| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | `iopmp` 组已从套件移除（cpu2 启动后不允许改策略）；`iopmp_probe` 保留为 manual |
+| `iopmp` ↔ `iopmp_probe` | 同一组 IOPMP 实例 | 寄存器级组已移除（cpu2 启动后策略锁定）；`iopmp_probe`（cpu2 主动触发越权）保留为 manual，会复位 cpu2 |
 | `rtc` ↔ `rtc_timer` | 同一 RTC 硬件 | 默认只装 `rtc_timer`，`rtc` 不启用 |
 | `sec_iwdg` ↔ `sec_iwdg_reset` | 同一看门狗/复位源 | 后者 destructive，`run all` 不调度 |
 
-**双核测试**（`packs.cmake` 的 `_dual` 栏：i3c / i2c / mbox / iopmp_probe / perf /
-otbn_deleg）在代码与协议层面已经强制成对，不在此列。
+**双核测试**（`packs.cmake` 的 `_dual` 栏：i3c / i2c / mbox / otbn_deleg）在代码与
+协议层面已经强制成对，不在此列。
 
 ## 8. 常见问题
 

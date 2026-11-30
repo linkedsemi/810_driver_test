@@ -330,6 +330,29 @@ int itest_peer_ctrl_init(void)
 				     ctrl_isr, NULL);
 	if (ret != 0) {
 		LOG_ERR("ctrl callback register failed: %d", ret);
+	} else {
+		/* B1 candidate fix: explicitly enable the control channel after
+		 * the callback is registered.  A fresh image may leave the
+		 * channel un-enabled; -EALREADY is a benign double-enable.
+		 *
+		 * ctrl_init() runs once per request, and every mbox_set_enabled()
+		 * on an already-enabled channel logs a driver warning.  Those
+		 * warnings flooded the 16 KiB log buffer during run-all (100
+		 * "messages dropped" per round), so enable exactly once. */
+		static bool ctrl_enabled;
+
+		if (!ctrl_enabled) {
+			int erc = mbox_set_enabled(peer_mbox,
+						   peer_caps->ctrl_channel_index,
+						   true);
+
+			if (erc == 0 || erc == -EALREADY) {
+				ctrl_enabled = true;
+			} else {
+				ret = erc;
+				LOG_ERR("ctrl channel enable failed: %d", erc);
+			}
+		}
 	}
 	return ret;
 #else
@@ -348,7 +371,12 @@ static int peer_mbox_send(const struct mbox_msg *m)
 {
 	int rc = 0;
 
-	for (int i = 0; i < 20; i++) {
+	/* 200 x 2 ms: the peer drains the depth-1 control channel from its ISR,
+	 * but a burst of result frames can queue up behind a busy peer.  The old
+	 * 20 x 1 ms window dropped frames (48-case otbn_deleg lost 34/37 results
+	 * and the group ended INCOMPLETE), so give the peer enough time to
+	 * drain instead of failing the transfer. */
+	for (int i = 0; i < 200; i++) {
 		rc = mbox_send(peer_mbox, peer_caps->ctrl_channel_index, m);
 		if (rc == 0 || (rc != -ENOSPC && rc != -EAGAIN && rc != -EBUSY)) {
 			return rc;
@@ -356,7 +384,7 @@ static int peer_mbox_send(const struct mbox_msg *m)
 		if (k_is_in_isr()) {
 			return rc;
 		}
-		k_msleep(1);
+		k_msleep(2);
 	}
 	return rc;
 }
@@ -613,7 +641,7 @@ int itest_peer_request_ex(uint8_t type, uint32_t arg0, uint32_t timeout_ms,
 
 	/* 通用控制请求的兜底：任何直接拿 ITEST_CTRL_START 发请求的调用者
 	 * （包括以后新增的“原生”桥接）也要过同一道闸。其他控制帧
-	 * （RESET_INFO / TARGET_STATS / IOPMP_PROBE 等）不受影响。 */
+	 * （RESET_INFO / TARGET_STATS 等）不受影响。 */
 	if (type == ITEST_CTRL_START) {
 		rc = itest_gate_check("peer START", NULL);
 		if (rc != ITEST_GATE_OK) {

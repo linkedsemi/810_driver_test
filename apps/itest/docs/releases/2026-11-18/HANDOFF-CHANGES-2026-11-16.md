@@ -1,6 +1,9 @@
 # HANDOFF-CHANGES-2026-11-16
 
-相对 `itest_handoff-2026-11-13.zip`，本包（framework + driver_test + crypto_test）
+> **已归档（2026-11-16 交付包变更记录）**：过程记录，非权威；当前交付口径见
+> [PORTING.md](../../../PORTING.md) §6 与 [framework/docs/RELEASE.md](../../../framework/docs/RELEASE.md)。
+>
+> 相对 `itest_handoff-2026-11-13.zip`，本包（framework + driver_test + crypto_test）
 的改动清单与“同步时不能整文件覆盖”的分类标注。按包内路径列；`framework/` 全量
 同步时按这里逐类处理。
 

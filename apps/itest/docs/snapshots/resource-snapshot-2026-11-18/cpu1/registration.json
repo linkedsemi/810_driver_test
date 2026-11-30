@@ -1,7 +1,7 @@
 {
   "schema": "itest-registration/2",
   "source": "preproc",
-  "origin": "D:/zephyr4_0/810_driver_test/apps/itest/driver_test/build/cpu1/compile_commands.json",
+  "origin": "<repo>/810_driver_test/apps/itest/driver_test/build/cpu1/compile_commands.json",
   "suites": {
     "app_iwdg_reset": [
       "peer_hart_reset"

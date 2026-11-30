@@ -1,0 +1,9 @@
+# 交付包统一 LF 行尾（下游 prot 在 Linux 侧直接用，CRLF 会污染 diff/脚本）。
+# 存量 CRLF 文件不在本仓库批量转换（避免一次性全文件重写掩盖真实改动）；
+# 新写/改动的文件按 LF 提交，打包脚本 `make_handoff.py` 在写入 zip 前统一转换。
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gz binary
+*.zip binary
+*.pdf binary

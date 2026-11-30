@@ -1,7 +1,7 @@
 {
   "schema": "itest-registration/2",
   "source": "preproc",
-  "origin": "D:/zephyr4_0/810_driver_test/apps/itest/driver_test/build/cpu2/compile_commands.json",
+  "origin": "<repo>/810_driver_test/apps/itest/driver_test/build/cpu2/compile_commands.json",
   "suites": {
     "adc_temper": [
       "test_adc_channel_setup_invalid",
