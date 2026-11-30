@@ -9,6 +9,8 @@ test_info/
     software_ram software_xip ...        # 0915 原始运行日志
   261124/                                # 2026-11-24 实测
     qsh_crypto_throughput_261124.md      # 权威报表：6 列，software 保留 0915 值
+    LS102x_crypto_perf_report_20261127.md   # 对外正式报告（md 源）
+    LS102x_crypto_perf_report_20261127.pdf  # 对外正式报告（交付件）
     hardware_ram.log hardware_xip.log otbn_ram.log
     case_default_cpu1.log case_default_cpu2.log
 ```
