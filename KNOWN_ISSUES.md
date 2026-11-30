@@ -4220,3 +4220,14 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **处置**：按参考工程选通道（本板 spi4 → ch6），**不要按 `dmas` 第三格调**；DT 里同一外设的第二格在不同 dtsi 并不一致（平台 `lsqsh.dtsi` 0/1、`pfr_tpm` dtsi 6/7、参考工程 6）⇒ 改前逐源核对**第二格**。失败后先 `dma_stop()` 回收通道（perf 的 `spif_dma_reclaim()` 即此），否则下一项 `-16`。
 - **同族**：#205（同一块 dmac2 的跨核 ISR 读清，形貌也是读 `-116`，但根因不同）· #182（通道停在 ACTIVE 后级联）· #201（spif cyclic DMA 不 `stop` 占住通道）。
 - **落点**：`debug-knowledge` common `dma-channel-number-doubles-as-handshake.md` · `qsh-test-run` `ref-run-faq.md` + §6 触发词 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 · `projects/perf_test/tests/COVERAGE.md`。
+
+## 测试工程时钟 hook（2026-11-30 登记）
+
+**210. zephyr `35475a9` 后外设时钟改由弱函数 `soc_peripheral_clock_init_hook()` 负责；测试工程没提供强覆盖时，crypto HW ALT 会 busy-wait 死等**（G-TEST-APP-MISSING-CLOCKS-HOOK，2026-11-30 实测）
+
+- **形貌**：`projects/mbedtls_test` 的 `case_all_on_max` 裸跑 `run_test.py --skip-build` 卡在 `START - aes128_cbc`，300s 无 token 触发 early stop，报告 0/73（实为**串口逐项证据缺失**，不是测试失败）。GDB 现场：PC 在 `modules/crypto/mbedtls/library/aes_alt.c:249` 的 `while (REG_FIELD_RD(LSCRYPT->SR, CRYPT_AESRIF) == 0);`。
+- **判据（双向）**：正例 = `PD_CPU_CLKG1 (0x40022014)` 的 CRYPT bit4 = 0（实测 `0xc00000c0`）+ LSCRYPT `CR/SR/ICFR` 读回 0；反例 = 同一 ELF 在 `continue` 前补齐时钟后串口 73/73 PASS。注意现场 `mcause=0x88000007` 是残留 timer IRQ、**不是 fault**，别按 store access fault 误判。
+- **机制**：zephyr commit `35475a9`（2026-11-25）把 SHA256/SHA512/SM4/AES256 时钟准备从 `soc/linkedsemi/lsqsh/soc.c` 移到弱函数 `soc_peripheral_clock_init_hook()`；`apps/itest` 与 `perf_test` 已有 `soc_clock_hook.c` 强覆盖，`mbedtls_test` 没有。**这是测试工程侧没做好，不是 zephyr 代码缺口**；同类 hook 早已存在，但没同步到跨会话记录，导致裸跑才暴露。
+- **处置/决定（2026-11-30 用户裁定）**：该 mbedtls 测试非长期留存（TPM 场景验证），**不修**测试工程、不新增 hook，只做记录。复跑时可在 `continue` 前注入与 itest glue 相同的寄存器序列（CRYPT/CALC_SHA/CALC_SM4/SHA512/TRNG，时钟 off→reset 翻转→on），被测 ELF sha256 不变；现成脚本见 workflow 任务 `2026-11-30-mbedtls-thread-init-order-fix` 的 `tmp_work/.../log/tc04_run_with_clock.py`。
+- **若转长期回归**：照抄 `apps/itest/driver_test/cpu1/src/glue/soc_clock_hook.c` 给 `cpu1_mbedtls_test` 补强覆盖；之后 `run_test.py` 裸跑可正常通过。同类工程（任何 1os、用 crypto HW 的自建 app）也应先核这一点。
+- **落点**：本任务 `round-2/notes.md`；`projects/mbedtls_test/tests/COVERAGE.md` 待补（本次不修测试工程，仅登记）。
