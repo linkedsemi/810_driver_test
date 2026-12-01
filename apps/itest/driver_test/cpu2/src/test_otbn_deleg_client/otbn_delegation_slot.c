@@ -349,9 +349,9 @@ ZTEST(otbn_slot, s03_curve_mismatch)
 	ZT_INFO("curve_mismatch", "rc=%d", err);
 }
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
 ZTEST(otbn_slot, s04_register_validation)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
 	static const uint8_t zero_key[32] = {0};
 	__attribute__((aligned(32))) uint8_t r[MAX_SIG_LEN] = {0};
 	__attribute__((aligned(32))) uint8_t s[MAX_SIG_LEN] = {0};
@@ -410,10 +410,8 @@ ZTEST(otbn_slot, s04_register_validation)
 	zassert_equal(err, LS_OTBN_ERR_NOENT, "sign after unregister returned %d", err);
 
 	ZT_INFO("register_validation", "ok=1");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER */
 
 ZTEST(otbn_slot, s05_curves)
 {
@@ -585,9 +583,9 @@ ZTEST(otbn_slot, s08_client_args)
 #endif
 }
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
 ZTEST(otbn_slot, s09_server_args)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
 	__attribute__((aligned(32))) uint32_t slot_id = SLOT_P256A;
 	__attribute__((aligned(32))) uint8_t digest[MAX_SIG_LEN * 2] = {0};
 	__attribute__((aligned(32))) uint8_t r[MAX_SIG_LEN] = {0};
@@ -647,10 +645,8 @@ ZTEST(otbn_slot, s09_server_args)
 	zassert_equal(err, 0, "valid local request returned %d", err);
 
 	ZT_INFO("server_args", "ok=1");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER */
 
 ZTEST(otbn_slot, s10_soak)
 {

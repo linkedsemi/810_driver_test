@@ -872,9 +872,9 @@ ZTEST(otbn_deleg, t16c_repeat_channel_init)
  * symmetry but SKIPs (precedent: the client gate in case_dead_channel).
  */
 #ifdef OTBN_DELEG_EXPLICIT_API
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_deleg, t16d_mbedtls_and_explicit_agree)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecdsa_context ctx_fwd, ctx_exp;
 	int rc_fwd, rc_exp;
 
@@ -908,11 +908,8 @@ ZTEST(otbn_deleg, t16d_mbedtls_and_explicit_agree)
 
 	ctx_free(&ctx_fwd);
 	ctx_free(&ctx_exp);
-#else
-	/* Server: this image has no explicit entry point to compare against. */
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 #endif /* OTBN_DELEG_EXPLICIT_API */
 
 
@@ -1039,9 +1036,9 @@ ZTEST(otbn_deleg, t80_proxy_responds_within_timeout)
 #error "case_alt_via_proxy: client pulled in CONFIG_LINKEDSEMI_OTBN (local OTBN) -- the delegation entry must not select it"
 #endif
 
+#if defined(CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION)
 ZTEST(otbn_deleg, t90_plain_api_mailbox_bound)
 {
-#if defined(CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION)
 	static struct proxy_probe pp;
 	int slot, got;
 
@@ -1080,11 +1077,8 @@ ZTEST(otbn_deleg, t90_plain_api_mailbox_bound)
 		"plain mbedtls_ecdsa_genkey() returned rc=%d with the otbn_crypto "
 		"channel masked -- it is NOT bound to the mailbox (software?)",
 		pp.rc);
-#else
-	/* Server: no delegation forwarder here; registered for name symmetry. */
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION */
 #endif /* OTBN_DELEG_VIA_PROXY */
 
 /*

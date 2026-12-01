@@ -189,9 +189,9 @@ static void rsa_probe_thread(void *p1, void *p2, void *p3)
  * partial-byte sizes must be refused instead of truncating into an accepted
  * one (2049 bits would otherwise become 256 bytes).
  */
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_deleg, r04_rsa_size_boundary)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	static __attribute__((aligned(32))) uint8_t out[RSA_MAX_BYTES];
 	static const uint32_t rejected[] = {
 		768, 1024, 1536, 1792, 2047, 2049, 3071, 3073, 4095, 4097,
@@ -206,14 +206,12 @@ ZTEST(otbn_deleg, r04_rsa_size_boundary)
 	}
 
 	ZT_INFO("r04_rsa_size_boundary", "rejected=%u", (unsigned)ARRAY_SIZE(rejected));
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	static struct rsa_probe pp;
 	static const struct mbox_dt_spec sp =
 		MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_otbn_crypto), mbox);
@@ -262,10 +260,8 @@ ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 	zassert_true(pp.ms >= (OTBN_PROXY_BOUND_MS * 9U / 10U),
 		"RSA call returned in %u ms -- too fast for the bus timeout "
 		"(local, not proxied?)", (unsigned)pp.ms);
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 /*
  * This TU deliberately defines NO ZTEST_SUITE: the `otbn_deleg` suite node is

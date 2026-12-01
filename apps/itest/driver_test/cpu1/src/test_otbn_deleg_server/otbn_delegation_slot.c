@@ -510,9 +510,9 @@ ZTEST(otbn_slot, s07_hash_lengths)
 	ZT_INFO("hash_lengths", "lt=ok,gt=ok,zero=ok");
 }
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s08_client_args)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp;
 	mbedtls_mpi r, s;
 	int status;
@@ -580,10 +580,8 @@ ZTEST(otbn_slot, s08_client_args)
 	mbedtls_mpi_free(&r);
 	mbedtls_mpi_free(&s);
 	ZT_INFO("client_args", "ok=1");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 ZTEST(otbn_slot, s09_server_args)
 {
@@ -652,9 +650,9 @@ ZTEST(otbn_slot, s09_server_args)
 #endif
 }
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s10_soak)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	__attribute__((aligned(32))) uint8_t r[MAX_SIG_LEN] = {0};
 	__attribute__((aligned(32))) uint8_t s[MAX_SIG_LEN] = {0};
 	int err = 0;
@@ -674,10 +672,8 @@ ZTEST(otbn_slot, s10_soak)
 	}
 	zassert_equal(err, 0, "soak sign failed at iteration %d: %d", i, err);
 	ZT_INFO("soak", "iterations=%d,rc=0", i);
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 #if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 static void concurrent_worker(void *p1, void *p2, void *p3)
@@ -703,9 +699,9 @@ static void concurrent_worker(void *p1, void *p2, void *p3)
 
 #endif
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s11_concurrent)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	struct concurrent_ctx a = { .rc = -EIO };
 	struct concurrent_ctx b = { .rc = -EIO };
 	int sa, sb;
@@ -744,15 +740,13 @@ ZTEST(otbn_slot, s11_concurrent)
 	zassert_equal(a.rc, 0, "concurrent worker A returned %d", a.rc);
 	zassert_equal(b.rc, 0, "concurrent worker B returned %d", b.rc);
 	ZT_INFO("concurrent", "threads=2,iterations=10,ok=1");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s13_proxy_rng)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecdsa_context ctx;
 	mbedtls_mpi r1, s1, r2, s2;
 	struct fixed_rng_ctx seed = { otbn_slot_key_le, 32 };
@@ -801,14 +795,12 @@ ZTEST(otbn_slot, s13_proxy_rng)
 	mbedtls_mpi_free(&ctx.private_d);
 
 	ZT_INFO("proxy_rng", "genkey=ok,sign=deterministic");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s14_slot_rng)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp;
 	mbedtls_ecp_point Q;
 	mbedtls_mpi r1, s1, r2, s2;
@@ -855,14 +847,12 @@ ZTEST(otbn_slot, s14_slot_rng)
 	mbedtls_ecp_group_free(&grp);
 
 	ZT_INFO("slot_rng", "sign=deterministic");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s15_p384_fixed_rng)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp_ref, grp_otbn;
 	mbedtls_ecp_point Q;
 	mbedtls_mpi d_ref, r_ref, s_ref, r_otbn, s_otbn;
@@ -917,14 +907,12 @@ ZTEST(otbn_slot, s15_p384_fixed_rng)
 	mbedtls_ecp_group_free(&grp_otbn);
 
 	ZT_INFO("p384_fixed_rng", "otbn=software");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s16_p384_server_rng)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp;
 	mbedtls_ecp_point Q;
 	mbedtls_mpi r, s;
@@ -969,14 +957,12 @@ ZTEST(otbn_slot, s16_p384_server_rng)
 	mbedtls_ecp_group_free(&grp);
 
 	ZT_INFO("p384_srv_rng", "iterations=20,fails=%d", fails);
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s17_p384_32b_server_rng)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp;
 	mbedtls_ecp_point Q;
 	mbedtls_mpi r, s;
@@ -1022,19 +1008,17 @@ ZTEST(otbn_slot, s17_p384_32b_server_rng)
 	mbedtls_ecp_group_free(&grp);
 
 	ZT_INFO("p384_32b_srv_rng", "iterations=20,fails=%d", fails);
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 /*
  * The _ex form must return the same driver code as the plain form and report
  * the backend detail only when the failure came from the crypto layer. A
  * driver cause leaves *status at 0; a NULL status pointer must be harmless.
  */
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 ZTEST(otbn_slot, s18_sign_slot_ex_status)
 {
-#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)
 	mbedtls_ecp_group grp;
 	mbedtls_mpi r, s;
 	int status;
@@ -1096,10 +1080,8 @@ ZTEST(otbn_slot, s18_sign_slot_ex_status)
 	mbedtls_mpi_free(&s);
 	mbedtls_ecp_group_free(&grp);
 	ZT_INFO("s18_sign_slot_ex_status", "ok=1");
-#else
-	ztest_test_skip();
-#endif
 }
+#endif /* CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT */
 
 /* 6 explicit params: setup/teardown are suite-level, before/after per-test --
  * all NULL here (no shared fixture). Do NOT move a teardown into `after`. */
