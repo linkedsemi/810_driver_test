@@ -159,6 +159,11 @@ static void i2cf_reset_all(const struct device *dev)
 {
 	zassert_ok(linkedsemi_i2c_filter_cold_reset(dev), "cold_reset failed");
 
+	/* cold_reset rewrites INTR_MSK but never clears the pending flags, so a
+	 * block raised by the previous case would be replayed into this one.
+	 * Clear all pending bits here (same as the enum helper). */
+	sys_write32(0x3, i2cf_reg_base(3) + INTR_CLR);
+
 	for (uint8_t i = 0; i < I2CF_CHANNEL_NUM; i++) {
 		zassert_ok(linkedsemi_i2c_filter_enable_channel(dev, i, false),
 			   "disable channel %u failed", i);
@@ -884,6 +889,11 @@ ZTEST(i2cf, isr_addr_beyond_whitelist)
 		   "register ISR callback");
 	zassert_ok(linkedsemi_i2c_filter_switch_to_filter(dev), "switch to filter");
 	i2cf_filter_on(dev);
+
+	/* KNOWN_ISSUES #116: the first transfer after (re)configuring the path can
+	 * be swallowed. Burn one before arming so the judged one is not the first. */
+	(void)i2c_read(up, &val, 1, target);
+
 	i2cf_isr_arm(dev, 3);
 
 	/* 上游 master 访问未授权地址 —— 期望被拦并触发中断 */
@@ -1090,6 +1100,13 @@ ZTEST(i2cf, filter_passthrough_whitelist)
 	i2cf_filter_on(dev);
 
 	/* 4) 上游 master 经滤波器读回，与 pattern 比对 */
+	/* #116: burn the first passthrough transfer so the judged read is not it. */
+	{
+		uint8_t warm = 0;
+
+		(void)i2c_read(up, &warm, 1, slave);
+	}
+
 	memset(readback, 0, sizeof(readback));
 	ret = i2c_burst_read(up, slave, 0x00, readback, sizeof(readback));
 	zassert_ok(ret,
@@ -1173,7 +1190,26 @@ ZTEST(i2cf, slave_addr_scan)
 	zassert_ok(linkedsemi_i2c_filter_switch_to_filter(dev), "restore filter mode");
 }
 
-ZTEST_SUITE(i2cf, NULL, NULL, NULL, NULL, NULL);
+/*
+ * Per-case cleanup. Several cases deliberately leave the path "just blocked"
+ * (KNOWN_ISSUES #116) and a zassert abort can skip their inline restore, so
+ * digest that residue here: filter off, filter path restored, then one
+ * pass-through transfer to a present device. Each case re-initialises itself,
+ * so running this after every case is safe.
+ */
+static void i2cf_suite_after(void *fixture)
+{
+	const struct device *dev = i2cf_dev(3);
+	const struct device *up = DEVICE_DT_GET(DT_ALIAS(i2cfupstream));
+	uint8_t v = 0;
+
+	ARG_UNUSED(fixture);
+	(void)linkedsemi_i2c_filter_en(dev, false, false, false, false);
+	(void)linkedsemi_i2c_filter_switch_to_filter(dev);
+	(void)i2c_read(up, &v, 1, 0x50);
+}
+
+ZTEST_SUITE(i2cf, NULL, NULL, NULL, i2cf_suite_after, NULL);
 
 
 /* ===========================================================================

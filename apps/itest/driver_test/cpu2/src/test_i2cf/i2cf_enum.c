@@ -266,11 +266,20 @@ static void em_prescan(const struct device *dev, const struct device *down)
 
 	(void)linkedsemi_i2c_filter_switch_to_master(dev);
 	k_msleep(5);
+
+	/* The first transfer after switch_to_master can be swallowed (KNOWN_ISSUES
+	 * #116): burn one on a known-absent address so it cannot be the 0x33 probe. */
+	(void)i2c_read(down, &v, 1, (uint8_t)EM_ADDR_NODEV);
+
 	for (uint16_t a = I2CF_SCAN_ADDR_MIN; a <= I2CF_SCAN_ADDR_MAX; a++) {
-		if (i2c_read(down, &v, 1, (uint8_t)a) == 0) {
-			if (n < I2CF_SCAN_MAX) {
-				found[n++] = (uint8_t)a;
-			}
+		/* Retry: a single lost transfer must not hide a present device. */
+		bool present = false;
+
+		for (int attempt = 0; attempt < 3 && !present; attempt++) {
+			present = (i2c_read(down, &v, 1, (uint8_t)a) == 0);
+		}
+		if (present && n < I2CF_SCAN_MAX) {
+			found[n++] = (uint8_t)a;
 		}
 	}
 	(void)linkedsemi_i2c_filter_switch_to_filter(dev);
