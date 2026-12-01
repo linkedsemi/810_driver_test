@@ -164,7 +164,7 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 
 ## 5. 当前测试组（driver_test / cpu1 侧视角）
 
-> **当前计数（构建定稿，`registration.json` 权威）**：cpu1 **30 套件 / 335 用例**（ROM
+> **当前计数（构建定稿，`registration.json` 权威）**：cpu1 **30 套件 / 324 用例**（ROM
 > 642,816 B，RAM **208/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **71 套件 / 265 用例**
 > （ROM 364/412 KiB，RAM 288/348 KiB）。对 prot 余量：cpu1 248→**40**、cpu2 `ram_ro`
 > 376→12、`ram` 384→96 KiB。`crypto_api` 停用；cpu2 = `mbedtls_hw`(套件 `hash_hw`，7) +
@@ -188,7 +188,7 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 | otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（2026-11-27 从 `projects/otbn_scheme_test` 并入） | safe |
 | mbedtls | hash / cipher / ecc / rsa / pointops / mbedtls_thread_safety / robustness + **ecdsa_alt（8 例，2026-11-27 并入）**；cpu1 OTBN ALT | safe |
 | otbn_selftest | mbedtls 自检（`st` / `st_heap`） | safe |
-| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**对称注册**（`#else ztest_test_skip`），每核 SKIP 角色用例 → 组判 INCOMPLETE（0 FAIL，框架记账） | peer |
+| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**只编本核角色用例**（2026-12-01 起改为整条不编译，不再对称注册、无 SKIP）→ 组判 PASS | peer |
 | otbn / otbn_selftest / mbedtls（历史：crypto_test 已删除；`mbedtls`/`otbn_selftest` 现属 driver_test cpu1） | OTBN 与 mbedtls 双核；原 crypto_test 部分仅留痕 | safe/peer |
 
 ## 6. 增删一个测试

@@ -45,6 +45,8 @@
 
 - 改 `zassert` 判据 / 阈值 / 期待字段，或放宽断言；
 - 用 `ztest_test_skip` / 改 class 掩盖失败；
+- **本核没有的角色/后端用例注册后 SKIP**：必须 `#if` 整条不编译（固件里只允许自动与手动两类，
+  `SKIP` 不是允许状态；详见 [ITERATION.md](ITERATION.md) §2.3）；
 - 为腾空间删**既有包**的已验用例（压缩只允许发生在本轮并入的候选项自身；
   删既有覆盖必须停下来问用户）；
 - 改 `projects/**`、`zephyr/soc/**`、`apps/itest/docs/archive/**`；

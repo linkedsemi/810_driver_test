@@ -118,7 +118,7 @@ apps/itest/
   `itest_handoff-v1.1.1-2026-11-30.zip` + `.sha256`（sha256 以同名 `.sha256` 为准）。
   1.1.1 相对 1.1.0 为**平台耦合修复 + 交付/装配元数据**，并把 s12 并回 `otbn_slot`（`otbn_race` 包删除，用例数守恒），
   详见 [docs/releases/2026-11-30/](docs/releases/2026-11-30/) 与 [CHANGELOG.md](CHANGELOG.md)。
-- **构建定稿计数**（`registration.json`）：cpu1 **30 套件 / 335 用例**（RAM **208/512 KiB**）；
+- **构建定稿计数**（`registration.json`）：cpu1 **30 套件 / 324 用例**（RAM **208/512 KiB**）；
   cpu2 **71 套件 / 265 用例**（ROM 364/412 KiB、RAM 288/348 KiB）。对 prot 余量：cpu1 248→**40**、
   cpu2 `ram_ro` 376→12、`ram` 384→96 KiB（cpu1 完成第二轮压缩）。
 - **上板 summary（1.1.0 final_acceptance_5，两遍干净 boot 与 acceptance_4 逐项一致）**：**`pass=20 fail=1 incomplete=1

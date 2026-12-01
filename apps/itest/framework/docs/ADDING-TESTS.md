@@ -90,6 +90,25 @@ cpuN/src/test_<id>/
 **禁止**用"改断言阈值"掩盖失败：测试失败要么是驱动问题（登记问题单），要么是用例
 假设不成立（改假设并写明依据）。
 
+## 5.1 角色 / 后端专属用例：不注册，不要 SKIP（2026-12-01）
+
+一个用例只在本核有对应角色（server/client）或后端时才有意义时：
+
+```c
+#if defined(CONFIG_..._DELEGATION_CLIENT)      /* 只在本核编译 */
+ZTEST(otbn_slot, s08_client_args)
+{
+        ...
+}
+#endif
+```
+
+- **不要**写成 `#if 角色 ... #else ztest_test_skip(); #endif`——那样用例会注册进错误核的
+  catalog，在验收汇总里以 `SKIP` 出现，把组结论拖成 `INCOMPLETE`。
+- 跨核 verdict 用 `suite.yaml` 的 `core` 期望集表达；每条被裁的用例必须在对核镜像上执行。
+- 交付说明给出每核**预期 SKIP 数**；除人工项外应为 0。
+- 完整规则见 [ITERATION.md §2.3](../../ITERATION.md#23-用例注册准则硬2026-12-01)。
+
 ## 6. 解耦规则（裁剪测试的前提）
 
 prot 环境资源紧张，需要分批裁剪烧录，因此**屏蔽任何包都不得让其它包失败**。

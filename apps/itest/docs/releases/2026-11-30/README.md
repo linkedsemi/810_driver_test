@@ -66,3 +66,9 @@ python scripts/flash_program.py \
   `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`；`r90_rsa_mailbox_bound` 实测
   `elapsed_ms=120020` PASS，`otbn_deleg` 组 132.4 s（< 300 s suite timeout）。
   下游若自行改该配置，需同步 `suite.yaml` 的单包 timeout（框架上限 300 s）。
+- **全量实测已补（2026-11-30-11，最终镜像）**：在 30 套件形态（s12 已并入 `otbn_slot`）上冷启动跑完整
+  `run all` = **pass=20 fail=1 incomplete=1 not run=3**（wall 401.8 s），唯一 FAIL 仍为 B2；
+  `otbn_slot/s12_server_race` PASS 0.101 s，`iopmp_probe` 单跑 PASS。
+  **FLIP**：本节上面"未随版重跑全量 `run all`"与"发布口径仍引用 1.1.0 `final_acceptance_5`"已被本条取代。
+  `rsa_keygen_non_f4_fallback` 本次 126.5 s（纯软件 RSA keygen，耗时长且波动大，属正常），
+  是 run all 墙钟从 ~286 s 增至 ~402 s 的主要原因，不是回归。

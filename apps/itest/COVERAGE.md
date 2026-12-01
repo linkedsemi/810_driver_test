@@ -29,7 +29,7 @@
 |---|---|
 | `projects/` 工程数 | 28 |
 | itest 包（cpu1 / cpu2） | 以 `driver_test/packs.cmake` 为准（本轮 `crypto_api` 停用；新增 `sm4_hw`、`mbedtls_hw`(套件名 `hash_hw`) 等） |
-| 套件 / 用例（cpu1） | **30 套件 / 335 用例**（`registration.json`）；ROM 642,816 B；RAM **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
+| 套件 / 用例（cpu1） | **30 套件 / 324 用例**（`registration.json`）；ROM 642,816 B；RAM **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
 | 套件 / 用例（cpu2） | **71 套件 / 265 用例**（`registration.json`）；ROM **364 / 412 KiB（88.35%）**；RAM **288 / 348 KiB**；`_image_ram_end=0x100AF000` |
 | 对 prot 包络余量 | cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余 **12 KiB**；`ram` 384 → 余 **96 KiB** |
 | 明确不并入的工程 | 6 个工程 + 若干部分用例/暂缓项（见 §5） |
@@ -56,7 +56,7 @@
 | 12 | `iopmp_test` | `test_iopmp_probe`（cpu1，manual） | 部分并入 | 寄存器级用例**不并入**（cpu2 启动后 IOPMP 锁定，cpu1 不能再改配置）；保留 cpu2 主动触发越权错误的探针 `iopmp_probe`（manual，会复位 cpu2，不进 run all） |
 | 13 | `mbedtls_test` | `test_mbedtls`（cpu1，OTBN ALT）+ `test_mbedtls_hw`（cpu2，套件 `hash_hw`，7 例）+ `test_sm4_hw`（cpu2，9 例） | 部分并入 | cpu1：hash/cipher/ecc/rsa/pointops/robustness/thread_safety + `ecdsa_alt`（8）；cpu2：`hash_hw`(7，HW SHA) + `sm4_hw`(9，SM4 HW ALT)。**cpu2 cipher 29 例暂缓**（源码/向量保留、编译期关闭；ROM 下限约 76K，prot 376K 放不下，恢复条件见 §5）。ECC/RSA/robustness 不上 cpu2（无硬件 ALT / 需软件 RSA+熵源） |
 | 14 | `mbox_test` | `test_mbox`（cpu1）+ `test_mbox_controller`（cpu2） | 改写并入 | 原工程非 ztest（case-id + 协议），重写为 ztest；本轮 **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；**未删例**） |
-| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**对称注册**（`#else ztest_test_skip()`），每核 SKIP 角色专属用例（cpu1 `otbn_deleg` r04/r90、`otbn_slot` s08/s10/s11/s13–s18；cpu2 `otbn_slot` s04/s09）；`otbn_deleg` 组恢复 **peer/safe 进 run all**，SKIP 使组判 **INCOMPLETE（0 FAIL，框架记账，已登记）**。8 个压力/bench 仍未并入 |
+| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**2026-12-01 起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入 |
 | 16 | `otbn_keygen_test` | — | 不并入 | 无 itest 包（见 §5） |
 | 17 | `otbn_scheme_test` | `test_otbn_scheme`（cpu1） | 全量并入（本轮新增） | 36 例，源文件逐字节一致；ztest 栈 16384→8192 |
 | 18 | `otbn_selftest` | `test_otbn_selftest`（cpu1） | 全量并入 | 13/13（原 31 例中平台未编译的算法模块被裁） |
@@ -110,7 +110,7 @@
 | cpu2 `--no-relax-gp` | `zephyr_link_libraries(-Wl,--no-relax-gp)`（见 [HARDWARE.md](HARDWARE.md) §3.2） |
 | `mbedtls_hw` 套件改名 `hash_hw` | 解与 cpu1 `hash` 的同名 arm 冲突（见 [FRAMEWORK.md](FRAMEWORK.md) 缺陷登记） |
 | **RTC 归属** | cpu2 `test_mbox_controller` 不再打开 `&rtc`；PMU RTC 由 **cpu1 独占**（cpu1 的 `rtc_ls` 与 `mbox` target 同核共用）。原因：cpu2 的 RTC ISR（`alarm_cb=NULL`）会抢清 IRQ16 |
-| **otbn 结构** | **对称注册恢复**（`#else ztest_test_skip()`），每核 SKIP 角色专属用例；`otbn_deleg` 组恢复 **peer/safe 进 run all**（SKIP 使组判 INCOMPLETE、0 FAIL，框架记账，已登记）；s12 曾因 `otbn_lock` 等待超过看门狗拆为 manual；2026-11-30 起随“有界超时 + 可抢占测试线程”的修复**并回 `otbn_slot`（safe，进 run all）** |
+| **otbn 结构** | **只编本核角色用例**（2026-12-01 起整条不编译，规则见 `ITERATION.md` §2.3）；`otbn_deleg` 组按 PASS 进 run all，无 SKIP；s12 曾因 `otbn_lock` 等待超过看门狗拆为 manual；2026-11-30 起随“有界超时 + 可抢占测试线程”的修复**并回 `otbn_slot`（safe，进 run all）** |
 | **mbedtls heap 16K** | `MBEDTLS_HEAP_SIZE` 12→16K：RSA4096 `rsa_complete` 峰值 12,920 B，12K 必失败（`-0x4090` = `RSA_BAD_INPUT\|MPI_ALLOC`） |
 | **结果面传输** | `itest_peer.c` 的 `mbox_set_enabled` 只调一次（去 warning 风暴）+ 发送重试 20×1ms→**200×2ms**（修 otbn_deleg 结果回传丢失/INCOMPLETE） |
 | **LOG 缓冲保持 16K** | 8K 未降低丢行（16K 仍约 100 行/轮，根因是重复 warning 风暴，已由结果面修复处理），故回 16K |
@@ -135,7 +135,7 @@
 | main 栈 | 10240 → 2048 | −8 KiB |
 | `otbn_scheme` ztest 栈 | 16384 → 8192 | −8 KiB |
 | `ecdsa_alt` | 9 → 8 例（去并发） | −12 KiB 静态栈 |
-| otbn 结构 | 对称注册（`ztest_test_skip` 记账）+ s12 并回 `otbn_slot` | SKIP 计入组结论 |
+| otbn 结构 | 只编本核角色用例（整条不编译）+ s12 并回 `otbn_slot` | 组判 PASS，无 SKIP |
 
 **第二轮（acceptance #5，实测上板无回归）**
 
@@ -161,7 +161,7 @@
 | main 栈 | 10240 → 2048 | +8 KiB（RAM） |
 | `mbedtls_hw` | `CONFIG_CRYPTO=n` | 去掉 crypto 框架开销 |
 
-> 量化结果（构建实测）：cpu1 **30 套件/335 用例**、RAM **208/512（40.63%）**、ROM 642,816 B；cpu2 **71 套件/265 用例**、ROM **364/412（88.35%）**、RAM **288/348**、`_image_ram_end=0x100AF000`。
+> 量化结果（构建实测）：cpu1 **30 套件/324 用例**、RAM **208/512（40.63%）**、ROM 642,816 B；cpu2 **71 套件/265 用例**、ROM **364/412（88.35%）**、RAM **288/348**、`_image_ram_end=0x100AF000`。
 
 ---
 
