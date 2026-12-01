@@ -9,6 +9,8 @@
 > 两核计数：cpu1 **30 套件 / 324 用例**、cpu2 **71 / 263 用例**（registration.json）。
 > 本版只改装配口径与测试侧恢复，未改任何判据/阈值。
 
+> 板级实测（2026-12-01，冷启动一次 `run all`）：**pass=21 fail=1 incomplete=0 not run=3**；
+> 唯一 FAIL 仍是 `trng0/apb_monobit_8k`（B2）；`otbn_deleg` 组为 PASS（不再 INCOMPLETE）；`i2cf` 19/19。
 ### 变更
 
 - **角色专属用例不再注册**（按 prot FEEDBACK-FINAL §3）：本核没有的角色/后端用例改为 `#if` 整条不编译，
