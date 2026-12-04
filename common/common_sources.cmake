@@ -12,6 +12,10 @@ set(COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../common)
 target_sources(app PRIVATE
     ${COMMON_DIR}/test_results.c
     ${COMMON_DIR}/ztest_glue.c
+    # zephyr-4.0 把 crypto/TRNG 时钟准备移进了 weak hook；无强定义时
+    # mbedtls 硬件 ALT 会在引擎 STATUS 上空等（AES/SHA/SM4 时钟关），
+    # TRNG 也会读到无效数据。这里统一提供强定义（与 perf/itest 同序列）。
+    ${COMMON_DIR}/soc_clock_hook.c
 )
 
 # GPIO toggle（PA05/PA07 翻转线程）仅 cpu1 使用：

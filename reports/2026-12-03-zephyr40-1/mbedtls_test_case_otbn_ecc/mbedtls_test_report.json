@@ -1,0 +1,361 @@
+{
+  "driver": "mbedtls_test",
+  "case": "case_otbn_ecc",
+  "board": "lsqsh_evb@1os/lsqsh/cpu1",
+  "env": "tgt_uart=COM31, timeout=300s",
+  "execution": "SUCCESSFUL",
+  "mem_state": "unavailable",
+  "mem_note": "内存兜底未执行（gdb/dump 失败、超时或符号解析失败）。",
+  "missing_evidence": [],
+  "timestamp": "2026-12-04T00:07:01",
+  "results": {
+    "aes128_cbc": "PASS",
+    "aes128_ctr": "PASS",
+    "aes128_ctr_carry": "PASS",
+    "aes128_ctr_inplace": "PASS",
+    "aes128_ctr_len": "PASS",
+    "aes128_ctr_seg": "PASS",
+    "aes128_ctr_unaligned": "PASS",
+    "aes128_ctr_wrap_ext": "PASS",
+    "aes128_gcm": "PASS",
+    "aes128_xts": "PASS",
+    "aes128_xts_multi_ctx": "PASS",
+    "aes192_256_kat": "PASS",
+    "aes192_ctr": "PASS",
+    "aes256_ctr": "PASS",
+    "aes_cbc_len_contract": "PASS",
+    "aes_concurrent_ctx": "PASS",
+    "aes_ctr_state_contract": "PASS",
+    "aes_ecb_cbc_unaligned": "PASS",
+    "aes_ecb_order": "PASS",
+    "p256_kat": "PASS",
+    "p256_keygen": "PASS",
+    "p384_keygen": "PASS",
+    "sm2_keygen": "PASS",
+    "concurrent_sign_verify": "PASS",
+    "genkey_fixed_rng": "PASS",
+    "scheme_api_arguments": "PASS",
+    "sign_bad_nonce": "PASS",
+    "sign_bad_private_key": "PASS",
+    "sign_matches_software_golden": "PASS",
+    "sign_verify_all_schemes": "PASS",
+    "sign_verify_vectors": "PASS",
+    "verify_negative": "PASS",
+    "sha224_kat": "PASS",
+    "sha256_kat": "PASS",
+    "sha384_kat": "PASS",
+    "sha512_kat": "PASS",
+    "concurrent_hash_ecdsa": "PASS",
+    "base_mult": "PASS",
+    "field_bytes": "PASS",
+    "point_add": "PASS",
+    "scalar_mult": "PASS",
+    "stress_reentry": "PASS",
+    "aes_bad_params": "PASS",
+    "ecdsa_tamper_verify": "PASS",
+    "heap_stress_keygen": "PASS",
+    "pointops_base_mult_bad": "PASS",
+    "pointops_field_bytes_bad": "PASS",
+    "pointops_point_add_bad": "PASS",
+    "pointops_scalar_mult_bad": "PASS",
+    "rsa_key_mismatch": "PASS",
+    "rsa_keygen_non_f4_fallback": "PASS",
+    "sha256_bad_params": "PASS",
+    "sha384_bad_params": "PASS",
+    "shared_sha256_ctx_thread": "PASS",
+    "rsa2048_keygen": "PASS",
+    "rsa2048_modexp": "PASS",
+    "rsa3072_modexp": "PASS",
+    "rsa4096_modexp": "PASS"
+  },
+  "infos": {
+    "aes128_cbc": {
+      "algo": "aes-128-cbc",
+      "bytes": "64",
+      "us": "54"
+    },
+    "aes128_ctr": {
+      "algo": "aes-128-ctr",
+      "bytes": "64",
+      "us": "41"
+    },
+    "aes128_ctr_carry": {
+      "algo": "aes-128-ctr",
+      "n": "4",
+      "single_ok": "1",
+      "segmented_ok": "1",
+      "roundtrip_ok": "1",
+      "single_bits": "1111",
+      "seg_bits": "1111"
+    },
+    "aes128_ctr_inplace": {
+      "algo": "aes-128-ctr",
+      "bytes": "64",
+      "inplace_eq_nist": "1"
+    },
+    "aes128_ctr_len": {
+      "algo": "aes-128-ctr",
+      "lens": "1_15_17_31",
+      "len1": "1",
+      "len15": "1",
+      "len17": "1",
+      "len31": "1",
+      "guard_ok": "1",
+      "us": "26"
+    },
+    "aes128_ctr_seg": {
+      "algo": "aes-128-ctr",
+      "seg": "7+16+41",
+      "bytes": "64",
+      "seg_eq_nist": "1",
+      "state_after7": "1",
+      "state_after23": "1",
+      "nc_off_final": "0"
+    },
+    "aes128_ctr_unaligned": {
+      "algo": "aes-128-ctr",
+      "bytes": "64",
+      "unaligned_eq_nist": "1"
+    },
+    "aes128_ctr_wrap_ext": {
+      "algo": "aes-128-ctr",
+      "n": "7",
+      "single": "7F",
+      "seg": "7F",
+      "post": "7F",
+      "off": "7F"
+    },
+    "aes128_gcm": {
+      "algo": "aes-128-gcm",
+      "bytes": "32",
+      "us": "155"
+    },
+    "aes128_xts": {
+      "algo": "aes-128-xts",
+      "kat1": "1",
+      "kat2": "1",
+      "kat3": "1",
+      "dec1": "1",
+      "dec2": "1",
+      "dec3": "1",
+      "steal55": "1"
+    },
+    "aes128_xts_multi_ctx": {
+      "algo": "aes-128-xts",
+      "ctx_a_eq_kat": "1",
+      "ctx_b_eq_kat": "1"
+    },
+    "aes192_256_kat": {
+      "ecb192": "1",
+      "cbc192": "1",
+      "dec192": "1",
+      "ecb256": "1",
+      "cbc256": "1",
+      "dec256": "1"
+    },
+    "aes192_ctr": {
+      "algo": "aes-192-ctr",
+      "bytes": "64",
+      "kat_and_roundtrip_ok": "1"
+    },
+    "aes256_ctr": {
+      "algo": "aes-256-ctr",
+      "bytes": "64",
+      "kat_and_roundtrip_ok": "1"
+    },
+    "aes_cbc_len_contract": {
+      "zero_len_ok": "1",
+      "bad_len_ok": "1"
+    },
+    "aes_concurrent_ctx": {
+      "bytes": "8192",
+      "interleaved_eq_single_threaded": "1"
+    },
+    "aes_ctr_state_contract": {
+      "algo": "aes-128-ctr",
+      "bad_off": "1",
+      "zero": "1",
+      "zero_part": "1",
+      "last_byte": "1",
+      "tail15": "1"
+    },
+    "aes_ecb_cbc_unaligned": {
+      "ecb_unaligned_ok": "1",
+      "cbc_unaligned_ok": "1"
+    },
+    "aes_ecb_order": {
+      "ecb_eq_nist": "1",
+      "cbc_eq_nist": "1",
+      "ctr_eq_nist": "1",
+      "ecb": "69c4e0d86a7b0430d8cdb78070b4c55a",
+      "cbc": "69c4e0d86a7b0430d8cdb78070b4c55a",
+      "ctr": "69c4e0d86a7b0430d8cdb78070b4c55a",
+      "nist": "69c4e0d86a7b0430d8cdb78070b4c55a"
+    },
+    "p256_kat": {
+      "curve": "p256",
+      "mode": "fixed_k_kat",
+      "us": "4477"
+    },
+    "p256_keygen": {
+      "curve": "p256",
+      "mode": "keygen_sign_verify",
+      "keygen_us": "17857",
+      "sign_us": "2579",
+      "verify_us": "1788"
+    },
+    "p384_keygen": {
+      "curve": "p384",
+      "mode": "keygen_sign_verify",
+      "keygen_us": "28240",
+      "sign_us": "5843",
+      "verify_us": "4138"
+    },
+    "sm2_keygen": {
+      "curve": "sm2",
+      "mode": "keygen_sign_verify",
+      "keygen_us": "303499",
+      "sign_us": "3209",
+      "verify_us": "1913"
+    },
+    "sha224_kat": {
+      "algo": "sha224",
+      "vecs": "5",
+      "long_bytes": "1000000",
+      "us": "138418"
+    },
+    "sha256_kat": {
+      "algo": "sha256",
+      "vecs": "5",
+      "long_bytes": "1000000",
+      "us": "138330"
+    },
+    "sha384_kat": {
+      "algo": "sha384",
+      "vecs": "5",
+      "long_bytes": "1000000",
+      "us": "206889"
+    },
+    "sha512_kat": {
+      "algo": "sha512",
+      "vecs": "5",
+      "long_bytes": "1000000",
+      "us": "207024"
+    },
+    "concurrent_hash_ecdsa": {
+      "loops": "5",
+      "sha_ret": "0",
+      "ecdsa_ret": "0"
+    },
+    "pointops_base_mult": {
+      "curves": "3",
+      "us": "147001"
+    },
+    "pointops_point_add": {
+      "curves": "3",
+      "us": "86551"
+    },
+    "pointops_scalar_mult": {
+      "curves": "3",
+      "us": "147018"
+    },
+    "pointops_stress_reentry": {
+      "rounds": "3",
+      "curves": "3",
+      "us": "1141739"
+    },
+    "heap_stress_keygen": {
+      "loops": "16",
+      "pre_used": "0",
+      "base_used": "0",
+      "first_after": "0",
+      "max_after": "0",
+      "post_used": "0",
+      "peak_used": "2812",
+      "peak_blocks": "49",
+      "heap": "65536"
+    },
+    "rsa2048_keygen": {
+      "algo": "rsa2048",
+      "keylen": "2048",
+      "exponent": "65537",
+      "time_ms": "6177"
+    },
+    "rsa2048_modexp": {
+      "algo": "rsa2048",
+      "stage": "signverify",
+      "us": "434198"
+    },
+    "rsa3072_modexp": {
+      "algo": "rsa3072",
+      "stage": "signverify",
+      "us": "1276072"
+    },
+    "rsa4096_modexp": {
+      "algo": "rsa4096",
+      "stage": "signverify",
+      "us": "4852619"
+    }
+  },
+  "reasons": {},
+  "notes": {
+    "aes128_cbc": "src=token",
+    "aes128_ctr": "src=token",
+    "aes128_ctr_carry": "src=token",
+    "aes128_ctr_inplace": "src=token",
+    "aes128_ctr_len": "src=token",
+    "aes128_ctr_seg": "src=token",
+    "aes128_ctr_unaligned": "src=token",
+    "aes128_ctr_wrap_ext": "src=token",
+    "aes128_gcm": "src=token",
+    "aes128_xts": "src=token",
+    "aes128_xts_multi_ctx": "src=token",
+    "aes192_256_kat": "src=token",
+    "aes192_ctr": "src=token",
+    "aes256_ctr": "src=token",
+    "aes_cbc_len_contract": "src=token",
+    "aes_concurrent_ctx": "src=token",
+    "aes_ctr_state_contract": "src=token",
+    "aes_ecb_cbc_unaligned": "src=token",
+    "aes_ecb_order": "src=token",
+    "p256_kat": "src=token",
+    "p256_keygen": "src=token",
+    "p384_keygen": "src=token",
+    "sm2_keygen": "src=token",
+    "concurrent_sign_verify": "src=token",
+    "genkey_fixed_rng": "src=token",
+    "scheme_api_arguments": "src=token",
+    "sign_bad_nonce": "src=token",
+    "sign_bad_private_key": "src=token",
+    "sign_matches_software_golden": "src=token",
+    "sign_verify_all_schemes": "src=token",
+    "sign_verify_vectors": "src=token",
+    "verify_negative": "src=token",
+    "sha224_kat": "src=token",
+    "sha256_kat": "src=token",
+    "sha384_kat": "src=token",
+    "sha512_kat": "src=token",
+    "concurrent_hash_ecdsa": "src=token",
+    "base_mult": "src=token",
+    "field_bytes": "src=token",
+    "point_add": "src=token",
+    "scalar_mult": "src=token",
+    "stress_reentry": "src=token",
+    "aes_bad_params": "src=token",
+    "ecdsa_tamper_verify": "src=token",
+    "heap_stress_keygen": "src=token",
+    "pointops_base_mult_bad": "src=token",
+    "pointops_field_bytes_bad": "src=token",
+    "pointops_point_add_bad": "src=token",
+    "pointops_scalar_mult_bad": "src=token",
+    "rsa_key_mismatch": "src=token",
+    "rsa_keygen_non_f4_fallback": "src=token",
+    "sha256_bad_params": "src=token",
+    "sha384_bad_params": "src=token",
+    "shared_sha256_ctx_thread": "src=token",
+    "rsa2048_keygen": "src=token",
+    "rsa2048_modexp": "src=token",
+    "rsa3072_modexp": "src=token",
+    "rsa4096_modexp": "src=token"
+  }
+}

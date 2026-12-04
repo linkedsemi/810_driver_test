@@ -13,9 +13,16 @@ set(EXTRA_DTC_OVERLAY_FILE
 # needs its devicetree nodes (spif3/spif4) and the spi_filter driver, so the
 # module has to be registered before find_package(Zephyr).  Same pattern as
 # projects/spi_spif_test.
-get_filename_component(PFR_TPM_DIR
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/pfr_tpm" ABSOLUTE)
-set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_DIR})
+# 模块目录名随分支变化（zephyr_pfr_tpm / pfr_tpm），按实际存在者注册。
+get_filename_component(PFR_TPM_WS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+if(EXISTS "${PFR_TPM_WS}/modules/lib/zephyr_pfr_tpm/zephyr/module.yml")
+  set(EXTRA_ZEPHYR_MODULES "${PFR_TPM_WS}/modules/lib/zephyr_pfr_tpm")
+elseif(EXISTS "${PFR_TPM_WS}/modules/lib/pfr_tpm/zephyr/module.yml")
+  set(EXTRA_ZEPHYR_MODULES "${PFR_TPM_WS}/modules/lib/pfr_tpm")
+else()
+  message(FATAL_ERROR "pfr_tpm module not found under ${PFR_TPM_WS}/modules/lib")
+endif()
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(cpu2_perf_peer)
