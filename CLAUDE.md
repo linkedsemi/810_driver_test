@@ -121,6 +121,7 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 |------|------|---------|
 | **工程集门面** | [`README.md`](README.md) | 工程清单 + 外部接线登记 + 构建/运行命令（人读） |
 | **知识包入口** | [`.claude/knowledge/index.md`](.claude/knowledge/index.md) | 技能/文档关联入口（含全部知识文档，根目录已不再放这些文件） |
+| **perf 报告规则** | [`apps/perf_test/CLAUDE.md`](apps/perf_test/CLAUDE.md) | 生成/修改 perf 报告前必读（只数据 + 环境，无历史/口径说明） |
 | **未决项台账** | [`OPEN_ITEMS.md`](.claude/knowledge/OPEN_ITEMS.md) | **开工前先看**：待拍板/待验证项；每轮回复末尾须附其未决清单 |
 | 硬件接线/环境配置 | [`HARDWARE_SETUP.md`](.claude/knowledge/HARDWARE_SETUP.md) | 初次搭建（硬件环境唯一源） |
 | **固件规范完整版** | [`SPEC_REFERENCE.md`](.claude/knowledge/SPEC_REFERENCE.md) | **编写/修改固件时必读** |
