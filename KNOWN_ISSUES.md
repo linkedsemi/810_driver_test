@@ -4,7 +4,7 @@
 > `CLAUDE.md` §5「常见现象速查」只保留最高频几条（精简版），完整清单在本文档。
 > 新坑先加这里，高频的再精简进 CLAUDE.md。
 >
-> ⚠️ **证据口径（2026-11-04）**：`reports/` 是**可删除的临时归档**，不作为本文证据。
+> ⚠️ **证据口径**：`reports/` 是**可删除的临时归档**，不作为本文证据。
 > 本文条目只保留**结论与判据**；需要版本时写 `810_driver_test@<12 位 sha>`（工作区有未提交
 > 修改时加 `+dirty`）。命令示例统一用 `reports/<会话>` 占位；历史条目里的具体报告路径已清理，
 > **不要重建或推测已清理报告的内容**。本轮清理基线：`810_driver_test@a076f0b6c891+dirty`。
@@ -21,7 +21,7 @@
 **2. DebugServer 起不来：CKLINK may be used by other program**
 FlashProgrammer 占用 CKLink。互斥是双向的：烧 flash 时 DebugServer 也必须退出。
 处理：`tasklist | grep -i -E "cskyflash|debugserver"` 找占用进程 → taskkill。
-迭代补充（2026-09-05）：DebugServerConsole.exe 卡死占用 port 1025，Python subprocess `taskkill /F /PID` 无法杀死（MSYS 单斜杠不转换经典坑），新 DebugServer 启动报同样错误。最终在 bash 层面直接执行 `taskkill //F //PID` 成功（双斜杠在 MSYS bash 中被正确转换为单斜杠）。
+迭代补充：DebugServerConsole.exe 卡死占用 port 1025，Python subprocess `taskkill /F /PID` 无法杀死（MSYS 单斜杠不转换经典坑），新 DebugServer 启动报同样错误。最终在 bash 层面直接执行 `taskkill //F //PID` 成功（双斜杠在 MSYS bash 中被正确转换为单斜杠）。
 杀进程顺序：先杀残留 gdb → 再杀 DebugServerConsole（按 PID） → 确认 port 1025 释放（`netstat -ano | grep :1025`） → 再重启。
 极端情况：`taskkill //F` 仍杀不掉 → 拔插 CKLink USB 物理释放。
 
@@ -36,14 +36,14 @@ Python subprocess 里 taskkill 用单斜杠 `/F /PID`（#16）；若杀不掉，
 新实例立即连跑 → 间歇性 load_fail/断连/WDR 异常。实例稳定 ~5s 后正常。
 处理：run_test.py 自动重试 1 次（含 5s 稳定期）。
 
-**33. ConnectType=0 在 DebugServer 会话后卡死**（2026-09-02）
+**33. ConnectType=0 在 DebugServer 会话后卡死**
 flash_program.py 用 `ConnectType=0` 会卡死 80s。已改为 `ConnectType: 1`（硬复位）。
 仍卡死 → 检查 Device Manager 是否有多个 CKLink（含 Unknown），禁用异常设备。
 
-**34. 回归结束后 DebugServer 残留**（2026-09-02）
+**34. 回归结束后 DebugServer 残留**
 run_all.py 加 `cleanup_cklink()`（try/finally），任何退出路径都释放 CKLink。
 
-**36. GDB -batch 不打印 "Remote debugging"**（2026-09-02）
+**36. GDB -batch 不打印 "Remote debugging"**
 探测脚本改判 `returncode==0 and ("detached" in output)`，或直接判退出码 0。
 
 ---
@@ -57,7 +57,7 @@ run_all.py 加 `cleanup_cklink()`（try/finally），任何退出路径都释放
 **23. GDB 写包提速 41x**
 load 前发 `set remote memory-write-packet-size 16384` + `set remotewritesize 16384`。
 192KB 镜像 ~190s → ~5s。已固化进单核 dbg_run.py/run_test.py。
-> **★ 实测口径更正（2026-09-21，N-3）**：请求 `memory-write-packet-size` 16384 / 2457 / 1024 →
+> **★ 实测口径更正（N-3）**：请求 `memory-write-packet-size` 16384 / 2457 / 1024 →
 > gdb **协商** `2493 / 1820 / 875 bytes/write`，**但加载总吞吐恒 41 KB/s、墙钟恒 3~4s（与包长无关）**
 > ⇒ **41 KB/s 才是链路瓶颈**，包长在实测区间内不改变加载耗时。**判据看 gdb 的
 > `Transfer rate: N KB/sec`**（真实吞吐），**不得从 `N bytes/write`（协商包长）反推提速倍数**。
@@ -90,7 +90,7 @@ LOG_ERR 走 shell 后端阻塞 10ms+/条 → 中断饿死。ISR 只记账。
 **9. 改 overlay 删 build 全量重建**
 `-p auto` 不检测 Kconfig 缓存。
 
-**55. `-p always` 后台重建 + gdb load 竞态：gdb 加载了旧二进制**（2026-09-15）
+**55. `-p always` 后台重建 + gdb load 竞态：gdb 加载了旧二进制**
 脚本用 `west build -p always ... &`（后台）立即起 gdb `load`，但构建尚未完成 →
 gdb load 的是 build 目录里的旧 .bin → 固件行为与源码不一致，极难定位。
 `-p always` 会先清 build 目录再重建，清完瞬间 .bin 不存在或残留旧版 → gdb load
@@ -101,13 +101,13 @@ gdb load 的是 build 目录里的旧 .bin → 固件行为与源码不一致，
 **26. CONFIG_ZTEST_VERBOSE_OUTPUT 门控**（迁移必查）
 =n 则 START/PASS/FAIL 行被抑制 → 全 MISSING 假失败。prj.conf 必须 =y。
 
-**35. CONFIG_NEWLIB_LIBC=y 与 Zephyr POSIX types 冲突**（2026-09-02）
+**35. CONFIG_NEWLIB_LIBC=y 与 Zephyr POSIX types 冲突**
 `pthread_cond_t` 类型重定义。全工程统一 =n。
 
 **6. 调试探针必须清理**
 `log_dbg_*`/`to_dbg_*`/probe/while(1) 陷阱一律删。功能修复（MPIL workaround/PMP_W）保留。
 
-**38. 新工程脚本漏"按住 cpu2"——cpu2 自启劫持串口**（2026-09-07，模板缺陷）
+**38. 新工程脚本漏"按住 cpu2"——cpu2 自启劫持串口**（模板缺陷）
 6 个新工程的 dbg_run.py/run_test.py 全部没有 `set {int}0x4002200c = 2`
 （APP_CPU_SRST 保持 cpu2 复位），老 4 个单核工程全都有此步骤。
 后果：cpu2 从 flash 自启跑旧固件，可能经 vuart 代理劫持 uart1 输出，
@@ -117,19 +117,19 @@ gdb load 的是 build 目录里的旧 .bin → 固件行为与源码不一致，
 `set {int}0x4002200c = 2`（APP_CPU_SRST 寄存器，bit1=cpu2 srst）。
 ★ 该写入的**副作用**：`is_app_cpu_running()`（= `APP_CPU_SRST > 0`）会返回 true，使带双核运行态
 守卫的驱动 API 全部 `-EBUSY`（eMMC/sdhci 即此）——见 #75。
-⚠️ **2026-09-18 更正**：写 2 后实测**回读 = `0x0`**（GDB + 固件自读一致，见 #75 更正批注），
+⚠️ **更正**：写 2 后实测**回读 = `0x0`**（GDB + 固件自读一致，见 #75 更正批注），
 该副作用**未复现**；emmc 用例 SKIP=0、API 正常。本条 cpu2 hold 步骤本身仍是模板必需项
 （防 cpu2 自启劫持 uart1），仅"副作用"论断待裁定。
 已固化为 qsh-test-gen 模板约束（见 qsh-test-gen §4）。
 
-**39. chosen 节点丢失导致串口无输出**（2026-09-07，模板缺陷）
+**39. chosen 节点丢失导致串口无输出**（模板缺陷）
 新工程 overlay 未显式声明 `chosen { zephyr,console = &uart1; };`，
 DT_CHOSEN(zephyr_console) 编译时为 NULL → uart_console_init 跳过 → printk 无输出。
 根因：qsh-test-gen 模板 overlay 不含 chosen 块。
 修复：所有单核工程 overlay 必须显式声明 chosen 节点。
 已固化为 qsh-test-gen 模板约束（见 qsh-test-gen §4）。
 
-**40. k_malloc 依赖堆导致崩溃——表现为串口 0 行极具迷惑性**（2026-09-07，模板缺陷）
+**40. k_malloc 依赖堆导致崩溃——表现为串口 0 行极具迷惑性**（模板缺陷）
 adc_temper 测试代码 `k_malloc(80)` 返回 NULL → `memset(NULL, ...)` →
 store fault → 系统挂死 → log 线程拿不到调度 → 串口 0 行。
 迷惑性：表现为"串口无输出"，诊断时一直追 console/log 配置，
@@ -139,7 +139,7 @@ store fault → 系统挂死 → log 线程拿不到调度 → 串口 0 行。
 不得依赖堆分配。排查串口无输出时应**先查崩溃（fault/hardfault 日志）再查配置**。
 已固化为 qsh-test-gen 模板约束（见 qsh-test-gen §4）。
 
-**56. ZTEST_SUITE 回调落错槽 → 用例间共享句柄 NULL → 空指针崩溃挂死**（2026-09-16，模板缺陷）
+**56. ZTEST_SUITE 回调落错槽 → 用例间共享句柄 NULL → 空指针崩溃挂死**（模板缺陷）
 `ZTEST_SUITE(name, predicate, setup, before, after, teardown)` 中
 **`setup`/`teardown` 是套件级（整个 suite 各跑一次）、`before`/`after` 是用例级（每例前后都跑）**。
 flash_test 写成 `(..., setup, NULL, teardown, NULL)`——setup 正确落套件级只开一次 flash_area，
@@ -150,7 +150,7 @@ vs `void*(*)(void)`；当初"看着能编译过"正因错槽类型不同也不�
 已固化为 qsh-test-gen 模板约束（§1.4 第 8 条）+ qsh-test-validate 检查项 §1.9e；现场重建过程（CSR
 判读 + 断点打印入参定位 NULL 来源）见 `.claude/skills/debug-knowledge/knowledge/riscv/trap-hang-csr-scene.md`。
 
-**58. 单核工程 prj.conf 缺 libc 三件套 → 共享层用到 mktime 等函数即构建失败**（2026-09-16，模板缺陷）
+**58. 单核工程 prj.conf 缺 libc 三件套 → 共享层用到 mktime 等函数即构建失败**（模板缺陷）
 单核工程 prj.conf 必须**显式**含 libc 三件套：`CONFIG_PICOLIBC=y` + `CONFIG_NEWLIB_LIBC=n`
 + `CONFIG_MINIMAL_LIBC=n`。缺 `PICOLIBC=y` 时落到 Zephyr **minimal libc**，它不含 `mktime`/
 `localtime` 等 POSIX 函数——驱动/共享层（如 HAL `platform.c` 的 `rtc_timer_set_time()`）一旦新增
@@ -160,7 +160,7 @@ vs `void*(*)(void)`；当初"看着能编译过"正因错槽类型不同也不�
 HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_LIBC=y` 的冲突见 #35。
 防再犯：qsh-test-validate §1.3 已加"单核工程 prj.conf 必须显式含三件套"检查项。
 
-**68. mbedtls 堆统计 API 全被 `MBEDTLS_MEMORY_DEBUG` 门控**（2026-09-17）
+**68. mbedtls 堆统计 API 全被 `MBEDTLS_MEMORY_DEBUG` 门控**
 `mbedtls_memory_buffer_alloc_cur_get()` / `max_get()` / `status()` / `count_get()` 及其计数字段
 （`total_used`/`maximum_used`/`header_count`）**全部在 `MBEDTLS_MEMORY_DEBUG` 下**
 （`memory_buffer_alloc.c` 与 `memory_buffer_alloc.h:73-114` 同一 `#if`）⇒ 写 mbedtls 堆相关用例前
@@ -171,7 +171,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   （头链完整性，**不是占用**）——容易误以为 `verify()==0` 就是"没泄漏"。
 - 该宏只加计数、不改分配行为（`MBEDTLS_SELF_TEST` 未开时 `check_all_free()` 也不会激活），属安全开关。
 
-**69. 用 `ZT_INFO` 前确认该 `.c` 已 include `ztest_glue.h`；`rtc_ls_test` 是唯一未迁移工程**（2026-09-17）
+**69. 用 `ZT_INFO` 前确认该 `.c` 已 include `ztest_glue.h`；`rtc_ls_test` 是唯一未迁移工程**
 - `ZT_INFO` 来自 `common/ztest_glue.h`，而 glue 是**按需 include** 的（`common_sources.cmake` 只保证
   编译进去，不保证每个 `.c` 都 include）⇒ 新写 `ZT_INFO` 的 `.c` 必须先补 `#include "ztest_glue.h"`，
   否则 `implicit declaration of ZT_INFO` 编译失败（实测漏在 adc_temper_test / iopmp_test）。
@@ -180,7 +180,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   自写 `rtc_test_run()`）⇒ 它的新用例必须沿用它那套 `rtc_begin/rtc_finish` + `enum rtc_test_id`
   + `rtc_test_names[]` 三处同步，**不能用 `ZT_INFO`**。
 
-**71. 以太网 PHY 复位 `do{read}while` 无超时自旋 → PHY 不应答时 POST_KERNEL 永久挂死（串口 0 行新根因）**（2026-09-17）
+**71. 以太网 PHY 复位 `do{read}while` 无超时自旋 → PHY 不应答时 POST_KERNEL 永久挂死（串口 0 行新根因）**
 `zephyr/drivers/ethernet/phy/phy_realtek_rtl8211f.c:166-174`（`phy_rt_rtl8211f_reset()` 尾段）是
 `do { phy_rt_rtl8211f_read(dev, MII_PHYID1R, &reg_val); } while (reg_val != REALTEK_OUI_MSB);`
 （`REALTEK_OUI_MSB = 0x1CU`，见同文件 L29）—— **无超时自旋**：read 本身不报错、只是返回值
@@ -194,7 +194,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - 领域招式（跨工程复用）见 `debug-knowledge` zephyr 域 `knowledge/zephyr/init-unbounded-spin-hang.md`；
   同族 P0（丢弃 PHY 复位返回值致误归因）见 #73。
 
-**72. 以太网 / MDIO 工程 prj.conf 必须显式带 `CONFIG_NET_TCP=y` + `CONFIG_SHELL=y`（驱动侧配置耦合）**（2026-09-17）
+**72. 以太网 / MDIO 工程 prj.conf 必须显式带 `CONFIG_NET_TCP=y` + `CONFIG_SHELL=y`（驱动侧配置耦合）**
 `eth_dwmac.c` 把工程配置耦合进驱动，与具体工程无关（**任何带 eth1 的工程都会踩**）：
 - `eth_dwmac.c:73-75`：RX refill 线程优先级取 `CONFIG_NET_TCP_WORKER_PRIO-1` ⇒ `NET_TCP=n` 时
   该符号未定义 → 编译报 `'CONFIG_NET_TCP_WORKER_PRIO' undeclared`。
@@ -209,7 +209,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 否则 MDIO 事务必然超时。已固化为 qsh-test-gen §1.7 + qsh-test-validate §1.3 + ref-gen-errors 速查；
 参考实现 `projects/eth_test/cpu1_eth_test/prj.conf`（含逐条注释）。
 
-**73. `mdio_dwmac.c` 丢弃 PHY 复位返回值 → PHY 失效被误归因为 "PHY ID 不符"（P0，未修）**（2026-09-17）
+**73. `mdio_dwmac.c` 丢弃 PHY 复位返回值 → PHY 失效被误归因为 "PHY ID 不符"（P0，未修）**
 `mdio_dwmac.c:274-276` 的 `mdio_dwmac_ethphy_reset(dev);` **返回值被丢弃**（qsh-driver-review
 §1.5「硬件控制类返回值丢弃 → P0」）。后果：PHY 复位失败被静默忽略 → MDIO 读回垃圾值 → 测试报成
 **"PHY ID 不符"** 这种**误导性归因**，而不是 "复位失败"。
@@ -217,7 +217,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   GPIO / 读复位前后寄存器复现），再怀疑 PHY 型号或 MDIO 时序。
 - 状态：**未修**（`zephyr/` 下上游文件禁改）；是否上报上游 / 测试侧加防护待裁定（OPEN_ITEMS O-16）。
 
-**119. 非 810 工程（采样工程 `samples/mbedtls_throughput`）在当前工作树不可构建 —— 两处互相独立的既有破损，`-p auto` 必现**（2026-09-29 / 2026-10-09 两度实测）
+**119. 非 810 工程（采样工程 `samples/mbedtls_throughput`）在当前工作树不可构建 —— 两处互相独立的既有破损，`-p auto` 必现**（26-10-09 两度实测）
 现象：`west build -p auto -b lsqsh_evb@1os/lsqsh/cpu1 linkedsemi_zephyr_project/samples/mbedtls_throughput`
 失败，且两处原因**都与本次改动无关**（`-p auto` 触发 pristine ⇒ 必现；非 pristine 增量可能因缓存 `.obj` "假通过"）：
 - ① **源树自身悬挂引用（未提交改动孤儿）**：`src/main.c`（未提交的改动）调
@@ -234,7 +234,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   09-29 曾用垫片绕法（`-include <tmp>/rng_timing_shim.h`：给孤儿符号 no-op `static inline` 存根 +
   `mktime` 原型），实测垫片对 `aes_alt.c` 编译产物逐位无影响。**修根**：删 `src/main.c` 孤儿调用 +
   `platform.c` 补 `mktime` 原型。
-- **★ 2026-10-14 复测更正：09-29 的 `-include` 垫片绕法**已失效且有害**，勿再复用** —— 样例 10-12 重写后
+- **复测更正：09-29 的 `-include` 垫片绕法**已失效且有害**，勿再复用** —— 样例 10-12 重写后
   `main.c` 不再调 `ls_otbn_rng_timing_*`、`mktime` 也不再是构建错误（净构建 **1296/1296 通过**、**不需要垫片**）；
   而垫片本身在样例改用 **PICOLIBC** 后**直接破坏构建**：强制 `-include <stdint.h>` 使 picolibc `sys/features.h`
   在 `fnmatch.c` 的 `#define _GNU_SOURCE` **之前**被处理 ⇒ `__GNU_VISIBLE` 未置 ⇒ `FNM_LEADING_DIR` /
@@ -242,7 +242,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   `-include` 任何系统头会污染后续 TU 的 feature-macro 处理顺序（**强制包含 ≠ 无害**）。落点 `qsh-test-run` §6。
 - 关联：**#58**（mktime / MINIMAL_LIBC）· **#108 / #115**（未提交改动 / 游离损坏）· `qsh-test-run` §6。
 
-**136. 合并 set 不 source 项目 Kconfig ⇒ 项目符号整棵缺席，判据/门限被静默编译掉**（2026-10-27 登记；同日修复 + 上板验证）
+**136. 合并 set 不 source 项目 Kconfig ⇒ 项目符号整棵缺席，判据/门限被静默编译掉**（登记；同日修复 + 上板验证）
 - **成因**：`integrated/sets/<set>/cpu*/` 没有 `Kconfig`，而 `CMakeCache.txt` 的
   `APPLICATION_CONFIG_DIR` 就是该 set 目录 ⇒ Zephyr 只 source `<APPLICATION_CONFIG_DIR>/Kconfig`
   （`zephyr/cmake/modules/kconfig.cmake:65-76`，显式 `KCONFIG_ROOT` 优先）⇒ **应用整棵符号树缺席** ⇒
@@ -258,7 +258,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   `set(KCONFIG_ROOT <工程>/<cpu>/Kconfig)` —— 该变量由 `find_package` 内部读取，**写在之后是静默 no-op**；
   或构建命令行传 `-- -DKCONFIG_ROOT=<file>`。**只把项目 `prj.conf` 加进 `EXTRA_CONF_FILE` 不够** ——
   那只是给"已存在的符号"赋值。
-- **验证（已修 + 上板验证，2026-10-27）**：`itest_all/cpu1` 的 `.config:2101-2103` = `0 / 0 / y`、
+- **验证（已修 + 上板验证）**：`itest_all/cpu1` 的 `.config:2101-2103` = `0 / 0 / y`、
   `autoconf.h:728-730` 同；`zephyr.elf` 内 `grep -a "early NACK"` = **1 命中** ⇒
   `#if CONFIG_I3C_TEST_WDR_NACK_BOUNDARY_CHECK` 分支已编入。`-p auto` 下 `CMakeLists.txt` 变更会重跑
   cmake 并重生成 `.config`（实测 mtime 刷新），**无需删 build**。上板 3× `itest run i3c_controller`
@@ -271,7 +271,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   `flash.log` / `capture/`）。
 - 落点：生成侧 `qsh-test-gen` §1.5 · 校验侧 `qsh-test-validate` §2 · 执行侧 `qsh-test-run` §2。
 
-**140. `-DBOARD_ROOT` 指到含同名板的目录 ⇒ 构建必失败；指错一层只告警并静默回落到 zephyr 板**（G-BOARD-ROOT-DUPLICATE-INTEGRATED，2026-10-27 实测）
+**140. `-DBOARD_ROOT` 指到含同名板的目录 ⇒ 构建必失败；指错一层只告警并静默回落到 zephyr 板**（G-BOARD-ROOT-DUPLICATE-INTEGRATED，实测）
 - **机制**：`zephyr/cmake/modules/boards.cmake:66` 在非 unittest 时无条件
   `list(APPEND BOARD_ROOT ${ZEPHYR_BASE})` —— 用户传的 BOARD_ROOT 只**追加**额外 root，
   不会替换内置 root；板发现由 `zephyr/scripts/list_boards.py:344` 汇总**全部** root 的
@@ -302,7 +302,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - 落点：`integrated/README.md` §2 · `integrated/PORTING.md` §2.3 / §3 · `integrated/REVISIONS.md`
   （命令旁限制；本条件为机制单一来源，其余三处只引用本节，不复述机制）。
 
-**142. CONFIG 符号名写错（本树不存在）⇒ 构建 rc=0、镜像照出，开关却根本没生效（G-KCONFIG-SYMBOL-NAME-MISMATCH，2026-10-28）**
+**142. CONFIG 符号名写错（本树不存在）⇒ 构建 rc=0、镜像照出，开关却根本没生效（G-KCONFIG-SYMBOL-NAME-MISMATCH）**
 - **机制**：kconfiglib 只在**有赋值落到未定义符号**时打一条 warning，不阻断构建；`zephyr/.config`
   里不会出现该行，源码 `#if CONFIG_<错名>` 取 0、被门控的源文件**根本没编进镜像**。
   没有"符号不存在"的硬错误，也没有"配置被忽略"的明确提示 ⇒ 开关看起来"设了"。
@@ -323,7 +323,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - 校验侧 `qsh-test-validate` §2；证据 `integrated/build/itest_all_cpu1/zephyr/.config:126`
   （`CONFIG_IOPMP_LINKEDSEMI=y`）。
 
-**145. 合并 conf 是"并集 + 后者覆盖"：从自己的 `prj.conf` 删一行 ≠ 关闭开关**（G-KCONFIG-UNION-DELETE-NOOP，2026-10-28 实测；与 #76「`CONF_FILE` 追加语义」同族，本条是**删行不生效**的一侧）
+**145. 合并 conf 是"并集 + 后者覆盖"：从自己的 `prj.conf` 删一行 ≠ 关闭开关**（G-KCONFIG-UNION-DELETE-NOOP，实测；与 #76「`CONF_FILE` 追加语义」同族，本条是**删行不生效**的一侧）
 - **机制**：`zephyr/cmake/modules/kconfig.cmake:298-308` 的合并列表 =
   `BOARD_DEFCONFIG → CONF_FILE（应用 prj.conf）→ shield → EXTRA_CONF_FILE（按列出顺序）→ …`，
   逐份 `load_config(replace=False)`（`zephyr/scripts/kconfig/kconfig.py:61-64`）⇒ **并集、后者覆盖前者**。
@@ -361,7 +361,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - 落点 `qsh-test-run` §1（A/B 变量到达性：conf 档）· 方法 `debug-knowledge` common 域
   `ablation-prove-variable-differs-first.md` · 同族 #76 · 证据
   `integrated/runs/2026-10-28-set1-spi3-cryptoclk/`（`build_cpu2.log`、`cpu2_decoded.log`、`image_md5.txt`）。
-- **2026-10-29 增补：按本条修法实测 —— 开关确实生效，但该 unset 不能直接交付**：
+- **增补：按本条修法实测 —— 开关确实生效，但该 unset 不能直接交付**：
   显式写 `# CONFIG_{AES,SM4,SHA256,SHA512}_CLOCK_RESET is not set` 后上板（741.6 s 采集）：
   `.config` 四项确为 `is not set`、cpu2 md5 `f5ffdbcf…`（基线 `441446c6…`）、
   **`Store/AMO fault@0x40022014` 归零**（基线 11 次）⇒ 修法本身有效。
@@ -370,7 +370,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   判别轮（启动后延迟 120 s、单跑 `itest peer perf_crypto`）逐微秒复现 ⇒ **非启动时序**，是配置本身。
   AES 反而快约 2×（cbc 13.5~13.9 vs 5.4~6.6 MB/s）。连带 `itest peer safe` `rc=-116`、`i3c_controller` 0/35。
   ⇒ **需驱动侧解释"去掉 clock reset 后 SHA256 4 KB 不再完成"**，在此之前不得交付该 unset。
-- **2026-10-29 增补 2（另一面）：`CLOCK_RESET=y`（当前交付配置）下 `perf_crypto` 是"空 PASS"**：
+- **增补 2（另一面）：`CLOCK_RESET=y`（当前交付配置）下 `perf_crypto` 是"空 PASS"**：
   `itest peer safe` 报 `perf_crypto PASS (11/11)`，而 cpu1/cpu2 **两侧 0 条 `PERF crypto` 行**
   （`sha256 4096 B` 无任何数值）；11 个用例各命中恰好 1 次**可恢复** `Store/AMO access fault`、
   `Current thread` 正是这些用例名 ⇒ ztest 对"未置 result 的线程"按初值 `TC_PASS` 收尾。
@@ -381,7 +381,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
   已过期 —— 归档实为 **27/35 与 29/35 vs 28/35**（分母 35 = 该组用例数，不是 28）；结论「优先级无差别」
   不变，只改数字。证据 `2026-10-28-i3c-irqprio1` / `-i3c-loglevel-ab` 的 `cpu1_decoded.log`。
 
-**146. 任务书说"已改 / 已删"≠ 磁盘与镜像已改 —— mtime 只证明"写过"，不证明"写成什么"**（G-ITEST-TASKSHEET-CLAIM-VS-DISK，2026-10-28 实测）
+**146. 任务书说"已改 / 已删"≠ 磁盘与镜像已改 —— mtime 只证明"写过"，不证明"写成什么"**（G-ITEST-TASKSHEET-CLAIM-VS-DISK，实测）
 - **为什么反复踩**：任务书描述的是**意图**；`integrated/` 由多会话并发编辑（#141 的修复文本就是并发会话写的），
   写入可能未落盘、被回退，或只改了**引用**（哪些文件参与构建）没改**实现文件**。
   文件 mtime 只说明"有写入发生"，不说明写进了什么。
@@ -410,7 +410,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - 落点 `qsh-test-run` §1 · §6 · 证据 `integrated/runs/2026-10-28-rlog64/`（`source_md5_pre.txt`、
   `command_results.txt`）、`.../2026-10-28-peer-relay-ver/`、`integrated/build/itest_all_cpu{1,2}`。
 
-**156. 注释声称"模块已在 west.yml 注册"≠ 已注册 —— 删掉 `set(EXTRA_ZEPHYR_MODULES …)` 让 DT 预处理直接失败**（G-PFR-TPM-MODULE-REG-CLAIM，2026-10-29 实测；**同日已修复 + 复测**，见本条末段）
+**156. 注释声称"模块已在 west.yml 注册"≠ 已注册 —— 删掉 `set(EXTRA_ZEPHYR_MODULES …)` 让 DT 预处理直接失败**（G-PFR-TPM-MODULE-REG-CLAIM，实测；**同日已修复 + 复测**，见本条末段）
 - **形貌**：`app.overlay:17: fatal error: lsqsh_pinctrl_pfr_tpm.dtsi: No such file or directory` →
   `failed to preprocess devicetree files`。**看起来像 dtsi 文件缺失，实际是提供它的模块未注册** ⇒
   该模块的 `<root>/include` 没进 `DTS_ROOT_SYSTEM_INCLUDE_DIRS`。
@@ -435,7 +435,7 @@ HAL**；`-DCONFIG_PICOLIBC=y` 命令行覆盖可非侵入验证假设。`NEWLIB_
 - **与 #77 的关系**：#77 是"未注册模块在应用 CMakeLists 就地注册"的正向做法；本条是它的**反向失效** ——
   删那一行时依据的"已注册"只是注释里的一句断言。
 - 落点 `qsh-test-validate` §2（overlay include 解析检查，含真实树正反自测）· `qsh-test-run` §2（DT 预处理失败归因）。
-- **✅ 2026-10-29 已修复 + 复测**：`projects/spi_test/cpu1_spi_test/CMakeLists.txt` 与
+- **✅ 已修复 + 复测**：`projects/spi_test/cpu1_spi_test/CMakeLists.txt` 与
   `projects/spif_test/cpu1_spif_test/CMakeLists.txt` 均在 `find_package(Zephyr)` **之前**补回
   `get_filename_component(PFR_TPM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../modules/lib/pfr_tpm" ABSOLUTE)`
   + `set(EXTRA_ZEPHYR_MODULES ${PFR_TPM_DIR})` —— 相对路径推算，替代原先写死的 `d:/zephyr4_0/…`；
@@ -466,7 +466,7 @@ TEST_NAMES 按 `nm --numeric-sort <elf>` 链接序对齐，勿用 plain nm 名�
 **31. ztest duration = CPU 活跃时间**
 `PASS - in X.XXX seconds` 是 cycle-counter 时间，非墙钟。
 
-**114. 批量报告里 `内存兜底: 不可用` + `来源=missing` 是 2026-09-22 裁定的预期形貌，不是采集故障**（2026-09-23 登记）
+**114. 批量报告里 `内存兜底: 不可用` + `来源=missing` 是 裁定的预期形貌，不是采集故障**（登记）
 `common/acquire.py:507-517` 载明用户裁定（"全量测试 gdb 只负责烧录、不自动取结果"）：批量路径
 **三个取数点一律写死 `mem = None`** ⇒ 报告头部渲染 `内存兜底: 不可用（未执行）`、来源列落 `missing`。
 - **语义**：`missing` = "该核**既无 token 也无 mem**"，**不是**"结果被采集链路弄丢"。
@@ -499,7 +499,7 @@ MSYS `//F` 只对 Git Bash 有效，subprocess 无转换层 → "无效参数"�
 **21. dbg_run.py 不判定 PASS/FAIL**
 退出码恒 0，是调试工具不能当判定。判定走 run_test.py。
 
-**28. gdb `file` 用 MSYS 路径（`/d/...`）静默失败 → `load` 不报错但保留上一次驻留的旧镜像**（2026-09-17）
+**28. gdb `file` 用 MSYS 路径（`/d/...`）静默失败 → `load` 不报错但保留上一次驻留的旧镜像**
 Windows 版 gdb 不认 MSYS 风格 `/d/...`：`-ex "file /d/.../zephyr.elf"` 只回一行
 `...: No such file or directory.`，随后 `reset`/`load` **照常打印 "Start address / Transfer rate" 不报错**
 ——因无可加载段而静默不做任何事，**RAM 里仍是上一次会话的旧固件**。断点按裸地址设恰好命中旧镜像
@@ -511,14 +511,14 @@ Windows 版 gdb 不认 MSYS 风格 `/d/...`：`-ex "file /d/.../zephyr.elf"` 只
 **29. test.sh -g 退出码 124 是设计行为**
 timeout 杀 continue 收场，判成败看日志不看退出码。
 
-**50. run_test.py 与 dump_results.py 的 TEST_NAMES 双份硬编码，增删测试项漏同步 → mem 兜底错位/假 MISSING**（2026-09-09）
+**50. run_test.py 与 dump_results.py 的 TEST_NAMES 双份硬编码，增删测试项漏同步 → mem 兜底错位/假 MISSING**
 新增 broadcast_nack_recovery（第 11 项）时只同步了 run_test.py，漏了 dump_results.py（仍是旧 10 项）
 → broadcast 读回 MISSING 假 FAIL；且新项插在链接序**前部**，旧列表整体错位一格，把真实结果张冠李戴。
 修法/防再犯：两份 TEST_NAMES 都是 **ztest 链接序**（不是 protocol.h 枚举序，两者不一致）；增删测试项后
 两份同改，构建后 `nm --numeric-sort <elf> | grep z_ztest_unit_test` 复核全序，并同步更新各自注释里的实测序清单。
 （本项漏同步实例的代码修复 = runner 跟进：dump_results.py TEST_NAMES 补 broadcast 到表头 + 更新其头部注释实测序。）
 
-**57. 单核工程脚本硬编码 2os（入口 `0x100c0000` 或 test.sh `-b` 板级）→ 固件不跑、串口 0 行**（2026-09-16，模板缺陷）
+**57. 单核工程脚本硬编码 2os（入口 `0x100c0000` 或 test.sh `-b` 板级）→ 固件不跑、串口 0 行**（模板缺陷）
 单核 1os 构建 cpu1 入口 = `0x10000000`，2os = `0x100c0000`（readelf 实测，用户需求#8：单核一律 1os）。
 模板从 2os 样板抄脚本时把 2os 值抄了进来，**两处同族错配**，症状相同（固件根本没跑 → 串口 0 行，
 **极易被误判成"固件/配置问题"**，0/0 报告即此症状）：
@@ -532,7 +532,7 @@ timeout 杀 continue 收场，判成败看日志不看退出码。
 + qsh-test-validate 检查项 §1.9f。
 **扫描范围**：本类残留必须**全工程扫，含未启用 case**——未进 `cases.yaml` 的 case 不会被回归带出，
 但同样会被后续启用，漏扫即留下定时炸弹（`dma_test/case_destructive` 即因此漏网）。
-**已修（2026-09-16 runner 完成并验证）**：入口硬编码 3 处（`dbg_run.py` / `dump_results.py` /
+**已修（runner 完成并验证）**：入口硬编码 3 处（`dbg_run.py` / `dump_results.py` /
 `run_test.py`）全部改走 `TARGET_ROM_START` 环境变量；`run_test.py` 的 `BOARD` 同步为
 `@1os/lsqsh/cpu1`；样板遗留死常量删除；`dma_test/tests/case_destructive/test.sh` 的 `-b` 改走
 `${SINGLE_BOARD}`（readelf 入口实测 0x10000000）。同时修复 `rtc_ls_test/prj.conf` 缺 libc 三件套
@@ -541,7 +541,7 @@ wdt_test / flash_test（**含未启用的 dma_test/case_destructive**）。回�
 trng 9/9、adc 6/6、dma 4/4、iopmp 5/5、wdt 5/5。范本 = otbn_test / otbn_selftest / mbedtls_test
 （1os board + env 入口）；双核工程用 2os 入口，不需改。
 
-**59. 样板脚本残留他工程识别常量 → 角色识别 `?` + mem 兜底假 PASS**（2026-09-16，模板缺陷）
+**59. 样板脚本残留他工程识别常量 → 角色识别 `?` + mem 兜底假 PASS**（模板缺陷）
 从样板工程整体拷贝 `tests/scripts/` 后，他工程专属字符串未改成自身值（四类）：
 - `dbg_run.py` 的 `TGT_BANNERS`/`CTRL_BANNERS` 残留他工程 banner（如 trng 的 `("CPU1 TRNG",...)`）
   → UART 角色识别对该端口显示 `?`，靠 ztest token 才能解析出结果（看似固件没跑）。
@@ -571,14 +571,14 @@ trng 9/9、adc 6/6、dma 4/4、iopmp 5/5、wdt 5/5。范本 = otbn_test / otbn_s
 → 全部错位/张冠李戴假结果（与 #50 同类假象，且更隐蔽：工程整体 PASS 却被错名）。
 防再犯：启用一个工程的新 case 前，先比对该 case ELF 的套件名/项数与该工程现有 `TEST_NAMES`；
 不符即按该 case ELF 的 ztest 链接序补一份对应表（脚本注释已标注此限制，见 `dma_test`）。
-**已修（2026-09-16 runner 完成并验证）**：`dma_test/tests/scripts/dump_results.py` 改为
+**已修（runner 完成并验证）**：`dma_test/tests/scripts/dump_results.py` 改为
 `TEST_NAMES_BY_CASE{case_default: 4, case_destructive: 6}` + `test_names_for(case)`，按 case 选表；
 两表取值均与各自 ELF 的 `nm --numeric-sort` ztest 链接序一致。其余工程仍按上面防再犯流程比对。
-**增补（2026-10-13，G-RUNTEST-MULTICASE-ITEMSET）：`run_test.py` 的「多 case 批量」路径**曾**踩这个坑 ——
+**增补（G-RUNTEST-MULTICASE-ITEMSET）：`run_test.py` 的「多 case 批量」路径**曾**踩这个坑 ——
 它在 `len(cases)!=1` 时对**所有** case 用默认 `TEST_NAMES`、**忽略 `TEST_NAMES_BY_CASE`** ⇒ 单测项 /
 项数异常的 case 被按"默认项数"判 ⇒ **假 FAIL**（实测 `otbn_delegation_test`：`case_throughput`/
 `case_seq_soak` 各 1 项、`case_explicit_api` 25 项，批量按 24 项判 ⇒ 全项 MISSING；而其串口双核实为
-`PASS` + `PROJECT EXECUTION SUCCESSFUL`）。**已修（2026-10-13）**：把「按 case 取表」下沉到
+`PASS` + `PROJECT EXECUTION SUCCESSFUL`）。**已修**：把「按 case 取表」下沉到
 `l2_spec()._judge`（`TEST_NAMES_BY_CASE.get(ci.case, TEST_NAMES)`），**单跑与批量同一路径**，离线重放
 同样受益。**验证**：批量（一个 spec 判全部 case）与逐 case 单跑结论逐项一致；反例（篡改某项结果）
 批量仍 FAIL（未放宽校验）；真机上板 7/7 case PASS（单测项 case 不再假 FAIL）。⇒ **判据**：批量报告里
@@ -595,7 +595,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 （41x 提速实际由 `set remotewritesize` 提供）。
 处理：手写 `.gdbcmd` 用正确命令名；排障优先 `-ex` 链或逐条确认命令名不会被静默丢弃。
 跟进：各工程脚本里的 `set memory-write-packet-size` 无效行建议一并改 `set remote ...`（runner 跟进，纯清理）。
-- **增补（2026-09-24，G-O39-4）：破坏面比"报错"更值得记 —— 整段静默、只留一行误导串。**
+- **增补（G-O39-4）：破坏面比"报错"更值得记 —— 整段静默、只留一行误导串。**
   实测：B 段脚本里写了无效的 `set memory-write-packet-size`，导致该段的 `reset` / `restore`
   **一条都没跑**，而输出里**只留一行 `No symbol table is loaded`**（并没有 `Error in sourced
   command file:`）⇒ **极易误判成"环境/连接问题"**，白查一轮。**纪律：每段 gdb 脚本收尾都要"断言
@@ -603,7 +603,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   **不能只看"有没有报错"** —— 静默什么都没做比报错更危险。配比见
   `o39-nack-log-origin.md`（原归档未入库） §2.2；速查见 qsh-debug §7。
 
-**62. 按名字杀 python.exe = 自杀：连坐 west/ninja/run_test.py 本体 → 全量回归每个 case 秒级 `BUILD FAILED`**（2026-09-16，极具迷惑性）
+**62. 按名字杀 python.exe = 自杀：连坐 west/ninja/run_test.py 本体 → 全量回归每个 case 秒级 `BUILD FAILED`**（极具迷惑性）
 - 场景：回归中途想清残留构建进程，执行 `taskkill //F //IM python.exe`（连带 `west.exe`/`ninja.exe`）。
 - 根因：`run_test.py`/`run_all.py`、`west`、`ninja` 本体**全是 python 进程** → 按名字杀把
   正在跑的构建/采集链路一起打死。
@@ -615,7 +615,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - 关联：#106 旧修复写法 `wmic ... name='python.exe' delete` 同属按名字杀，已一并纠正。
 - 反向：**外部**中止（整棵 python 树消失、**无** `BUILD FAILED`）与本条相反，处置是直接续跑 → 见 #64。
 
-**63. 对比两次回归前先确认 timeout 一致，否则"新 FAIL"不是回归而是超时掩盖的潜伏缺陷**（2026-09-16）
+**63. 对比两次回归前先确认 timeout 一致，否则"新 FAIL"不是回归而是超时掩盖的潜伏缺陷**
 - 现象：把 mbedtls 用例"上次 PASS、这次 FAIL"当作回归判据。
 - 根因：`run_test.py --timeout` 默认值决定一轮能跑多少项。短 timeout（如 300s）下 mbedtls
   各 case 有 11~17 项被超时截断成 `NOT_RUN`；拉长到 600s 后全部执行完，把**一直存在、
@@ -625,12 +625,12 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - 防再犯：跨轮对比先核两次会话报告头部的 `timeout=` 值（报告含"环境: ... timeout=Ns"）；
   差异表把"本次/上次 timeout"一并列出。慢速工程按 COVERAGE.md 实测耗时设 timeout
   （如 rtc_ls 全项 90~120s → 默认 150s）。
-- 实例（2026-09-16 全量回归）：`sm4_bad_params` 在 4 个 mbedtls case 同时 FAIL，终判 =
+- 实例（全量回归）：`sm4_bad_params` 在 4 个 mbedtls case 同时 FAIL，终判 =
   **驱动真缺陷**（`modules/crypto/mbedtls/library/sm4_alt.c` 的 `mbedtls_sm4_ctr_crypto()`
   丢弃 `HAL_SM4_CTR_Crypt()` 返回值恒返回 0，吞掉 NULL 参数错误），修复后定向复跑 4/4 PASS。
   但**性质上不是本轮改动引入的回归**——缺陷一直存在，只是短 timeout 从未执行到该用例。
 
-**64. 长时全量回归后台任务可能被外部中止（整棵 python 树消失、DebugServer 独活）→ 全量回归按"可续跑"设计**（2026-09-17）
+**64. 长时全量回归后台任务可能被外部中止（整棵 python 树消失、DebugServer 独活）→ 全量回归按"可续跑"设计**
 - 现象 A（被中止）：全量回归后台任务被 kill（任务状态 `killed`，output 尾部 `[killed]`），**整棵 python
   进程树同时消失、DebugServer 单独存活**；两次都在第 21 个 case（mbedtls `case_otbn_sha256_hw_sm3`）、
   约 66 分钟处中止。特征是**无** `BUILD FAILED`、时间点与清进程操作无关。
@@ -647,7 +647,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   **幂等 resume 脚本**（写 done 标记、重跑自动跳过已完成 case）补齐尾部；**中断点与续跑情况必须写进报告**，
   禁止拼成"一次跑完"；③ 监控心跳见"整棵 python 树消失"即判**外部中止**，**直接走续跑，勿重复排查环境**。
 
-**70. `build_test`/`build_single_test` 无任意 CMake 变量的透传口；`_detect_board` 按目录名关键词判板**（2026-09-17）
+**70. `build_test`/`build_single_test` 无任意 CMake 变量的透传口；`_detect_board` 按目录名关键词判板**
 - `test_common.sh` 的构建函数只透传 `overlay` 与 `conf`（第 4 参 = **追加一个 `.conf` 文件**，
   走 `-DCONF_FILE=...`），**没有传 `-D<任意变量>` 的口**。case 需要额外 CMake 变量
   （如 `-DWDT_BOUNDARY_TEST=y`）时只能绕过 `test_common.sh` 直接 `west build`——此时**极易照抄样板
@@ -656,7 +656,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - `_detect_board`（`test_common.sh:142`）按**目录名关键词**判板：含 `controller`/`master`/`host` →
   `CONTROLLER_BOARD`，含 `target`/`slave`/`device` → `TARGET_BOARD`，**都不含即
   `ERROR: cannot detect board`**（如 `cpu1_wdt_test`）→ 该类 case 不能用 `build_test`。
-- 新实例（2026-10-26，`perf_test`）：双核目录用非角色名 `cpu1_perf_test`/`cpu2_perf_peer` ⇒
+- 新实例（`perf_test`）：双核目录用非角色名 `cpu1_perf_test`/`cpu2_perf_peer` ⇒
   `./test.sh` 在**任何编译之前**即 fail-loud、`run_test.py`（`build_via_test_sh_raise`）同步 rc=1；
   规约 = `qsh-test-gen` §1.1（双核目录名必须带角色词）+ `qsh-test-validate` §1.2（生成后核
   `_detect_board` 对该目录名可用）。**脚本判据未改**，本条改进诉求仍开放。
@@ -665,7 +665,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - 残留：`wdt_test/tests/case_destructive_reset/test.sh:47` 仍硬编码 `-b lsqsh_evb@2os/lsqsh/cpu1`
   （该 case 为 flash boot 破坏性测试，2os 值本身正确，但写法属 #57 同类，应改 `${TARGET_BOARD}`）。**runner 跟进**。
 
-**76. `build_single_test()` 的 `CONF_FILE` 是"追加"语义，无法表达"复用上游 test 时整体替换其 `prj.conf`"**（2026-09-17，模板缺陷）
+**76. `build_single_test()` 的 `CONF_FILE` 是"追加"语义，无法表达"复用上游 test 时整体替换其 `prj.conf`"**（模板缺陷）
 `scripts/test_common.sh` 的 `build_single_test()`（`:344-372`）在 `<src>/prj.conf` 存在时拼
 `-DCONF_FILE=<src>/prj.conf;<conf>`（**追加**，与 #70 的"第 4 参 = 追加一个 conf"同源）。这对
 "810 自建固件 + case 差异化 conf"成立，**复用上游 test/sample 时不成立**：上游
@@ -679,7 +679,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - "给 `build_single_test` 加 conf 覆盖开关"属公共脚本改造，**需裁定**（同 #70 的改进诉求）。
 - 已固化为 qsh-test-gen §1.5 + qsh-test-validate §1.9j。
 
-**77. 未进 `west.yml` 的模块可在应用 `CMakeLists.txt` 就地注册（`set(EXTRA_ZEPHYR_MODULES ...)`，免 CLI 参数）**（2026-09-17）
+**77. 未进 `west.yml` 的模块可在应用 `CMakeLists.txt` 就地注册（`set(EXTRA_ZEPHYR_MODULES ...)`，免 CLI 参数）**
 未注册模块（如 `modules/lib/pfr_tpm`）若只能经 `west build -- -DEXTRA_ZEPHYR_MODULES=...` 传，
 则 `test.sh` / `run_test.py` / 手工编译三个调用点都要重复传参、易漏（正是 #70"无透传口"那类痛点）。
 改为在应用 `CMakeLists.txt` 的 `cmake_minimum_required` 之后、`find_package(Zephyr)` **之前**
@@ -689,7 +689,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 "注册"跟着工程源码走，三路径自动一致。`ZEPHYR_EXTRA_MODULES` 是 Zephyr 3.4 前废弃名（本树仍兼容读取）。
 已固化为 qsh-test-gen §1.5。
 
-**101. `dbg_run.py` 的 `flash_once` 超时若用 `communicate(timeout=)` 收尾，会落到 `kill` 而非 `interrupt+detach` ⇒ 连接残留**（2026-09-20 记录 / **2026-09-20 已修**）
+**101. `dbg_run.py` 的 `flash_once` 超时若用 `communicate(timeout=)` 收尾，会落到 `kill` 而非 `interrupt+detach` ⇒ 连接残留**（记录 / **已修**）
 原 `projects/*/tests/scripts/dbg_run.py::flash_once`：`proc.communicate(timeout=run_secs)` → `TimeoutExpired`
 → 原意 `proc.stdin.write("\x03")` + `detach`，实际落进 `except: proc.kill()`。
 - 根因：CPython `Popen.communicate()` 在 `input=None` 时**会 close stdin 并置 `self.stdin = None`**
@@ -697,14 +697,14 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   违反 qsh-debug §2.3（kill 留连接残留：下次 `target remote` 能连但 `reset`/`load` 失效 ⇒
   "flash 输出正常但串口 0 行 / 只有 `\x00`"）。
 - **影响面**：只有 prime 轮这条路径 —— capture 轮本就走 drain 线程 + 定时写 stdin，是对的。
-- **修法（已落地，2026-09-20）**：prime 轮改为 **drain 线程持续排空 stdout + `proc.wait(timeout=…)`**，
+- **修法（已落地）**：prime 轮改为 **drain 线程持续排空 stdout + `proc.wait(timeout=…)`**，
   超时分支再 `stdin.write("\x03")` + `detach\nquit`（stdin 全程可写，`\x03` 才真发得出去）；
   23 份 live `dbg_run.py` 均已改并加注释"不能用 communicate()"。**残留**：非 live 的
   `projects/i3c_i2c_switch_test/tmp/backup_*/tests/scripts/dbg_run.py` 仍是旧写法（备份，非模板）。
 - 纪律：**任何"超时后写 `\x03`+detach"的脚本都不得依赖 `communicate(timeout=)` 保留 stdin**。
 - 关联：qsh-debug §2.3 · qsh-test-gen §1.5（模板硬要求）· ref-gen-errors。
 
-**103. `Path.write_text()` 在 Windows 把整份文件的 LF 翻成 CRLF —— diff 从几行炸到几百行**（2026-09-20 登记）
+**103. `Path.write_text()` 在 Windows 把整份文件的 LF 翻成 CRLF —— diff 从几行炸到几百行**（登记）
 归档/报告落盘若用 `Path.write_text()`（默认 `newline=None`），Python 会把文件中**所有** `\n`
 翻成 `\r\n`（不只本次新写的那几行）⇒ 一个只改两行的脚本改动，`git diff` 显示整份文件全变。
 **修法**：写文本一律 `open(..., "w", newline="")`（或 `write_bytes()`）。已落地于
@@ -713,7 +713,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - 详版（含实测与失败样例）：`debug-knowledge` 知识库 `common/write-text-newline-flip.md`。
 - 关联：`SPEC_REFERENCE.md` §6.4.7。
 
-**107. `set -e` 下"命令替换 + 事后查 `$?`"是死写法 —— 赋值那一步就终止脚本**（2026-09-21 登记；本体属 O-24 工作区改动，**未提交**，勿当已结案）
+**107. `set -e` 下"命令替换 + 事后查 `$?`"是死写法 —— 赋值那一步就终止脚本**（登记；本体属 O-24 工作区改动，**未提交**，勿当已结案）
 - 现象：`scripts/test_common.sh::warn_if_build_stale()` 的外层 `timeout ${STALE_SCAN_TIMEOUT_S}` 触发时，
   脚本不是"打印 `[WARN] …已跳过` + continue"，而是**整条 `test.sh` 当场退出 rc=124**；WARN 一行打不出来、
   `if [ "$rc" = "124" ]` 分支**不可达**。
@@ -725,7 +725,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   ⇒ "离线已验证超时分支正确跳过"**只在未开 `set -e` 时成立**。
 - 判据：任何 `var=$(外部命令)` 后跟 `$?` 判断的代码，在带 `set -e` 的脚本里都要复核；修法 =
   `if ! raw="$(cmd)"; then …` 或 `raw="$(cmd)" || rc=$?`（本文件 `test_common.sh:328` 注释即此约定）。
-- **同族第二种：`realpath`（无 `-e`）对不存在的末尾路径退 0 ⇒ `|| echo ""` 兜底永不触发**（G-TESTSH-REALPATH-OPTIONAL-OVERLAY，2026-10-26 实测）：GNU `realpath <不存在的文件>` **打印该路径并退 0**
+- **同族第二种：`realpath`（无 `-e`）对不存在的末尾路径退 0 ⇒ `|| echo ""` 兜底永不触发**（G-TESTSH-REALPATH-OPTIONAL-OVERLAY，实测）：GNU `realpath <不存在的文件>` **打印该路径并退 0**
   （`realpath -e` 才退 1）⇒ `X="$(realpath … 2>/dev/null || echo "")"` 的"文件不存在则给空值"是死写法，
   空期望变成把不存在的 `app.overlay` 传给 `-DDTC_OVERLAY_FILE`，构建在 DT 预处理阶段报
   `fatal error: …/app.overlay: No such file or directory`（形似源码/DT 缺失）。判据 =
@@ -734,12 +734,12 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   `qsh-test-validate` §1.7。
 - 通法（跨硬件）：`debug-knowledge` common 域 `set-e-swallows-command-substitution-rc.md`；
   执行侧指针 `qsh-test-run` §4.2。
-- 状态：本体属 **O-24 工作区改动（未提交）**；`set -e` 死代码的同批处置属 **O-25（已修 2026-09-21，忠实探针 A/B 验证：修前无 WARN 无标记行 rc=124 → 修后 WARN + 标记行 + rc=0）**。**代码未提交**。两处 `find` 现已改为 `raw="$(…)" || rc=$?`。
+- 状态：本体属 **O-24 工作区改动（未提交）**；`set -e` 死代码的同批处置属 **O-25（已修 忠实探针 A/B 验证：修前无 WARN 无标记行 rc=124 → 修后 WARN + 标记行 + rc=0）**。**代码未提交**。两处 `find` 现已改为 `raw="$(…)" || rc=$?`。
   本条**只沉淀判据，不代表已修 / 已验证结案**。
 
-**108. "文档记已修" ≠ 代码里有 —— 未提交的工作区改动会被 `checkout`/`reset`/`west update` 静默冲掉，文档不跟着变**（2026-09-21 登记）
+**108. "文档记已修" ≠ 代码里有 —— 未提交的工作区改动会被 `checkout`/`reset`/`west update` 静默冲掉，文档不跟着变**（登记）
 - 实例一：`projects/eth_test/tests/COVERAGE.md:200` 记 `phy_realtek_rtl8211f.c` 两处自旋已于
-  2026-09-18 加 `k_timepoint` 超时（`PHY_RT_RTL8211F_RESET_TIMEOUT_MS = 1000`）。**2026-09-21 复核：
+ 加 `k_timepoint` 超时（`PHY_RT_RTL8211F_RESET_TIMEOUT_MS = 1000`）。**复核：
   该修复不在工作区、也不在任何提交里** —— 复核 `phy_realtek_rtl8211f.c:162/:174` 仍是原来的
   **无超时 `do…while`**；符号 `PHY_RT_RTL8211F_RESET_TIMEOUT_MS` 在全仓**只出现在文档里**
   （本条目 + `COVERAGE.md` + `DEFECT_ANALYSIS_2026-09-17.md` + `OPEN_ITEMS.md`），**任何 `.c/.h` 里都没有**。
@@ -754,7 +754,7 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   （唯一幸存的一处）。
 - 关联：**#88**（`--skip-build` 产物新鲜度）同族 —— 都是"看着像最新的东西其实不是"。
 
-**109. 多工程同进程加载器只隔离了"工程脚本"、没隔离"工程辅助模块" ⇒ 裸名 import 跨工程串味，全量离线重放在半路整批断掉，却看起来像跑完了**（2026-09-22 实测）
+**109. 多工程同进程加载器只隔离了"工程脚本"、没隔离"工程辅助模块" ⇒ 裸名 import 跨工程串味，全量离线重放在半路整批断掉，却看起来像跑完了**（实测）
 - 现象：`python regression/replay.py --session reports/<会话> --l2-direct --freeze-time` 全量重放时
   **半路抛一个 `ImportError` 整批中止**，但**看起来像跑完了** —— 前面各 case 的 `[等价]` / `[差异]`
   行都正常打印，只有一条 Traceback；后半程 case **完全没被验证**（无任何"未跑"标记）。实测
@@ -770,12 +770,12 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 - **教训（可复用通法）**：**多工程同进程加载器必须隔离"工程本地模块"，不只隔离工程脚本本身** ——
   凡是模块 `__file__` 落在本仓 `projects/` 之下的，加载下一个工程前都要从 `sys.modules` 清掉；
   `common/` 下的**共享模块不动**（本就全局共享、无同名冲突）。判据按 `__file__` 归属，不按模块名。
-- 已修（2026-09-22）：新增 `regression/replay.py::_drop_project_local_modules()`，在
+- 已修：新增 `regression/replay.py::_drop_project_local_modules()`，在
   `load_project_module()` 开头调用（清 `sys.modules` 中 `__file__` 位于 `<repo>/projects/` 之下的条目）。
   **修前后全文重放对比**：修前 `重放 38（半路崩）` → 修后 `完成：重放 51 / 与归档逐字节相同 12 / 跳过 0`。
 - 关联：全量重放的判定中性证据见 `SPEC_REFERENCE.md` §6.4.10；重放入口/用法见 `qsh-test-compare` §4。
 
-**161. 脚本里 `subprocess.run(["bash", …])` 在 Windows 上解析到 WSL bash ⇒ `west: command not found`、`rc=127`，脚本"什么都没跑"**（G-SUBPROC-BASH-RESOLVES-WSL，2026-11-05 实测）
+**161. 脚本里 `subprocess.run(["bash", …])` 在 Windows 上解析到 WSL bash ⇒ `west: command not found`、`rc=127`，脚本"什么都没跑"**（G-SUBPROC-BASH-RESOLVES-WSL，实测）
 - **现象**：Python 编排脚本用裸名 `"bash"` 调 `test.sh`，立即 `rc=127`，stderr 只有
   `west: command not found`；看起来像"工程构建失败"，实则**命令被送进了另一个解释器**。
 - **根因**：Windows 上 `CreateProcess` **先搜 System32 再搜 PATH** ⇒ 裸 `"bash"` 命中
@@ -801,16 +801,16 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 **30. 共享树被其他会话修改**
 构建失败先查是否共享源 API 变更；他人工作流正在动的共享源不碰。
 硬件串扰：完成标记只认本固件 ZT_BOOT 已见的端口。
-- **采集窗口内改源但不重建**（2026-10-23，G-CONCURRENT-SOURCE-EDIT-MIDRUN）：源 mtime 晚于镜像
+- **采集窗口内改源但不重建**（G-CONCURRENT-SOURCE-EDIT-MIDRUN）：源 mtime 晚于镜像
   ⇒ **源码/注释比镜像新**，读源码解释本轮现象会把镜像里没有的改动当成行为。报告同记
   「产物 mtime + md5」与「被测源 mtime」；关键特性用 `grep -a "<字符串>" <elf>` 核镜像；
   结论只对记录的 md5 负责。详见 `qsh-test-run` §1 / `runner-qsh-routing.md` §3.1。
-- **同源重建 md5 变 = 共享树漂移，不是被测源变/回归**（2026-11-03，G-SHARED-TREE-DRIFT-MD5）：
+- **同源重建 md5 变 = 共享树漂移，不是被测源变/回归**（G-SHARED-TREE-DRIFT-MD5）：
   `-p always` 只清 build 目录、共享源树照旧参与构建。两次全量重建（integrated `src_manifest` 180 文件
   逐字节相同、bin 大小相同 339968 / 262400 B）md5 不同，因 `zephyr/` 在 `crypto_clocks` 分支上被并发改
   （HEAD `9218aad5988` + 9 个未提交修改、62 文件 mtime 晚于上轮构建）。判据/纪律见 `qsh-test-run` §1、
   `qsh-test-compare` §5 第 21 条；证据 `integrated/runs/2026-11-03-prot-baseline/`。
-- **用例改名/删除未同步解析表 ⇒ 假 MISSING**（2026-11-05，G-ITEST-CASE-RENAME-MIDRUN）：跑批途中另一
+- **用例改名/删除未同步解析表 ⇒ 假 MISSING**（G-ITEST-CASE-RENAME-MIDRUN）：跑批途中另一
   会话把 `write_delay_read_16/len` 整体改名 `write_dummy_read_16/len`（源 mtime 11:20:57，晚于 round1
   产物 11:17:44、早于 round2 产物 11:22:49）⇒ round2 编入新名，而 `run_test.py::TEST_NAMES` 仍旧名，
   旧名判 **MISSING**、固件实际 **34/35 PASS**。三条判据 = 源 mtime 晚于首轮产物 + `SUMMARY` 名单与
@@ -820,18 +820,18 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
 
 **32. i3c WDR 时序项间歇性 critical 异常**
 约 1 case/轮，复跑即恢复。基线容忍 ≤1 case；驱动侧 `scl-overhead-ns` 工作流跟进。
-- **2026-10-27 增补（读数值口径，非新缺陷）**：`critical_delay_ns` 是"**最后一个读满档 × 50 ns**"
+- **增补（读数值口径，非新缺陷）**：`critical_delay_ns` 是"**最后一个读满档 × 50 ns**"
   的 max 折叠，**不是**窗口下沿。欠载散布整段时它会贴近扫描上限（合并集 itest_all 两轮各 256 档：
   欠载 183 / 186 档、首短档 1 / 2、末读满档 253 / 255 ⇒ 两档相距 252 / 253）。判"是否本项"先数
   欠载档**分布**——独立集 7 个基线的两档间隔 4~19 档、前半段欠载 0~12 档、孤立短档 0~5；
   跨轮 critical 差 2 档、短档差 3 个都属噪声，不得当趋势。机制/判据
   `debug-knowledge` zephyr 域 `scan-critical-value-is-max-fold-not-boundary.md`；归因口径
   `qsh-test-compare` §4.1。**本条不改变**上句对独立集 i3c 跑批的容忍政策。
-- **2026-10-27 另一形貌（整段卡死，非数值异常）**：重烧后首次 `itest run i3c_controller` 在
+- **另一形貌（整段卡死，非数值异常）**：重烧后首次 `itest run i3c_controller` 在
   `write_delay_read_len` **>3 min 零字节、`Ctrl-C`/`CR` 无回显**，同镜像整片重烧后重跑 **8.2 s 通过**
   ⇒ 同属"偶发、该轮作废、不判回归"；形貌/判据/证据见 `qsh-test-run` §5
   （G-ITEST-I3C-WDRLEN-ONE-OFF-HANG）。
-- **2026-10-29 增补（该 hang 已不是偶发；且"修复后不复现"未证明修复生效）**：
+- **增补（该 hang 已不是偶发；且"修复后不复现"未证明修复生效）**：
   ① **非偶发**：同一块板、同一 i3c 用例源，`itest run i3c_controller` **5/5 卡在 `write_delay_read_len`**
   （含 `run all` 内几轮），而旧产物对（`artifacts/2026-10-28/{cpu1,cpu2}.bin`）**2.9 s 35/35 PASS**、
   更早 02:19 构建在同一 `run all` 里也 35/35 ⇒ **cpu2 BIN 与通过轮逐字节相同，唯一变量是 cpu1**；
@@ -849,12 +849,12 @@ dbg_run.py / run_test.py / test_common.sh 用 `-ex`，故该无效行被静默�
   （判据见 `qsh-test-run` §1 G-FIX-NO-REPRO-NOT-PROOF）。要证明错误分支被覆盖，需驱动侧提供
   可在不改代码前提下观测的信号（该日志之外的状态计数）。同一镜像上 16 B 边界 flaky 仍在
   （`write_stop_read_32` / `big_256`），与本修复无关。
-  ③ **2026-11-05 更新：整核焊死的根因已定位并修复（见 #166）** —— 错误后留下"RX FIFO 空 + `RXFNE`
+  ③ **更新：整核焊死的根因已定位并修复（见 #166）** —— 错误后留下"RX FIFO 空 + `RXFNE`
   电平中断仍置位"，ISR 无法清源 ⇒ IRQ 反复重派饿死调度/tick/看门狗。修复 = 有界排空
   `LS_I3C_RX_DRAIN_MAX=64` + `ls_i3c_recover_rx_stuck()`；修复后 fresh boot 单次 `itest run all`
   73.2 s 无挂死。**上文②的"只能写本轮未复现"仍是判据纪律**，本次验证边界见 #166。
 
-**37. 共享树 dtsi 节点 label 改名 + 构建缓存掩盖**（2026-09-04）
+**37. 共享树 dtsi 节点 label 改名 + 构建缓存掩盖**
 共享树 SoC dtsi 节点 label 改名（如 lsqsh GPIO `gpio0`→`gpioa`）后，810 全部引用旧 label 的
 overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发重配 → 部分 case 用陈旧固件
 "假通过"，部分报构建错，失败模式割裂难定位。
@@ -864,62 +864,62 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 同类迁移断裂信号：双核 case 串口全静默但 mem 兜底全 PASS → 查 cpu2 `zephyr,console` 是否被
 `cpu2_console_uart5.overlay` 注入（`build/controller/zephyr/zephyr.dts` 应见 `console = &uart5`）。
 
-**104. run_test.py allocate_session_dir 缺 date_str 参数**（2026-09-07）
+**104. run_test.py allocate_session_dir 缺 date_str 参数**
 - 现象：`TypeError: allocate_session_dir() missing 1 required positional argument: 'date_str'`
 - 根因：新工程 run_test.py 生成时漏传 date_str
 - 修复：`date_str = datetime.now().strftime("%Y-%m-%d"); session = allocate_session_dir(REPORTS_ROOT, date_str)`
-- ⚠️ **2026-09-21 改号**：原为 `#38`，与"固件与构建"组的 `#38`（新工程脚本漏按住 cpu2）**撞号**；该组有 7 处外部引用，故不动，本条续编为 **#104**。
+- ⚠️ **改号**：原为 `#38`，与"固件与构建"组的 `#38`（新工程脚本漏按住 cpu2）**撞号**；该组有 7 处外部引用，故不动，本条续编为 **#104**。
 
-**105. DebugServer/CKLink 被残留 GDB 进程占用**（2026-09-07）
+**105. DebugServer/CKLink 被残留 GDB 进程占用**
 - 现象：`ERROR: Your CKLINK may be used by other program`
 - 根因：测试中断后 GDB 进程未退出，持有 CKLink 连接
 - 修复：`wmic process where "name='riscv64-unknown-elf-gdb.exe'" delete`
-- ⚠️ **2026-09-21 改号**：原为 `#39`（撞号），续编为 **#105**。
+- ⚠️ **改号**：原为 `#39`（撞号），续编为 **#105**。
 
-**106. 串口被残留 Python 进程占用**（2026-09-07）
+**106. 串口被残留 Python 进程占用**
 - 现象：`PermissionError(13, '拒绝访问')`
 - 根因：测试中断后 Python 进程未退出，占用串口
 - 修复：先按精确 **PID** 杀使用该串口的那个进程（`tasklist | grep python` 取 PID →
   `taskkill //F //PID <pid>`）。**禁用 `//IM python.exe` / `wmic ... name='python.exe' delete`
   之类按名字杀**——west/ninja/run_test.py 本体都是 python 进程，会连坐自杀（详见 #62）。
-- **2026-10-27 增补：持有者不一定在进程表里**（G-SERIAL-HELD-BY-VSCODE-TERMINAL）。VS Code 串口页签
+- **增补：持有者不一定在进程表里**（G-SERIAL-HELD-BY-VSCODE-TERMINAL）。VS Code 串口页签
   （扩展 `awsxxf.serialterminal`）由 `Code.exe` 的 extension host 持有，`tasklist` 看不到 python/串口工具。
   判据与处置（扩展日志路径、悬空 open 边界、关页签而非杀 VSCode）见 `qsh-debug`
   `ref-self-heal.md` §1 项 4；速查 `qsh-debug` §7。`Get-CimInstance Win32_SerialPort` 在占用期间
   可能**漏列**该口 ⇒ 不得据枚举判"该口不存在"。
-- ⚠️ **2026-09-21 改号**：原为 `#40`（撞号），续编为 **#106**。
+- ⚠️ **改号**：原为 `#40`（撞号），续编为 **#106**。
 
-**41. 新工程固件加载成功但串口无输出**（2026-09-07，待解决）
+**41. 新工程固件加载成功但串口无输出**（待解决）
 - 现象：固件加载正常（Transfer rate: 41 KB/sec），GDB 断点可达 zt_init/test_main，但串口 COM10 无任何输出
 - 影响：adc/dma/flash/wdt/iopmp 等新工程均受影响
 - 排查方向：uart1 初始化、时钟配置、overlay 配置
 
-**42. 双核 run_test.py 串口捕获用 readline() 阻塞**（2026-09-07）
+**42. 双核 run_test.py 串口捕获用 readline() 阻塞**
 - 现象：mbox 测试固件加载成功但串口捕获 0 行（readline 等待 \n 超时）
 - 根因：shell prompt `uart:~$ ` 与固件输出交错，readline() 无法完成单行读取
 - 修复：SerialCapture._run() 用 `read(4096)` 替代 `readline()`（原始字节流不依赖行结构）
 
-**43. 双核 test.sh 用 build_single_test 选错板**（2026-09-07）
+**43. 双核 test.sh 用 build_single_test 选错板**
 - 现象：mbox cpu1 target 固件 entry=0x10000000（1os cpu1）而不是 0x100c0000（2os cpu1）
 - 根因：`build_single_test` 硬编码 `SINGLE_BOARD=lsqsh_evb@1os/lsqsh/cpu1`，双核工程应用 `build_test`
 - 修复：mbox test.sh 改用 `build_test`（_detect_board 自动识别 2os cpu1/cpu2）
 
-**44. mbox overlay 用旧格式（3 cell + tx/rx names）**（2026-09-07）
+**44. mbox overlay 用旧格式（3 cell + tx/rx names）**
 - 现象：mbox 驱动报错 `msg size error, msg size: 64, mtu: 16`
 - 根因：驱动改版后 mboxes 用 5 cell `<&mbox ch tx_w tx_d rx_w rx_d>` + `mbox-names="mbox"`，但测试 overlay 还是旧的 3 cell 格式
 - 修复：改 overlay 为新格式，width 16/8 → 64（容纳64字节测试消息）
 
-**45. mbox firmware 用 MBOX_DT_SPEC_GET(node, rx/tx) 分 tx/rx spec**（2026-09-07）
+**45. mbox firmware 用 MBOX_DT_SPEC_GET(node, rx/tx) 分 tx/rx spec**
 - 现象：新驱动改版后 mboxes 单 phandle，不再分 tx/rx
 - 修复：固件改用单一 `MBOX_DT_SPEC_GET(node, mbox)`，同一 spec 用于 send 和 receive
 
-**46. sec_iwdg 复位类型是 HART 复位（SEC_IWDT_HART_RESET=6）不是 FULL RESET（2026-09-07）**
+**46. sec_iwdg 复位类型是 HART 复位（SEC_IWDT_HART_RESET=6）不是 FULL RESET**
 - 现象：WDT 破坏性测试期望 reset_reason==SYS_IWDT_FULL_RESET(4)，实际得到 SEC_IWDT_HART_RESET(6)
 - 根因：sec_iwdg 配 `WDT_FLAG_RESET_CPU_CORE`（=1，唯一被 sec_iwdg 匹配的 flag）→ 触发 HART 复位（只复位 cpu core），不是 full system reset
 - soc_reset.h 枚举：SYS_IWDT_FULL_RESET=4（sys_iwdg full）、SEC_IWDT_HART_RESET=6（sec_iwdg hart）
 - 修复：破坏性测试期望值用 SEC_IWDT_HART_RESET
 
-**47. WDT flash boot 测试的完整软件流程（2026-09-07）**
+**47. WDT flash boot 测试的完整软件流程**
 ```
 1. 构建（普通 2os 固件，非 XIP）：west build -b lsqsh_evb@2os/lsqsh/cpu1 -DWDT_DESTRUCTIVE_RESET=y
 2. 烧录含 bootram 头的 bin：zephyr_flash_bram_xip_*@0x08000000（非 zephyr.bin！zephyr.bin 无引导头 bootrom 不认）
@@ -929,19 +929,19 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 ```
 - 关键：烧录 flash 需独占 CKLink（先杀 DebugServer/CSKYFlashProgramer）；GDB 连接会 halt CPU，WDT_OPT_PAUSE_HALTED_BY_DBG 使 WDT 在 halt 时暂停，所以复位触发必须用 flash_program 硬复位（ConnectType=1 不 halt）
 
-**48. flash 引导测试要烧 zephyr_flash_bram_*.bin 不是 zephyr.bin（2026-09-07）**
+**48. flash 引导测试要烧 zephyr_flash_bram_*.bin 不是 zephyr.bin**
 - 现象：烧 zephyr.bin 到 0x08000000 后 bootrom 不引导（PC 停在 0x1000000 bootrom，无固件输出）
 - 根因：zephyr.bin 是裸应用，无 bootrom 引导头；zephyr_flash_bram_*.bin 含 0x0 引导头 + 应用（bootrom 按头信息加载）
 - 修复：flash boot 烧 zephyr_flash_bram_xip_lsqsh_evb_2os_lsqsh_cpu1.bin@0x08000000
 
-**49. GDB reset/detach 会 halt CPU 阻止 bootrom 从 flash 引导（2026-09-07）**
+**49. GDB reset/detach 会 halt CPU 阻止 bootrom 从 flash 引导**
 - 现象：GDB `reset` + `detach` 后 PC 停在 0x1000000（bootrom），固件不启动
 - 根因：GDB 连接 halt CPU，detach 不清除 halt；bootrom 无法继续执行
 - 修复：需要 flash_program 硬复位（--reset-and-run）触发，不 halt CPU；或用户断电重启
 
-**75. 单核加载流程写 `APP_CPU_SRST=2`（保持 cpu2 复位）⇒ `is_app_cpu_running()` 返回 true ⇒ 带该守卫的驱动 API 全部 `-EBUSY`**（2026-09-17）
-> ⚠️ **更正批注（2026-09-18 硬件验证批次 2 实测；证据来源：`tmp/hw2/` 日志）——本条前提未获实测支持**
-> **证据可得性（2026-09-24）**：`tmp/hw2/`（含 `emmc_fresh_raw.log`）**已随 2026-09-24 的 `tmp/` 清理移除**，
+**75. 单核加载流程写 `APP_CPU_SRST=2`（保持 cpu2 复位）⇒ `is_app_cpu_running()` 返回 true ⇒ 带该守卫的驱动 API 全部 `-EBUSY`**
+> ⚠️ **更正批注（硬件验证批次 2 实测；证据来源：`tmp/hw2/` 日志）——本条前提未获实测支持**
+> **证据可得性**：`tmp/hw2/`（含 `emmc_fresh_raw.log`）**已随 的 `tmp/` 清理移除**，
 > 外部不可回溯；下文数值均已**内联**，结论以**本批注正文**为准。被引作反证的三份历史报告
 > **亦不在本仓**（从未提交、无法从 git 恢复）⇒ 引用本条时**不得再向外指路**。
 > - **寄存器实测（GDB 与固件自读，两路一致）**：`reset` 后 `x/1xw 0x4002200c` = `0x0`；
@@ -949,12 +949,12 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 >   **且写 1 会触发 bootrom 级重启**（写 1 = **释放**，释放后核从 bootrom 起 ⇒ 该输出属正常，见下方措辞更正）。
 > - **固件侧**：emmc `case_block_driver` 用当前源码重新构建后，10 项带 `EMMC_SKIP_IF_GUARDED`
 >   的用例 **SKIP 计数 = 0**，`disk_access_init=0`、读写 PASS ⇒ `is_app_cpu_running()` 为假
->   ⇒ **守卫未生效**。（原始日志 `tmp/hw2/emmc_fresh_raw.log`（**已随 2026-09-24 `tmp/` 清理移除**）：`[emmc_block_data] pass=7
+>   ⇒ **守卫未生效**。（原始日志 `tmp/hw2/emmc_fresh_raw.log`（**已随 `tmp/` 清理移除**）：`[emmc_block_data] pass=7
 >   fail=0 skip=0 total=7`、`[zz_emmc_block_edge] skip=0`，两套件 `skip` 均为 0。）
 > - ⇒ 下文"写 2 ⇒ `>0` ⇒ 守卫误判 ⇒ API 全 `-EBUSY`"的因果链**基于 SDK 注释（`app_cpu_reset`
 >   语义），未获实测支持**；此前"10 项 SKIP"的观测**未留下任何日志证据**（全树 grep 无
 >   `app_cpu_srst=0x` 记录）。
-> - **历史报告反证（2026-09-19 复核归档）**：三份
+> - **历史报告反证（复核归档）**：三份
 >   `emmc_test_case_block_driver/emmc_test_report.md` 均记为
 >   **`FAIL (8/10)`** —— 10 项**全部有结果**、8 PASS 2 FAIL、**`grep -c SKIP` = 0**（零 SKIP）。
 >   两项 FAIL 分别是 `request_mutex_not_leaked`（修复前的 mutex 泄漏，`:441 jret is non-zero`）
@@ -964,7 +964,7 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 >   `ZTEST_SUITE` 声明所致，另见 #96，与守卫无关）。
 > - **本条目保留**（登记的机制疑点仍有价值），但读者**不得当作已证事实**引用。**本更正不反推
 >   "反之如何"**——写 1 触发 bootrom 重启这一事实照实登记。
-> - ⚠️ **措辞更正（2026-09-19）**：上句原文曾写"其语义与 SDK 注释的'释放'**指向相反**"，
+> - ⚠️ **措辞更正**：上句原文曾写"其语义与 SDK 注释的'释放'**指向相反**"，
 >   **该解释错误**。`platform.h:126-129`（写 2 = reset）/ `:152-156`（写 1 = release）——
 >   **写 1 = 释放复位**；释放后核从 **bootrom 起**（正常启动路径）⇒ 串口打 OTP dump / `Flash Boot...`，
 >   与注释『写 1 = 释放』**一致，不矛盾**。写 1 回读 `0x3`（`>0`）与"释放 ⇒ 在跑"亦自洽；
@@ -973,30 +973,30 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 810 的单核加载流程在 `reset` 前写 `set {int}0x4002200c = 2`（`scripts/test_common.sh` + 各工程
 `dbg_run.py`/`run_test.py`，见 #38）——本意是"按住 cpu2 防其自启劫持 uart1"。但该寄存器
 `APP_CPU_SRST`（0x4002200c）**按 SDK 注释**是 **W1S 语义**：**写 2 = 保持复位、写 1 = 释放、写 0 无效**
-（⚠️ **2026-09-18 实测未复现**：写 2 回读 `0x0`、写 1 回读 `0x3` 且触发 bootrom 重启——见上方更正批注）；
+（⚠️ **实测未复现**：写 2 回读 `0x0`、写 1 回读 `0x3` 且触发 bootrom 重启——见上方更正批注）；
 而驱动侧运行态守卫的判据是 `is_app_cpu_running() = (SYSC_SEC_CPU->APP_CPU_SRST > 0)`
 （`modules/hal/linkedsemi/soc/rv32/qsh/include/platform.h:180-183`）——**"CPU 被按住"也满足 `>0`** ⇒ 返回 **true**。
 - 后果：凡带该守卫的驱动（`zephyr/drivers/sdhc/sdhci-of-linkedsemi.c` 的 6 处 API 入口
   :189-194 / :219-224 / :304-309 / :319-324 / :415-420 / :886-891；其他 AMP 外设同型），
   **在默认单核加载环境下 API 全部早退 `-EBUSY`** → 通路整条静默不可用（eMMC 表现为 `sd_init`
-  第一步 `sdhc_get_host_props` 即失败）。**⚠️ 此后果按上述推论；2026-09-18 emmc 实测未观察到**
+  第一步 `sdhc_get_host_props` 即失败）。**⚠️ 此后果按上述推论；emmc 实测未观察到**
   （SKIP=0、`disk_access_init=0`、读写 PASS），见上方更正批注。
 - 迷惑性：用例全 FAIL / 串口无有效输出，**极易被误判成硬件或固件问题**。
 - 做测试前先确认：被测驱动**是否有 `is_app_cpu_running()`/双核运行态守卫**；有则先核 `APP_CPU_SRST`
-  的**实测回读值**（**语义待裁定**：SDK 注释称写 2 保持复位，2026-09-18 实测写 2 回读 `0x0`、
+  的**实测回读值**（**语义待裁定**：SDK 注释称写 2 保持复位，实测写 2 回读 `0x0`、
   写 1 回读 `0x3` 且触发 bootrom 重启，见上方更正批注）。用例可裸读 `SYSC_SEC_CPU->APP_CPU_SRST`
   （`#include <reg_sysc_sec_cpu.h>`）断言"`>0` ⇒ API 应 `-EBUSY`；`==0` ⇒ API 应成功"
   （**该判据建立在未证的因果链上，属待裁定项**，勿据此判"API 坏"），
   其余功能用例在 `>0` 时 `ztest_test_skip()` 并把原因打进 INFO。
 - **若要在 1os 下真正跑通，需加载脚本写 1（释放）**——与"按住 cpu2 防串扰"冲突，属**需裁定**项
-  （勿自行改 `scripts/`）。**⚠️ 2026-09-18 实测补充**：写 1 后回读 = `0x3` 且**触发 bootrom 级
-  重启**（OTP dump + `Flash Boot...`）。⚠️ **解释更正（2026-09-19）**：这**不是**"与释放语义相反"——
+  （勿自行改 `scripts/`）。**⚠️ 实测补充**：写 1 后回读 = `0x3` 且**触发 bootrom 级
+  重启**（OTP dump + `Flash Boot...`）。⚠️ **解释更正**：这**不是**"与释放语义相反"——
   写 1 = **释放复位**（`platform.h:152-156`），释放后核从 **bootrom 起**属正常启动路径，故见 bootrom
   输出，**与注释一致**。该修法与"按住 cpu2 防串扰"的冲突仍在（释放正是用户需求#7 要防的串扰源），
   但"语义指向相反"**不成立**，勿再据此论证。
 - 已固化为 qsh-debug §7 速查 + qsh-test-gen §1.0。
 
-**115. 构建 FAILED 报在"你没改过"的文件里 ⇒ 先查工作区是否有 HEAD 之外的游离损坏，别按"自己的改动引发回归"排查**（2026-09-23 实测）
+**115. 构建 FAILED 报在"你没改过"的文件里 ⇒ 先查工作区是否有 HEAD 之外的游离损坏，别按"自己的改动引发回归"排查**（实测）
 
 - 现象：改了某模块（本轮 = DMA）后构建 **BUILD FAILED**，但报错出现在**另一个模块**的文件——
   本轮是 `zephyr/include/zephyr/drivers/i3c/target_device.h` 报
@@ -1027,7 +1027,7 @@ overlay 报 `undefined node label`；但 `-p auto` 的旧 build 缓存不触发�
 
 ---
 
-## i3c 切换 / CCC 恢复域（i3c_i2c_switch_test，2026-09-09）
+## i3c 切换 / CCC 恢复域（i3c_i2c_switch_test）
 
 **51. 广播 CCC NACK 后 controller 错误残留 → 后续 CCC 卡死（已修，有常驻回归项）**
 广播 RSTACT whole 遇 target 切 I2C（不响应广播）会 NACK；此前 controller 错误残留（EVR BUSY/FCF/ERRF 等）
@@ -1042,7 +1042,7 @@ zephyr 与 HAL 两份寄存器头。
 RSTACT whole 预期 NACK → 切回后 RSTACT peripheral / RSTDAA 应正常 → 帧末 EVR BUSY=0。改动该恢复路径必跑。
 
 **52. switch 二次 DAA 回归未解（I2C→I3C 切回后 re-DAA 失败；首轮 i3c_baseline DAA 正常）**
-- 2026-09-09 两次回归复现：switch_i2c_to_i3c / switch_stress 仍 FAIL；仅 I2C→I3C 切换后的二次 DAA 场景失败，
+- 两次回归复现：switch_i2c_to_i3c / switch_stress 仍 FAIL；仅 I2C→I3C 切换后的二次 DAA 场景失败，
   i3c_baseline 首轮 DAA 一直 PASS。
 - **已排除**：do_daa 收尾精简非根因（回退显式清标志后仍 FAIL）。
 - 排查方向：target 侧 I2C6 占用期间 TX FIFO 残留（切回 I3C 时 flush TX + prefill 是否到位）、
@@ -1061,7 +1061,7 @@ RSTACT whole 预期 NACK → 切回后 RSTACT peripheral / RSTDAA 应正常 → 
 - 验证：gdb 同时读 `test_reasons[枚举id]` 与 `[链接id]` 两位置对比；确认前别先入为主怪 vsnprintf。
   判 FAIL 的 reason 以串口 zassert printk / 探针为准，勿依赖 mem reason。
 
-**54. pinmux 双状态切换：I3C 引脚缺 `drive-push-pull` → 切回后开漏位残留，read 失效（2026-09-14，根因已定）**
+**54. pinmux 双状态切换：I3C 引脚缺 `drive-push-pull` → 切回后开漏位残留，read 失效（根因已定）**
 - 现象：I2C→I3C 切回后私有 read `ret=0 n=0`、GETBCR NACK；写正常；拔掉总线让 I3C5 独自切 pinmux 仍失败
   （纯寄存器残留，与总线毛刺无关）；切不相干的 i3c6 pinmux 不影响（排除系统性副作用）。
 - 根因：I3C 引脚节点（`i3c5_scl_pj10`/`i3c5_sda_pj11`）**缺 `drive-push-pull`**。`pinctrl_configure_pin`
@@ -1079,12 +1079,12 @@ RSTACT whole 预期 NACK → 切回后 RSTACT peripheral / RSTDAA 应正常 → 
   属性**（`drive-push-pull`/`drive-open-drain`/上下拉），否则上一次 apply 的电平配置会泄漏到下一次；
   且 PMU 域 pad 配置模块复位清不掉，只有全芯片复位才还原——排查"切回后失效"优先扫 PMU 域寄存器。
 
-**98. `i3c_i2c_switch_test` 的 CTRL 串口同一轮出现 `PROJECT EXECUTION FAILED` 与 `SUCCESSFUL`（前半已定论）；RAM 侧 `ctrl_failed=1` 而 `ctrl_fail_reason` 为空（后半：2026-09-21 拿到 cpu2 手段后**不可复现**，改判"观测口径可疑"）**（2026-09-19）
+**98. `i3c_i2c_switch_test` 的 CTRL 串口同一轮出现 `PROJECT EXECUTION FAILED` 与 `SUCCESSFUL`（前半已定论）；RAM 侧 `ctrl_failed=1` 而 `ctrl_fail_reason` 为空（后半：拿到 cpu2 手段后**不可复现**，改判"观测口径可疑"）**
 `case_switch_core` 的 COM18 原始行里两个相反的完成标记**并存**（`parse_ztest` 取最后一条 ⇒ 报告显示 SUCCESSFUL）；
 同轮 GDB 读 RAM：`ctrl_failed = 1`、`ctrl_fail_reason = ""`（空）、`test_results[10] = TR_FAIL`
 （`broadcast_nack_recovery`），TGT 同槽 = `TR_NOT_RUN`。r1/r2/r3 **三次复现**。
 
-**前半 —— 双标记来源已定论（2026-09-19）**：Zephyr ztest 提供**强 `main()`**
+**前半 —— 双标记来源已定论**：Zephyr ztest 提供**强 `main()`**
 （`zephyr/subsys/testsuite/ztest/src/ztest.c:1458`）：`z_init_mock(); test_main(); end_report();
 flush_log(); LOG_PANIC();`，其中 `end_report()` → `TC_END_REPORT` → `PRINT_LINE`（67 个 `=`）+
 `PROJECT EXECUTION SUCCESSFUL`。而 app 的 `test_main()` 末尾**也**自打一条标记
@@ -1095,7 +1095,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - **危害**：解析器若"见到 `SUCCESSFUL` 即判 PASS"（或 `parse_ztest` last-wins）⇒ **CTRL 假 PASS**。
 - **纪律**：同一核流出现相反完成标记 ⇒ **不得只取最后一条**，必须交叉 GDB 读 RAM 记账后再判
   （已入 qsh-test-compare §2）；新工程固件**不应再自打**完成标记（qsh-test-gen §1.4 第 5 条）。
-- **同族增补（2026-09-20，G-HW5-3）**：第二条恒 `SUCCESSFUL` 的**产生点**锁定为 `ztest.c:76-82` 的
+- **同族增补（G-HW5-3）**：第二条恒 `SUCCESSFUL` 的**产生点**锁定为 `ztest.c:76-82` 的
   `end_report()` → `TC_END_REPORT(TC_PASS)`（`tc_util.h:56-60` 的 `PRINT_LINE` + `:227`）。
   **只要工程"注册 0 个 ztest 测试"**（命令通道型固件：无 `ZTEST()`），`zt_run_all()` 的 `test_status`
   恒 0 ⇒ **无条件打 SUCCESSFUL**。后果两层：a) 真 FAIL 时 `parse_ztest` 的 **R6 fail-closed** 判
@@ -1104,7 +1104,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   染成 CONFLICTING）。⇒ 二选一：让命令通道工程的自裁决行**不被 `_EXEC_RE` 命中**（异形文案），
   或 **glue 在无注册测试时不调 `ztest_run_all`**（qsh-test-gen §1.4 第 4 条）。
 
-**后半 —— "reason 被抹" 2026-09-21 用 cpu2 手段复测：不可复现，改判"观测口径可疑"**：
+**后半 —— "reason 被抹" 用 cpu2 手段复测：不可复现，改判"观测口径可疑"**：
 拿到 cpu2 调试/写监视手段后（见本节末「cpu2 通道」）复测，**未复现任何清零**：
 - 控制器 ELF 地址：`ctrl_fail_reason`@`0x100665f0` / `test_reasons`@`0x10066658` / slot10@`0x10066a18`。
 - 硬件写监视（`HWWP=3`）只抓到两个写者：`ctrl_set_fail`→`vsnprintk`、`tr_record`→`vsnprintf`，
@@ -1118,17 +1118,17 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - **不得据此推翻前半与 `broadcast_nack_recovery` 的 FAIL**：双 `PROJECT EXECUTION` 标记（前半，
   已定论）与 `broadcast_nack_recovery` 的 FAIL **真实且稳定复现**，是固定 `k_sleep(6ms)` 抢窗的
   **时序脆弱项**，与"reason 被抹"是两件事。
-  ⚠️ **2026-09-24 更正**：此处"固定 `k_sleep(6ms)` 抢窗 ⇒ 时序脆弱项"的**归因**已被「增补 3」的
+  ⚠️ **更正**：此处"固定 `k_sleep(6ms)` 抢窗 ⇒ 时序脆弱项"的**归因**已被「增补 3」的
   极端对照证伪（"FAIL 真实且稳定复现"仍成立，"是抢窗造成"不成立）。见下方「增补 3」。
 
-**cpu2 通道（2026-09-21 实测；本项据此消解"缺手段"）**：
+**cpu2 通道（实测；本项据此消解"缺手段"）**：
 - DebugServer 为 **cpu2 开第二个 TCP 端口 `1026`**（启动日志 `GDB connection command for CPUs(CPU0): …:1025`
   与 `CPUs(CPU1): …:1026` 并列）；`target remote 127.0.0.1:1026` 后 `info threads` 显示
   `Thread 2 (CPU#1)`、PC 落在 cpu2 地址域 ⇒ **这是对 cpu2 下断点 / 看 cpu2 现场的手段**。
   **前提：DS 启动时 cpu2 必须已脱离复位**，否则日志打 `ERROR: CPU_1: Fail to enter debug mode … AllUnavail: 1`
   且**只监听 1025、不监听 1026**（单核路径 `load_and_run_single` 会写 `APP_CPU_SRST=2` 按住 cpu2，
   紧接的 DS 重启就会命中此形态）；处置 = 先 `set {int}0x4002200c = 1` 释放 cpu2，再重启 DS。
-- **★ 让 1026 出现的操作配方（2026-09-22，用户提供——用户拥有该硬件，硬件域权威；本次未实测复现）**：
+- **★ 让 1026 出现的操作配方（用户提供——用户拥有该硬件，硬件域权威；本次未实测复现）**：
   ① **先把 cpu2 跑起来**（运行态；单核路径写 `APP_CPU_SRST=2` 按住 cpu2 时**没有 1026**）；② **重启
   DebugServer**，让调试器**重新枚举核**；③ 之后 **1026 才出现**（= cpu2 那个核）。**软件动作、无物理
   操作、可自动化**（框架已有 `restart_debugserver_stable()`）。与上条「DS 启动时 cpu2 必须已脱离复位」
@@ -1142,7 +1142,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   不再前进 ⇒ 此后**不重启 DS，后续回归的 cpu2 侧全部不运行**（CTRL 串口 0 字节、cpu2 `.bss`
   保持陈旧值或全 0）。实测对照：同一条加载流程，DS 重启前 = CTRL 0 字节 / cpu2 PC 停 `__start`；
   DS 重启后 = CTRL 4954 字节 / 完整 token 流 / cpu2 PC 在 `arch_cpu_idle`。操作侧见 `qsh-debug` §2.3 / §6 / §7。
-- **★ 1025 上的 `detach` 也会把 cpu1 留在 halted（2026-10-27 实测，G-GDB-1025-DETACH-LEAVES-CPU1-HALTED；此前只登记了 1026）**：
+- **★ 1025 上的 `detach` 也会把 cpu1 留在 halted（实测，G-GDB-1025-DETACH-LEAVES-CPU1-HALTED；此前只登记了 1026）**：
   为诊断对 **1025** 做数次 `target remote` + `detach` 后，cpu1 串口**零字节（连 shell 回显都没有）**，
   直到 `gdb -ex "target remote 127.0.0.1:1025" -ex "continue&" -ex quit` 显式恢复才处理挂起的输入
   （采集侧单条 `itest list` 记 **134.4 s**；恢复后其余命令 5.6~7.6 s 返回，rsa 的 107 s 是算法本身耗时；
@@ -1153,28 +1153,28 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   就是 c2 0 B 而 cpu1 全 PASS。操作侧 `qsh-debug` §2.3 / §6 / §7 · `qsh-test-run` §1。
 - **勿据此判驱动**。关联：#53（mem reason 写入/读取下标口径不一致，同属待证）· #51/#52（本工程恢复域）·
   `COVERAGE.md` 已把 `broadcast_nack_recovery` 记为脆弱项（固定 `k_sleep(6ms)` 抢窗口）。
-- **增补（2026-09-21，归因隔离）**：该脆弱项 2026-09-17 批次 PASS、本轮 FAIL，而同期**框架改造**
+- **增补（归因隔离）**：该脆弱项 批次 PASS、本轮 FAIL，而同期**框架改造**
   （日志文法统一 / 单出口 / `LOG_INF` 路径）**改变了采集与日志落地路径**、可能改变跨核 dispatcher 时延
   ⇒ **框架级改动后时序敏感用例必须重测**，其 PASS→FAIL **不得直接记成驱动回归**（驱动改动后同理）。
   判据补强（本轮）：失败**只在首帧**、后续步骤（r2/r3、EVR BUSY）全好 ⇒ "窗口错过"成立、**恢复路径完好**。
-  ⚠️ **2026-09-24 更正：此"窗口错过"判据已被极端对照证伪**（见下方「增补 3」）—— 后续步骤全好
+  ⚠️ **更正：此"窗口错过"判据已被极端对照证伪**（见下方「增补 3」）—— 后续步骤全好
   只说明**恢复路径完好**，**不**说明失败源于"窗口错过"。
   归因纪律见 qsh-test-compare §5 第 3 条 / `SPEC_REFERENCE` §6.2.4 归因纪律注。
-- **增补 2（2026-09-23，改动窗口已精确钉到提交级）** ⚠️ **其归因已被 2026-09-24 的「增补 3」证伪，见下**：该脆弱项在本轮三份会话
+- **增补 2（改动窗口已精确钉到提交级）** ⚠️ **其归因已被 的「增补 3」证伪，见下**：该脆弱项在本轮三份会话
   （`2026-09-21-1` / `2026-09-22-1` / `2026-09-23-1`）**恒定 `FAIL 10/11`**、reason 恒为
   `rstact_whole_should_nack`（**首帧被 ACK**，`i3c_i2c_controller_test.c:566-572`）。
   抢窗用的**固定 `k_sleep(K_MSEC(6))` 是 09-15 的旧代码**（`9c808e9`）；但 `43b232e`
-  （**2026-09-21 11:12:53**）给本工程引入单出口时，**恰好在该用例的计时区间内**又插入三处：
+  给本工程引入单出口时，**恰好在该用例的计时区间内**又插入三处：
   `ctrl_test_begin` 的 `rlog_relay_drain()`、`ctrl_test_end` 末尾的 `k_sleep(K_MSEC(2))`、
   `test_main` 的 `rlog_wait_secondary_done(2000)` —— **与 target 侧 6~8ms 的 NACK 窗口同量级**
   ⇒ **归因 = 用例自身时序竞态 + 框架改造扰动，不是驱动回归**（唯一失配 = "首帧到达时 target
   已不在 I2C 窗口"；对照 `2026-09-21-1` 执行于 `43b232e` 之后 2 小时）。
   ⇒ 处置在**用例侧**（复跑取众数 / 把 6ms 调大 / 改为等 target 状态信号），
   **不要在驱动侧改 `i3c_linkedsemi.c`**。见 qsh-test-compare §5 第 3 条。
-  ⚠️ **（2026-09-24 更正，勿静默并存）本段"抢窗"归因与其处置口径已被「增补 3」的极端对照证伪**
+  ⚠️ **（更正，勿静默并存）本段"抢窗"归因与其处置口径已被「增补 3」的极端对照证伪**
   —— 仍成立的只有"PASS→FAIL 与 `43b232e` 相关"这一**观测**；"窗口位置/抢窗"这一**机制**不成立。
 
-- **增补 3（2026-09-24，极端对照证伪了"抢窗"归因）**：`broadcast_nack_recovery` 的 FAIL
+- **增补 3（极端对照证伪了"抢窗"归因）**：`broadcast_nack_recovery` 的 FAIL
   **不是** target 侧 NACK 窗口位置问题。做了一次**极端**对照（非"抢窗"式微调）：
   `NACK_WINDOW_MS` 10 → **500**（target 切 I2C 保持 500ms）、controller 等待 10 → **250ms**
   （深插窗口内部，比任何 dispatcher 抖动量级大 **40 倍**）、窗口后等待 12 → 600ms
@@ -1186,13 +1186,13 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   （`zephyr/drivers/i3c/i3c_linkedsemi.c` 的广播分支**只在 `EVR & ERRF` 时才置 `-EIO`**）
   ⇒ `ls_i3c_do_ccc` 按设计返回 0，**不是"驱动把 NACK 吞了"**。后续三帧
   （RSTACT peripheral / RSTDAA / EVR.BUSY 清零）**全部 PASS** ⇒ 总线本身工作正常。
-  ⚠️ **2026-09-24 推论边界更正（G-B1B2-3，勿把"无日志"读成"硬件不置位"）**：上面"无任何驱动
+  ⚠️ **推论边界更正（G-B1B2-3，勿把"无日志"读成"硬件不置位"）**：上面"无任何驱动
   错误日志"只证明**同步检查看不到**，**不**证明"控制器硬件不锁存"。同一轮实测：一次窗口内
   **直接地址**读失败后**约 15 ms** 才出现 `<err> i3c: … Address NACK`，而该笔的 **API 返回值早已是 0**
   ⇒ **硬件确实锁存了 ANACK，只是跨时钟域晚同步**；`ls_i3c_do_ccc` 只看 `EVR.FCF|ERRF`、
   `ls_i3c_request_transfer_flag` 复查 `SER.ANACK`，**两者都是"同步"复查** ⇒ **结构性错过**。
   ⇒ 本条**不能**据"无日志"断言"控制器硬件判该帧正常收尾"；正确表述是**"同步检查窗口内看不到"**。
-  ⚠️⚠️ **2026-09-24 二次更正 —— 上面这条边界批注自己的依据已被推翻（勿静默并存）**：
+  ⚠️⚠️ **二次更正 —— 上面这条边界批注自己的依据已被推翻（勿静默并存）**：
   "实测 ANACK **晚 ~15 ms** 到位 ⇒ 硬件确实锁存、只是跨时钟域晚同步"**不成立**：
   ① **日志模式**：本工程 `projects/i3c_i2c_switch_test/cpu0_i3c_controller/prj.conf:2` =
   `CONFIG_LOG_MODE_DEFERRED=y` ⇒ **日志行的位置/先后不可信**（deferred 只延迟格式化与输出；
@@ -1205,14 +1205,14 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   **不是从通用路径来的**，其**来源未确定**。
   ⇒ **"ANACK 晚到"不成立**；**"驱动检查窗口过窄"与"硬件无锁存能力"两侧均无据** —— 该问题**回到"未定"**，
   **不得据此裁定驱动**。
-- **★ 2026-09-24 纪律收紧（勿把"位置不可信"读成"时刻不可定"）**：deferred **只延迟格式化与输出**，
+- **纪律收紧（勿把"位置不可信"读成"时刻不可定"）**：deferred **只延迟格式化与输出**，
   **不延迟时间戳采集** —— `LOG_ERR()` 宏**在调用线程内**就完成打包并提交（`zephyr/include/zephyr/logging/log_msg.h:375`
   `z_log_msg_finalize` → `zephyr/subsys/logging/log_msg.c:51 z_log_msg_commit(msg)` →
   `zephyr/subsys/logging/log_core.c:690 msg->hdr.timestamp = timestamp_func();`），时间戳在这一刻写入。
   ⇒ 正确表述是 **"串口行的位置不可信、自带时间戳 = 生成时刻"**，**不是**"生成时刻未定"（上一版写过头了）。
   可复用纪律：**判硬件时序读该行的时间戳、别看它在串口里排第几**；"位置 / 时间戳 / 来源"是**三件独立的事**
   （见 `debug-knowledge/common/deferred-log-timestamp-not-generation-time.md`）。
-- **真问题（重新界定，2026-09-24 已部分回答）**：窗口内那笔直接读 `ret = 0`，却留有一条 `Address NACK`
+- **真问题（重新界定，已部分回答）**：窗口内那笔直接读 `ret = 0`，却留有一条 `Address NACK`
   日志 —— **它由哪个调用点产生、生成于何时？** O-39 断点定位实验（GDB 软断点打在 `ls_i3c_log_err_type`
   五个候选调用点，两次独立跑共 **40 次命中**）实测：**`SER.ANACK` 从未置位**、**通用路径 `:1161` 零命中**；
   命中只落在 `:2364`（37 次，均 `SER = 0`，每个用例项起始的 ISR ERR）与 `:1761`（3 次，启动期
@@ -1238,7 +1238,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   的证据**。**仍成立的只有**"PASS→FAIL 与 `43b232e` 相关"这一**观测**；**"窗口位置/抢窗"这一
   *机制* 不成立**。**"框架级改动后时序敏感用例必须重测"这条通则不变**（它不依赖本例机制）。
 
-**118. `broadcast_nack_recovery` 的结账命令 `'E'` 在 `RSTDAA` 之后不可达 ⇒ 对端该项恒 `MISSING`、case 结构上不可能双核 PASS**（2026-09-24 实测）
+**118. `broadcast_nack_recovery` 的结账命令 `'E'` 在 `RSTDAA` 之后不可达 ⇒ 对端该项恒 `MISSING`、case 结构上不可能双核 PASS**（实测）
 - 现象：按 B2 改完判据后上板，**CTRL 侧判 PASS，整 case 仍 FAIL** —— TGT 列恒 `MISSING`；
   target 自己的 `SUMMARY:END` = `10/11`、`DONE:FAIL`，且 TGT 日志里**只有
   `START:broadcast_nack_recovery`、没有对应 `PASS/FAIL`**。
@@ -1259,9 +1259,9 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## IOPMP 域（2026-09-17）
+## IOPMP 域
 
-**65. IOPMP 是"静默拦截器"，不能当作总线错误源 → DMA/外设 ERR 分支不可注入**（2026-09-17）
+**65. IOPMP 是"静默拦截器"，不能当作总线错误源 → DMA/外设 ERR 分支不可注入**
 - 场景：为覆盖 DW DMAC 的 ERR 中断分支，用 IOPMP3（`0x40001800`，守 DMAC1/ETH1/EMMC1）配拒绝规则
   + allow-all 兜底。规则**确实生效**（被拒页的写未落地，写-回读确认 `addr0=0x40201ff, cfg0=0x18`），
   但 DMA 仍 `status=1`（`DMA_STATUS_BLOCK`）报"完成"、`err_cb` 恒 0、`DW_RAW_ERR` 恒 `0x0`
@@ -1286,7 +1286,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   （内部 `ROUND_DOWN(idx, PMPCFG_STRIDE)` 读改写）。**写 IOPMP 用例/驱动时按"整寄存器"保存与恢复**才正确
   （可复用陷阱模式见 `debug-knowledge/mcu/packed-register-setter-scope.md`）。
 
-**137. `itest run iopmp` 改的是保护配置：必须在单独 boot 里跑、跑完复位；之后 peer 依赖组不可信（非 peer 组仍可用）**（2026-10-27 实测）
+**137. `itest run iopmp` 改的是保护配置：必须在单独 boot 里跑、跑完复位；之后 peer 依赖组不可信（非 peer 组仍可用）**（实测）
 - 固件自己已经声明这条：`itest run safe` 里打 `SKIP iopmp (manual: 'itest run manual')`，
   `itest run manual` 里打 `SKIP iopmp (run 'itest run iopmp' alone, then reset the board)` ——
   **它是固件明确要求独占 boot 的组**，文档侧此前没记，别等踩到才发现。
@@ -1306,7 +1306,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   复位本身就会让 cpu2 不消费 mbox，见 `qsh-test-run` §4.2）。若已混跑，该轮其后的 peer 组结果只作废、
   不解释。证据 `integrated/runs/2026-10-27-set1-final/postprobe.log`、`postprobe2.log`。
 
-**152. `itest iopmp_probe` 的 cpu2 拒绝读会打一条 `ZEPHYR FATAL ERROR 0: CPU exception` + `not Halting system`，随后被 3 s 探针看门狗复位 ⇒ **预期破坏性路径**，"窗口内扫 FATAL 判 FAIL"会误报**（2026-10-28 set-1 实测 PASS）
+**152. `itest iopmp_probe` 的 cpu2 拒绝读会打一条 `ZEPHYR FATAL ERROR 0: CPU exception` + `not Halting system`，随后被 3 s 探针看门狗复位 ⇒ **预期破坏性路径**，"窗口内扫 FATAL 判 FAIL"会误报**（set-1 实测 PASS）
 
 - **形貌（cpu2 串口，一条命令内）**：`iopmp probe: arming 3000 ms watchdog, then reading 0x100c0000` →
   `E: mcause: 5, Load access fault` / `mtval: 100c0000`（带 call trace）→
@@ -1326,7 +1326,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   "窗口内 FATAL ⇒ FAIL"规则判失败。
   ⚠ **①单独没有判别力**：可恢复的 `Store/AMO access fault`（如 crypto `0x40022014` 那族）同样打
   `not Halting system` 且**不**复位 —— 决定性的 ②（本核真的重启并重新握手）与 ③（子命令自己的裁决行）。
-- **双向自测（2026-10-28）**：正例 `d1_iopmp_probe` 三条全中 ⇒ 判预期；反例
+- **双向自测**：正例 `d1_iopmp_probe` 三条全中 ⇒ 判预期；反例
   `runs/2026-10-28-mbox-pointer/cpu2_decoded.log:195-227`、`runs/2026-10-28-set1-spi1-owner/cpu2_decoded.log:146-201`
   （连续 `Store/AMO access fault`，有 ①、无 ②③）⇒ 判 FAIL；`runs/2026-10-28-set1-full-attempt1-cpu2crash/cpu2_console.log:37`
   （`FATAL ERROR 0` 后无 `not Halting system`、无重启）⇒ 判 FAIL。三例均不误判。
@@ -1342,15 +1342,15 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## MBOX 域（2026-09-17）
+## MBOX 域
 
-**66. MBOX 三条板级/驱动约束：共享区仅 4 KiB、ch0 被 flash delegation 占用、`mbox_mtu_get()` 恒 `-ENOSYS`**（2026-09-17）
+**66. MBOX 三条板级/驱动约束：共享区仅 4 KiB、ch0 被 flash delegation 占用、`mbox_mtu_get()` 恒 `-ENOSYS`**
 动 mbox 用例前先知道（换人读源码也未必得出）：
 - **共享 MBOX 区只有 4 KiB**：`lsqsh_evb_cpu1.dts:65-69` 的 `memory@100bf000`，上界被 cpu1 入口区卡死
   （`0x100bffff` 以上即 cpu1 入口区）。驱动为每个 consumer **同时**分配 TX+RX 两个 region ⇒
   **单帧 4 KB 物理上不可能**，大块数据只能分片（`case_mbox_big_crc` 用 79 片 × 64 B 帧 + 端到端 CRC32）。
   容量上界要顺着 `zephyr,memory-region = "MBOX"` 反查 SRAM 布局。
-- **逐 consumer 预算 = TX region + RX region 各 `12 + width×depth` 字节（G-MBOX-4K-BUDGET，2026-10-26 实测补算）**：
+- **逐 consumer 预算 = TX region + RX region 各 `12 + width×depth` 字节（G-MBOX-4K-BUDGET，实测补算）**：
   `mbox_linkedsemi.c:311-327` 对每个 `status="okay"` 子节点生成 TX+RX 两个 region，各
   `sizeof(struct fifo_env)(=12) + tx/rx_fifo_width × depth`（tx/rx 等宽等深时 = `2×(12+w×d)`）。
   板级现有 5 个 consumer 共 **280 B**（24×1 / 32×1 / 8×1 / 8×1 / 2×4），
@@ -1364,7 +1364,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - **板级 ch0 = `mbox_consumer_qspi1`，在双核构建里是 flash delegation 专线**：cpu1 `soc_flash_ls.c:506`、
   cpu2 `soc_flash_ls_client.c:84` 都注册了回调，往 ch0 打测试流量会被 delegation 协议互相解析 ⇒
   consumer 覆盖只能在板级未占用的序号里选（本条写定时为 **ch1..ch5**；板级 consumer 集合会增长——
-  2026-10-14 起 0..4 已全部占用，含 `mbox_consumer_pcc1`，见 #132）⇒ **可用号段以 `zephyr.dts` 的
+ 起 0..4 已全部占用，含 `mbox_consumer_pcc1`，见 #132）⇒ **可用号段以 `zephyr.dts` 的
   枚举序为准，不按本条固定数字**。判断某通道是否已被占用 = 把 `mbox` phandle 的引用者全 grep 一遍。
 - **`mbox_mtu_get()` 是 per-device 接口（签名只有 `dev`，没有 `channel`）**，驱动里存在的
   `mbox_linkedsemi_tx_mtu_get/rx_mtu_get(dev, channel)` 是**未挂进 `api.mtu_get` 的死代码** ⇒
@@ -1372,12 +1372,12 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   照驱动里的 `*_mtu_get` 签名去写会直接编译报错（"too many arguments"）。
 工程内逐项登记与未覆盖率见 `projects/mbox_test/tests/COVERAGE.md` §4。
 
-**132. `mboxes` 首格是「DT 子节点枚举序」而非通道号 —— 板级新增 consumer 会让所有工程的自加通道整体后移（G-MBOX-CHANNEL-INDEX-SHIFT，2026-10-24 登记，2026-10-26 已修；跨仓 DT–overlay 耦合）**
+**132. `mboxes` 首格是「DT 子节点枚举序」而非通道号 —— 板级新增 consumer 会让所有工程的自加通道整体后移（G-MBOX-CHANNEL-INDEX-SHIFT，登记，已修；跨仓 DT–overlay 耦合）**
 - **机制（源码逐行核对）**：`mbox_linkedsemi_probe()` 遍历 `DT_INST_FOREACH_CHILD_STATUS_OKAY`，按**位置序号**
   填 `config->fifo[TX/RX][i].width/env`；`mbox_linkedsemi_send()` 用 `dev_config->fifo[TX][channel].width`
   判 MTU（`zephyr/drivers/mbox/mbox_linkedsemi.c:178`）⇒ `mboxes` 首格**就是一个数组下标**，必须等于本节点
   在 `&mbox` 下的序号。DT 里没有脱离子节点序的"通道号"。
-- **触发**：`b4cb868041e`（2026-10-14，add espi lpc post code）在 `lsqsh_evb_cpu{1,2}.dts` 的 `&mbox` 下新增
+- **触发**：`b4cb868041e`（add espi lpc post code）在 `lsqsh_evb_cpu{1,2}.dts` 的 `&mbox` 下新增
   `mbox_consumer_pcc1`（`mboxes = <&mbox 4 2 4 2 4>`，`struct pcc_data` 仅 2 B）⇒ 枚举序变为
   `qspi=0 / otbn=1 / espi=2 / vuart=3 / pcc1=4`，工程追加节点从 4 后移到 5。
 - **现象**：各工程 `app.overlay` 的 `rlog_channel` 仍写 `<&mbox 4 128 8 128 8>` ⇒ 127 B RLOG 帧进 pcc1 的
@@ -1397,7 +1397,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   G-DUALCORE-MBOX-WIDTH-COUPLING）。
 - **同机制另一实例**：integrated 固件的 i3c overlay 也把 `rlog_channel` 写死 4（证据
   `integrated/build/run10b/RESULTS.md` §5），修法相同。
-- **状态（2026-10-26 已修）**：10 份 overlay 首格改到位 —— 4 个双核工程 × 两核的 `rlog_channel`
+- **状态（已修）**：10 份 overlay 首格改到位 —— 4 个双核工程 × 两核的 `rlog_channel`
   **4→5**；`mbox_test` 自有 consumer **4/5→5/6**。另在 `common/rlog.c` 加
   `BUILD_ASSERT(首格 == DT_NODE_CHILD_IDX(rlog_channel))` ⇒ 同类错位以后在**构建期**失败，
   不再静默跑坏。复测 当轮实测：清单 21 case **全 PASS**（含 mbox_test 6 个 FAIL→PASS），
@@ -1406,16 +1406,16 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - **落点**：`qsh-test-run` §4.1（诊断与处置）· `qsh-test-gen` §1.8 第 5 条（overlay 生成规则）·
   证据：修复前/后两轮实测（归档未入库）。
 
-**133. 驱动能力扩展后，旧用例的「必须拒绝」断言会过期 —— 先查驱动白名单，别当驱动回归（G-TEST-EXPECTATION-STALE，2026-10-26）**
+**133. 驱动能力扩展后，旧用例的「必须拒绝」断言会过期 —— 先查驱动白名单，别当驱动回归（G-TEST-EXPECTATION-STALE）**
 - **形貌**：`otbn_delegation_test case_rsa_delegation` 的 `r03_reject_unsupported_modulus`
   **单核一侧 FAIL、另一侧 PASS**：TGT（本地后端）`rc_1024=0, rc_1536=0`（用例期望非 0），
   CTRL（代理客户端）仍 `rc=-22`（-EINVAL）符合期望。同 case 的 r01/r02 全 PASS ⇒ 通路本身没坏。
-- **根因**：`modules/crypto/mbedtls` `1313114b3`（2026-10-22，*rsa: allow 128/192-byte moduli in
+- **根因**：`modules/crypto/mbedtls` `1313114b3`（*rsa: allow 128/192-byte moduli in
   the OTBN modexp*）**有意**让本地 OTBN 后端支持 1024/1536 位 —— RSA-2048/3072 keygen 的
   Miller-Rabin 素数候选就走这两档（`rsa_otbn_select_mode()` 同时新增两档）。而客户端
   `rsa_modulus_supported()` 仍是 2048/3072/4096 ⇒ **两核白名单已分叉**，1024/1536 不再是
   "两边都不支持"的合法拒绝样本。
-- **处置（2026-10-26）**：r03 改用**两核白名单交集之外**的 **768/1792 位**（仍断言 `rc≠0`，
+- **处置**：r03 改用**两核白名单交集之外**的 **768/1792 位**（仍断言 `rc≠0`，
   **没有放宽校验**）；COVERAGE.md 同步。实测 CTRL `-22`（-EINVAL）/ TGT `-134`（-ENOTSUP）。
   若产品决定让 delegation 也支持 1024/1536，则应改的是客户端白名单 + 增加正向用例，而不是回退本条。
 - **判据**：失败项形貌是"期望拒绝、实际接受"，且**只有本地侧失败、代理侧仍按期望拒绝** ⇒
@@ -1424,7 +1424,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - **落点**：`projects/otbn_delegation_test/tests/src/otbn_delegation_rsa.c` · 同工程 `COVERAGE.md` ·
   证据 `otbn_delegation_test_case_rsa_delegation/`（3/3 PASS，r90 SKIP 属设计；原归档未入库）。
 
-**139. `E: mbox: fifo full, channel: N` 是发送侧背压重试日志，不是丢帧/失败证据 —— 判据是消费侧的行是否到齐（G-MBOX-FIFO-FULL-BACKPRESSURE，2026-10-27 实测）**
+**139. `E: mbox: fifo full, channel: N` 是发送侧背压重试日志，不是丢帧/失败证据 —— 判据是消费侧的行是否到齐（G-MBOX-FIFO-FULL-BACKPRESSURE，实测）**
 - **这句在哪儿打的**：`mbox_linkedsemi_send()` 把自己这一核的 **TX FIFO 区** 塞不下本帧时打这行
   （`general_fifo_put_size()` 返 false → `DEV_ERR("fifo full …")` → 返 `-ENOSPC`，
   `zephyr/drivers/mbox/mbox_linkedsemi.c:185-189`）。它只说明**这一次没塞进去**：既不是"对端没收"，
@@ -1451,14 +1451,14 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   见 G-ITEST-PERF-MBOX-NO-READY）。先看消费侧，再决定是否值得查。
 - **证据**：`integrated/runs/2026-10-27-set2-crypto-r4/{c2.raw.log,c1.raw.log}`（上文行号即该目录）·
   反向 `integrated/runs/2026-10-27-set1-final/postprobe2.log`。
-- **2026-10-29 增补：判"无 `fifo full`"这类验收项前，先取基线计数**：`itest_crypto` cpu2 本轮
+- **增补：判"无 `fifo full`"这类验收项前，先取基线计数**：`itest_crypto` cpu2 本轮
   **92** 次（62×ch7 启动期 + 30×ch9 = 13 启动 + 17 于 `z_keygen` 之后），10-27 r4 基线 **90** 次
   （60+30）；两轮 15 条 `ITEST_PEER_SUITE` + `ITEST_PEER_SUMMARY suites=15 pass=119 fail=0 -> PASS`
   + `PROJECT EXECUTION SUCCESSFUL` 均完整到达 cpu1；cpu1 侧 `mbox: channel: 6 callback() is NULL, skip`
   **65** 次（r4 为 64 次），同为既有噪声。⇒ **"既有形貌"不能当本轮破损**，条数跨轮会小幅漂移
   （时序性背压，见上条），验收判据应写"**不新增失败**"而非"**计数为 0**"。
 
-**141. 双核 peer 控制通道索引只在单核定义 ⇒ 另一核静默落回硬编码默认 5，MODE_SET/START 帧被丢弃（G-ITEST-PEER-CTRL-CHANNEL-INDEX-SKEW，2026-10-28）**
+**141. 双核 peer 控制通道索引只在单核定义 ⇒ 另一核静默落回硬编码默认 5，MODE_SET/START 帧被丢弃（G-ITEST-PEER-CTRL-CHANNEL-INDEX-SKEW）**
 - **机制**：`ITEST_CTRL_CHANNEL_INDEX` 是**每核各自**的编译期宏，port 层以
   `#ifndef` + `#define … 5` 兜底（`integrated/port/port_evb_cpu2.c:27-28`、
   `port_lsqsh_evb.c:47-48`）⇒ 某核的 `target_compile_definitions(app PRIVATE …)` 里漏了这一项，
@@ -1473,7 +1473,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   `-DITEST_CTRL_CHANNEL_INDEX=<同一值>`（`#ifndef` 默认值生效时源码 grep 看不出来），再对照
   overlay 里控制通道的实际槽位。**"命令超时 + 对端 `callback() is NULL`"这一对形貌**出现时，
   不要按 I2C / pinmux 驱动排查。
-- **状态（2026-10-28）**：两核 CMakeLists 现均显式 `ITEST_CTRL_CHANNEL_INDEX=9`
+- **状态**：两核 CMakeLists 现均显式 `ITEST_CTRL_CHANNEL_INDEX=9`
   （`integrated/sets/itest_all/cpu{1,2}/CMakeLists.txt:131/:144`），`port_evb_cpu2.c` 的编译行
   已实测含该宏（变量到达 TU）；**尚未上板复验**（A/B 窗口内未改 `integrated/sets/`）。
   同轮另一条观察（`cmd_peer` 只白名单 `otbn`、`itest peer adc_temper|dma` 报 `unknown peer job`）
@@ -1486,7 +1486,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 关联招式 `debug-knowledge` zephyr 域 `mbox-channel-index-vs-dt-enumeration.md`（「同一链路两端
   编译期索引必须一致」一节）· 同域 #132（枚举序错位）、#139（`fifo full` 背压）。
 
-**147. 中继批量丢行的缓冲是接收侧 24 行环，不是 mbox FIFO 深度 —— 加深 `mboxes` 无效**（G-RLOG-DROP-RING24-NOT-MBOX-DEPTH，2026-10-28 实测）
+**147. 中继批量丢行的缓冲是接收侧 24 行环，不是 mbox FIFO 深度 —— 加深 `mboxes` 无效**（G-RLOG-DROP-RING24-NOT-MBOX-DEPTH，实测）
 - **机制**（`common/rlog.c`，md5 `11155fc6…`）：主核接收环 `RLOG_RING=24` 行（`:30`，定容注释依据是
   "SUMMARY 段一次 ~14 帧"）；`rx_cb` 逐帧**追加**入环（`:344-347`），环满（`nh == rx.tail`）时
   `rx.lost++` 并**丢弃刚落的那一帧**（`:338-343`，源码注释 "环形缓冲满：主核 drain 太慢"）。
@@ -1520,7 +1520,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   `rx_cb` 里 `k_sem_give` 唤醒 drain（ISR 驱动）；**继续加深 mbox FIFO 无用**。
 - 同族：#139（`fifo full` 是发送侧背压，消费侧到齐即无害）；peer 组逐项 token 完全不可见是同一环
   **完全无人排空**的极端形貌（`qsh-test-run` §5）。
-- **2026-10-29 增补：`lost` 当前是假计数（`tx.seq` 每帧自增两次）—— 不能用作丢行判据**：
+- **增补：`lost` 当前是假计数（`tx.seq` 每帧自增两次）—— 不能用作丢行判据**：
   `common/rlog.c:162` 无条件 `f.seq = tx.seq++;`，而 `#if RLOG_POINTER_TRANSPORT` 分支 `:188`
   又 `pf.seq = tx.seq++;` ⇒ 接收侧 `:347` 的 `(last_seq+1) != seq` 对**每一帧**成立、`rx.lost++`。
   实测：`itest peer safe` cpu1 中继 185 行 ↔ `lost=185`；`itest peer i2cf` 再加 62 行 ↔ 增量 64；
@@ -1528,7 +1528,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   修法 = 同一 seq 只增一次（把 `:162` 移进 `#else`，或先算 `seq = tx.seq++` 再同时赋给 `f` 与 `pf`）。
   影响面：`rlog_secondary_ok()`（要求 `lost==0`）、`[CTRL] secondary relay incomplete`、
   `cmd_peer` 的 `lost=` 判据 ⇒ **任何指针化镜像都会假报**。
-- **2026-10-29 增补 2：`itest peer` 不调用也不打印 `rlog_lost()` ⇒ 串口侧没有任何丢行提示**：
+- **增补 2：`itest peer` 不调用也不打印 `rlog_lost()` ⇒ 串口侧没有任何丢行提示**：
   实测 `itest peer safe` 的 **i2cf 一段丢了 6 条 START + 2 条结果**（`concurrent_fill` /
   `duplicate_addr_rejected` / `enable_channel_boundary` / `enum_matrix` 无 START 行；19 条结果只到 17），
   同一轮 dma / adc / perf_dma / spif 完整 ⇒ 只有**逐项行数比对**才发现，`rx.lost` 只存在于
@@ -1538,7 +1538,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   证据 `integrated/runs/2026-10-28-peer-relay-ver/`。
 - 落点 `qsh-test-run` §5 / §6 · `qsh-test-compare` §5 第 18 条。
 
-**149. 跨核控制通道 TX FIFO 深度 1：对端未就绪窗口写入的帧无人排空 ⇒ 后续 `send()` 恒 `-ENOSPC`、命令全 `rc=-28`，只能重烧恢复**（G-ITEST-HWRESET-APP-IWDG-POLL-MBOX-DEADLOCK，2026-10-28 实测；修法已上板验证）
+**149. 跨核控制通道 TX FIFO 深度 1：对端未就绪窗口写入的帧无人排空 ⇒ 后续 `send()` 恒 `-ENOSPC`、命令全 `rc=-28`，只能重烧恢复**（G-ITEST-HWRESET-APP-IWDG-POLL-MBOX-DEADLOCK，实测；修法已上板验证）
 
 - **机制**：peer 控制通道配置为 `<&mbox 9 32 1 32 1>`（每方向**深度 1 项**）。
   `mbox_linkedsemi_send()` 在 TX fifo 满时 `general_fifo_put_size()` 返 false ⇒ `return -ENOSPC`，
@@ -1553,7 +1553,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   深度 1 控制通道在"对端未就绪"窗口写入的帧**没有排空者**，调用方重试**不能自救** ——
   重试同样卡在 ENOSPC，且不再发通知。⇒ 见到该行先看消费侧是否还活着：
   `itest` 全命令 `rc=-28` 而 cpu1 仍可交互 ⇒ 判本条，不是 #139 的背压。
-- **修法（已上板验证，2026-10-28）**：`cmd_hwreset <x>` 改为
+- **修法（已上板验证）**：`cmd_hwreset <x>` 改为
   ① 发完请求**不再碰 mbox** → `k_msleep(4000)`（覆盖复位/启动窗口）→ `itest_peer_wait_ready(10000)`
   （READY 走**共享 SRAM 心跳**，不经 mbox）；
   ② READY 命中后**只发一次** `ITEST_CTRL_RESET_INFO`（超时 3000）；
@@ -1578,9 +1578,9 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## Flash 分区与容量（2026-09-17）
+## Flash 分区与容量
 
-**67. boot flash 物理只有 4 MiB，分区表是陈旧信息；唯一可写的 `rwfs` 落在 15 MiB（超芯片）**（2026-09-17）
+**67. boot flash 物理只有 4 MiB，分区表是陈旧信息；唯一可写的 `rwfs` 落在 15 MiB（超芯片）**
 - **容量证据只有 `flash1` 节点的 `reg = <0x8000000 DT_SIZE_M(4)>`**（4 MiB，用户裁定 S-5）。
   **分区表的 offset/size 不能当容量证据**——现分区表是从另一颗大容量 flash 抄来的（排到 32 MiB）。
 - 4 MiB 内的 4 个分区（`sbl` / `sbl_env` / `a_sec_image` / `a_app_image`）**全是固件镜像区、
@@ -1591,16 +1591,16 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## WDT 域（2026-09-17）
+## WDT 域
 
-**74. `iwdt_calculate_load()` 两个 uint32_t 相乘先回绕 → 饱和判据恒假（死分支）**（2026-09-17 记录 / **2026-09-18 已修 + 用例改判**）
+**74. `iwdt_calculate_load()` 两个 uint32_t 相乘先回绕 → 饱和判据恒假（死分支）**（记录 / **已修 + 用例改判**）
 `zephyr/drivers/watchdog/wdt_iwdg_ls.c:43-48`（原）：`uint64_t ticks = timeout_ms * frequency / 1000;`
 —— `timeout_ms` 与 `frequency` **都是 `uint32_t`**，乘法/除法都在 32 位内完成、结果才赋给
 `uint64_t` ⇒ 饱和判据 `ticks > UINT32_MAX` **恒假（死分支）**。sec_iwdg/pmu_iwdg 的
 `clock-frequency = 32768`（`lsqsh.dtsi`），回绕起点 = `131072 * 32768 == 2^32`。
 - 修前实际语义（host 侧同式复现）：131071999 ms → **4294934**（64 位算式为 4294967263）；
   131072000 ms → **0**（64 位算式设想"溢出饱和到 0xFFFFFFFF"）；0xFFFFFFFF ms → **4294934**。
-- **修复（2026-09-18）**：`wdt_iwdg_ls.c:43-51` 现为
+- **修复**：`wdt_iwdg_ls.c:43-51` 现为
   ```c
   uint64_t ticks = (uint64_t)timeout_ms * frequency / 1000;
   return (ticks > UINT32_MAX) ? UINT32_MAX : (uint32_t)ticks;
@@ -1621,7 +1621,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 可复用教训：拿"数学期望"当预期值前，先按 **C 整型提升/溢出语义**核算，或把式子抽到 host
   用相同类型复现（qsh-test-gen §1.6「边界常量必须有实测来源」的延伸）。
 
-**100. 破坏性复位 case 的采集窗口按"标称超时"设 ⇒ 误判"没复位"（判据须取跨复位 `__noinit` 终态，或窗口 ≥60s）**（2026-09-20）
+**100. 破坏性复位 case 的采集窗口按"标称超时"设 ⇒ 误判"没复位"（判据须取跨复位 `__noinit` 终态，或窗口 ≥60s）**
 `wdt_test case_destructive_reset`（sec_iwdg）按 `run_destructive.sh` 的 18s（另两次 20s / 25s）采集，
 串口在 `PHASE 0 complete, waiting for watchdog reset...` 之后**再无输出** ⇒ 初判"sec_iwdg 没复位"。
 - **实际复位发生了**：GDB 读回 `__noinit test_phase` **终态 = 2**（只有 Phase 1 跑过才会写 2）；
@@ -1635,7 +1635,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 关联：#46/#47（sec_iwdg = HART 复位 / WDT flash boot 流程）· qsh-test-run §6 · qsh-test-compare §2 ·
   qsh-debug `ref-flash-variants.md` §2。
 
-**102. `app_iwdg_cpu2_test case_reset` 的 flash 固化流不启动 cpu2（COM18 全静默）—— 2os 板上 bootrom 只引导 cpu1**（2026-09-20）
+**102. `app_iwdg_cpu2_test case_reset` 的 flash 固化流不启动 cpu2（COM18 全静默）—— 2os 板上 bootrom 只引导 cpu1**
 按 `run_reset.sh` 一次会话烧 cpu1@0x08000000 + cpu2@0x08100000、`--reset-and-run`，采 COM18（cpu2 uart5）
 25s / 90s 均 **0 行**；COM16（cpu1）正常（`boot_cpu2: address: 0x10000000` + cpu1 supervisor + 2 项 ztest PASS）。
 - 根因：cpu1 build `CONFIG_CPU2_BOOT_ADDR=0x10000000` 且 `# CONFIG_CPU2_IMAGE_HEADER is not set`
@@ -1650,7 +1650,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 关联：#47-#49（flash boot 流程 / 引导头 / GDB halt 阻止 bootrom）· SPEC_REFERENCE §6.7.3/§6.7.4 ·
   qsh-debug `ref-flash-variants.md` §2 · qsh-test-run §8。
 
-**117. `acquire.iwdg()` 的采集窗口下界 = `clear()` 与采集线程的竞态；窗口过短 ⇒ 混入上一轮残片 / 静默假 PASS（判定对退化完全不敏感，只有归档完整性抓得到）**（2026-09-24）
+**117. `acquire.iwdg()` 的采集窗口下界 = `clear()` 与采集线程的竞态；窗口过短 ⇒ 混入上一轮残片 / 静默假 PASS（判定对退化完全不敏感，只有归档完整性抓得到）**
 
 `common/acquire.py::iwdg()` 两遍烧录法：prime 轮 → `ctrl_cap.clear()` → capture 轮。
 **下界由 `clear()` 与采集线程之间的竞态决定，与判定逻辑无关**：窗口过短时，prime 轮的**收尾行**
@@ -1668,23 +1668,23 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   第一条 ztest 信号行必须是 `ZT_BOOT`（其前若出现 `START/PASS/FAIL/SKIP/INFO` 行 = "尾片段"）；
   **H2 唯一性** —— `ZT_BOOT <CORE>` / `Running TESTSUITE` / `PROJECT EXECUTION` 各**恰好 1 次**
   （>1 = 夹带了上一轮残留）；**H3 尾部完整** —— 最后一条非空行必须是 `PROJECT EXECUTION SUCCESSFUL`
-  （否则窗口到点把收尾截断了）。判据脚本 `scripts/check_archive.py`（2026-09-24 迁出 `tmp/`；已**正反自测**：对既有
+  （否则窗口到点把收尾截断了）。判据脚本 `scripts/check_archive.py`（迁出 `tmp/`；已**正反自测**：对既有
   `baseline120`(COMPLETE) 与 `probe8`/`probe10`(BAD) 的判定与人工读串口一致）。
-- **增补（2026-09-24，单核适用性 · G-O35-1）**：`ARCHIVE: BAD` 有**两类**成因，引用前须先分清 ——
+- **增补（单核适用性 · G-O35-1）**：`ARCHIVE: BAD` 有**两类**成因，引用前须先分清 ——
   ① **内容退化**（H1/H2/H3 真出问题，本项要抓的）；② **脚本口径误报**（**旧版** `tmp/check_archive.py`，
-  **已于 2026-09-24 修复**）：**写死 `("CTRL","TGT")` 两口**、并把"`serial_<CORE>.log` 不存在"一律计 BAD，而**单核工程**的 case
+  **已于 修复**）：**写死 `("CTRL","TGT")` 两口**、并把"`serial_<CORE>.log` 不存在"一律计 BAD，而**单核工程**的 case
   目录**本就只有** `serial_TGT.log`（`projects/<工程>/` 下 `cpu*` 子目录数 **1 = 单核**，cpu1=target；
   **2 = 双核**才有 `serial_CTRL.log`(cpu2)）⇒ **单核恒报 `[CTRL] MISSING` / `ARCHIVE: BAD`**，
   与归档是否干净无关。**判据**：应核几口由**工程核数**决定（**脚本现已自动判定**，见末句），**单核只核
   TGT**（H1/H2/H3 本身不因单核失效）；**"判 BAD 先分成因"仍是要做的动作**。实测 `i2cf_test_case_default`（原归档未入库） = `[CTRL] MISSING` + `[TGT] OK
   lines=86` ⇒ 整体 BAD；基线快照 `tmp/o35_base/i2cf_test_case_default` **同形貌** ⇒ 属 ② 非 ①。
   **危害**：24 个工程中 **19 个是单核** ⇒ 会把其正常归档**一律误判为坏归档**，进而诱使放弃在这些
-  工程上做归档核验 —— 而那是本项**唯一**的退化探测器。**已修（2026-09-24）**：脚本迁至
+  工程上做归档核验 —— 而那是本项**唯一**的退化探测器。**已修**：脚本迁至
   `scripts/check_archive.py`，**核集合由工程决定**（1 = 单核只核 TGT）、解析不出工程时退回按实际
   日志枚举并打 `[NOTE]`、**零日志 fail-closed**（`[ERR]`/rc=2，不再静默判 `COMPLETE`）；**上述误报
   现象留痕不删**。**仍存的口径边界**：按 ztest **原生 D1 文法**核 ⇒ **D2 token 型**工程仍会一律报
   BAD，须按工程文法人工核。操作面见 `qsh-test-run` §4.2。来源：`o35-hw-discriminator.md`（原归档未入库） §4.2。
-  **增补 2（2026-09-24，崩溃与 BAD 同码 —— 已修）**：迁移后曾暴露两条缺陷，**均已修**（现象留痕不删）：
+  **增补 2（崩溃与 BAD 同码 —— 已修）**：迁移后曾暴露两条缺陷，**均已修**（现象留痕不删）：
   ① **编码**：非 UTF-8 输出通道（重定向 / 管道 / 被捕获 ⇒ `sys.stdout.encoding` = `gbk/cp936`）下打印
   含 `⇒` 的 `[工程] …` 行抛 `UnicodeEncodeError`、**无判定输出**（无参数打印 `__doc__` 亦崩）；现存以
   `sys.stdout.reconfigure(encoding="utf-8", errors="replace")` 一处覆盖两条路径（同 **#91** 家族）。
@@ -1692,7 +1692,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   **崩溃与"真判到 BAD"同码、不可区分**（现由 `try/except BaseException` 兜住）。**定案四分**：
   `0 = COMPLETE` / `1 = BAD` / `2 = 用法·零证据` / **`3 = 内部错误`**（`[ERR] 内部错误（非判定结果）`
   走 stderr）。**判据：见 `rc=3` 即"没判"**，不得采信、不得当日归档结论用。
-  **增补 3（2026-10-12，H2/H1 对多套件·D2 工程的口径误报 —— 待修）**：全量回归时对全部 PASS case 跑归档核验，
+  **增补 3（H2/H1 对多套件·D2 工程的口径误报 —— 待修）**：全量回归时对全部 PASS case 跑归档核验，
   多套件 / D2 工程**一律**报 `ARCHIVE: BAD`，属**口径误报而非内容退化**，引用前须与本项要抓的退化区分开：
   ① **H2「Running TESTSUITE 恰 1 次」对多套件工程误报**（G-ARCH-H2-1）：一个核跑**多个不同 suite**
      时该行本就有多条（实测 mbedtls **6** 次〔cipher/ecc/hash/thread_safety/robustness/rsa〕、otbn **4** 次、
@@ -1703,7 +1703,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
      分派（D2 工程不按 ztest D1 文法核）。
   **危害**：把**正常归档**误判成坏归档 ⇒ 诱使放弃在这些工程上做归档核验 —— 而那是本项**唯一**的退化探测器
   （"判定对退化完全不敏感"）。**操作面**：`qsh-test-run` §4.2。**证据**：当轮实测（本轮归档核验普查）。
-  **增补 3b（2026-10-12，「头污染」sub-mode —— 判定无误，但会误触 H1）**（G-ARCH-H1-1）：`otbn_delegation_test
+  **增补 3b（「头污染」sub-mode —— 判定无误，但会误触 H1）**（G-ARCH-H1-1）：`otbn_delegation_test
   case_throughput`（PASS 1/1）归档**头 3 行**是上一轮 `INFO bench:`，其后才是 `*** Booting` → `ZT_BOOT` →
   **完整 capture 轮** → `SUCCESSFUL` ⇒ H1 报"尾片段"。**定性**：capture 轮**完整**（ZT_BOOT→suite→SUCCESSFUL）
   ⇒ **判定无误**、非假 PASS；属 `acquire` 的 `clear()` 与采集线程**竞态残留**（本项家族，方向是**"头污染"**
@@ -1720,7 +1720,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 关联：#100/#102（本工程"采集窗按标称值设"的同族）· #88（产物/证据新鲜度同族）· `qsh-test-run` §4.2 ·
   `board-2026-09-24.md`（原归档未入库）「事项 ②」。
 
-**148. `app_iwdg` 的 quick 两套依赖互斥的 DT 属性 ⇒ 单镜像不能同时满足；`CONFIG_WDT_DISABLE_AT_BOOT=n` 不等于装狗**（G-ITEST-MERGED-DT-PROP-GAP，2026-10-28 实测）
+**148. `app_iwdg` 的 quick 两套依赖互斥的 DT 属性 ⇒ 单镜像不能同时满足；`CONFIG_WDT_DISABLE_AT_BOOT=n` 不等于装狗**（G-ITEST-MERGED-DT-PROP-GAP，实测）
 
 - **实测**（合并集 `itest peer app_iwdg`，cpu2）：`app_iwdg PASS 16/16`；`app_iwdg_quick FAIL 0/1`
   （`IWDT_LOAD=0 after quick-enable(60000ms), expected 1966080`，`app_iwdg_quick_test.c:56`）；
@@ -1744,13 +1744,13 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   主套件 `app_iwdg`（16 项）与破坏性状态机 `app_iwdg_reset_main()` 已并入，后者经
   `itest hwreset app_iwdg` **单步仲裁**驱动（cpu2 侧只装狗；裁决在 cpu1，见 #150）。**判读纪律**：若 quick 两套又被编进某一镜像，其 FAIL 是
   结构性的、**不是回归**。
-- **正反自测（2026-10-28）**：反例 = 仅 `status="okay"` 的 overlay + quick 两套编入 ⇒ 两套 FAIL
+- **正反自测**：反例 = 仅 `status="okay"` 的 overlay + quick 两套编入 ⇒ 两套 FAIL
   （命中）；正例 = 两个 standalone case 的 overlay 各自带所需属性 ⇒ 判据在其工程下成立（不误报）；
   主套件不读 quick 属性（只 `DEVICE_DT_GET`）⇒ 不进判据、16/16 不被误判。
 - 关联：`qsh-test-validate` §2（合并 set 的 DT 属性依赖 · 必查）· `integrated/sets/itest_all/COVERAGE.md`
   §未并入 / §破坏性复位 · 证据 `integrated/runs/2026-10-28-t4b-app-iwdg/a4_peer_app_iwdg_cpu{1,2}.log`。
 
-**150. `itest hwreset app_iwdg` 是 cpu1 单步仲裁：cpu2 的 `__noinit` phase 在 APP_IWDT 复位后读回 0 ⇒ 两步协议取不到 PHASE 1，勿再按两步调用**（G-ITEST-APP-IWDG-SINGLE-STEP-ARBITER，2026-10-28 一条命令实测 PASS）
+**150. `itest hwreset app_iwdg` 是 cpu1 单步仲裁：cpu2 的 `__noinit` phase 在 APP_IWDT 复位后读回 0 ⇒ 两步协议取不到 PHASE 1，勿再按两步调用**（G-ITEST-APP-IWDG-SINGLE-STEP-ARBITER，一条命令实测 PASS）
 
 - **现实现（交付路径）**：`integrated/core/itest_shell.c` 的 `cmd_hwreset app_iwdg`（`ITEST_HAS_PEER_CTRL`
   分支）分四步，**一次调用拿裁决**：
@@ -1763,7 +1763,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   （深度 1 的控制通道在复位窗口写帧会永久占槽，见 #149）；
   ④ READY 后再发**一次** `ITEST_CTRL_RESET_INFO`（3 s），`reason==9` ⇒
   `[itest] app_iwdg reset: cpu2 reset_reason=9 (APP_IWDT_HART_RESET, watchdog) -> PASS`。
-- **实测（2026-10-28 23:50，set-1 全量回归）**：baseline `cpu2 was reason=3`，一条命令 **≈4 s**
+- **实测（set-1 全量回归）**：baseline `cpu2 was reason=3`，一条命令 **≈4 s**
   直接 PASS；cpu2 侧序列 = `Reset reason: 3 / test_phase: 0` → PHASE 0 装狗 →
   `PHASE 0 complete, waiting for app_iwdg reset...` → 新 boot `[itest] cpu2 boot: reset_reason=9`
   → **无 `PHASE 1`**（cpu2 不做裁决）。证据
@@ -1771,12 +1771,12 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   `destructive_cpu2_decoded.log:45-53`、`command_results.txt`（`D4b_verdict hit=True`）。
 - **机制背景（保留，勿按它再设计两步调用）**：cpu2 的 APP_IWDT 是 **HART 复位**，会清掉 SRAM 里
   `__noinit` 段的 phase ⇒ 第一步写下的 phase 复位后读回 0，第二步仍走 PHASE 0、再复位一次，
-  **永远到不了 PHASE 1**（2026-10-28 `t4b-destructive` 实测：第二次调用 `Reset reason: 9` 但
+  **永远到不了 PHASE 1**（`t4b-destructive` 实测：第二次调用 `Reset reason: 9` 但
   `test_phase: 0, phase0_passed: 0`，全程无 `PHASE 1:` / `APP_IWDG_RESET_PASS`）。
   已排除两条解释：Zephyr 自身 bss 清零（`noinit` 起 `0x10080b80`，在 `__bss_end 0x10080b54` 之外）、
   镜像重拷（cpu2 image header `length=0x3F000`，`test_phase@0x100921a8` 不在其中）。
   对照：cpu1 的 `sec_iwdg` 同类状态机复位后读到 `test_phase: 1` 并 PASS ⇒ 是 cpu2/app_iwdg 路径特有。
-- **2026-11-13 增补（新用例复用了同一无效前提 + 失败会话的通道形貌，G-ITEST-APP-IWDG-RESET-NOINIT-LOST）**：
+- **增补（新用例复用了同一无效前提 + 失败会话的通道形貌，G-ITEST-APP-IWDG-RESET-NOINIT-LOST）**：
   - **新用例**：`apps/itest/driver_test/cpu2/src/test_app_iwdg_reset/app_iwdg_reset_test.c` 又按
     「装狗前写 `__noinit` magic `0x41505744` → 复位后 `SYS_INIT(APPLICATION,95)` 读回 magic 相等就判
     PASS」设计（Phase 0 装 1000 ms 后 `k_sleep(K_FOREVER)`，永不给 ztest 收尾机会）。
@@ -1813,7 +1813,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   （破坏性 WDT 段）· `qsh-test-gen` `ref-gen-guard-rules.md` 第 37 条 · `qsh-test-compare` §2 ·
   #148（同套件的 quick 两套不入集）/ #149（深度 1 控制通道被一帧占死）。
 
-**151. `sec_iwdg`/`pmu_iwdg` 的跨复位状态机：phase 存在 `__noinit`（跨重烧存活），且 PHASE 1 裁决后 `k_sleep(K_FOREVER)` 永久占用 shell 线程 ⇒ 裁决必须是该破坏性目标的最后一步，之后重烧**（2026-10-28 实测）
+**151. `sec_iwdg`/`pmu_iwdg` 的跨复位状态机：phase 存在 `__noinit`（跨重烧存活），且 PHASE 1 裁决后 `k_sleep(K_FOREVER)` 永久占用 shell 线程 ⇒ 裁决必须是该破坏性目标的最后一步，之后重烧**（实测）
 
 - **状态机位置**：`projects/wdt_test/cpu1_wdt_test/src/{wdt_destructive_test.c,wdt_pmu_reset_test.c}`，
   phase 存 `__noinit`。烧录器只写 flash、不写 NOLOAD 段，**复位也不清 RAM** ⇒ 上一次会话留下的
@@ -1825,26 +1825,26 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
     `…/2026-10-28-set1-full-regression/{d2a_arm,d3a_arm}_cpu1.log`）。
   - `phase == 1` 且本次 `reset_reason` **不是**看门狗来源 ⇒ 打 `STALE: phase==1 but reset_reason=… is
     not a watchdog reset; …restarting from PHASE 0`，清零后重来、**不打裁决**
-    （`wdt_destructive_test.c` 的 phase==1 分支）。该分支是 2026-10-28 加的；归档里**尚未见实测触发**
+    （`wdt_destructive_test.c` 的 phase==1 分支）。该分支是 加的；归档里**尚未见实测触发**
     （只观测到 PHASE 2 路径）⇒ 引用时按"已实现、待触发验证"。
   - 历史形貌（该检查加入前）：重烧后首次调用直接进 PHASE 1，拿烧录复位原因 `3 (CPU_FULL_RESET)`
     比对期望 `6/4` ⇒ 假 `FAIL` + `k_sleep(K_FOREVER)`，此后 `itest` 累计 120 s 零字节。
 - **PHASE 1 裁决必然挂住 shell**：裁决函数无论 PASS/FAIL 都 `test_phase = 2` 后
   `k_sleep(K_FOREVER)`（`wdt_destructive_test.c` 裁决尾部；pmu 同构）。命令**不返回**，
   shell 线程被永久占用 ⇒ 这一条破坏性目标到此为止。
-- **实测顺序（2026-10-28 set-1）**：`d2c` sec_iwdg 裁决 PASS → **整片重烧** `d2_restore` →
+- **实测顺序（set-1）**：`d2c` sec_iwdg 裁决 PASS → **整片重烧** `d2_restore` →
   `d3a` pmu_iwdg 装狗 → `d3c` 裁决 PASS → **再整片重烧** `d3_restore` → 才跑 `d4` app_iwdg。
   （`integrated/runs/2026-10-28-set1-full-regression/events.log:65-95`）⇒ **一条 sec/pmu 裁决 = 一次
   "装狗 → 复位 → 裁决 → 重烧"完整循环**，两个目标不能在同一镜像生命周期里连做。
 - **纪律**：① `app_iwdg`（单步、不挂 shell，见 #150）可排在 destructive 阶段前面；
   ② `sec_iwdg` / `pmu_iwdg` 的**装狗与裁决成对**执行，裁决放最后，之后立即重烧；
-  ③ **别假设"上一次会话应该清过"**：2026-10-28 set-1 轮 `d2a` / `d3a` 开头都先打
+  ③ **别假设"上一次会话应该清过"**：set-1 轮 `d2a` / `d3a` 开头都先打
   `PHASE 2: stale noinit state (…)` 才落回 PHASE 0（残留确实存在、清理分支有效）；
   `STALE:` 分支（phase==1 + 非看门狗来源）本轮**未触发**。
 - **判据**：看到 `PHASE 1: after reset` 而 `Reset reason` 是烧录/上电原因 ⇒ 状态残留，不是硬件结论；
   K5/K6 以 `PHASE 0: install …` 那一轮为准。采不到裁决时先怀疑"shell 已被上一次裁决占死"，
   再怀疑固件。
-- **双向自测（2026-10-28）**：正例（残留误判形态）`integrated/runs/2026-10-28-verify-reset-echo/cpu1_console.log:1591-1595`
+- **双向自测**：正例（残留误判形态）`integrated/runs/2026-10-28-verify-reset-echo/cpu1_console.log:1591-1595`
   = `Reset reason: 3` + `test_phase: 1` + `PHASE 1` + `FAIL: reset_reason == 3`；反例（合法裁决）
   同目录 `p6_cpu1_decoded.log:93-96` = `Reset reason: 6` + `test_phase: 1` + `PASS` ⇒ 判据只命中前者。
 - 关联：`qsh-test-run` `ref-run-traps.md`（破坏性 WDT 段）· `integrated/sets/itest_all/COVERAGE.md`
@@ -1854,21 +1854,21 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## SPI filter / pfr_tpm 域（2026-09-17）
+## SPI filter / pfr_tpm 域
 
-**78. `spif_add_cmd()` 表外野写：命中"命令已在固定表"分支时用过期索引算写地址（P0，2026-09-18 已修；数值已更正）**（2026-09-17 记录 / 2026-09-18 更正数值并修复）
+**78. `spif_add_cmd()` 表外野写：命中"命令已在固定表"分支时用过期索引算写地址（P0，已修；数值已更正）**（记录 / 更正数值并修复）
 `modules/lib/pfr_tpm` 的 `spif_add_cmd()` 在"命令已存在于固定表"分支用**过期 `idx`**计算写地址
 `table_base + idx * 4`（`spi_filter.c:884`；`spif_add_cmd_with_dummy` 同型在 `:938`）。
-**数值更正（2026-09-18）**：过期 `idx` = `-ENOSR` = **-63**（本项目 picolibc；**`-28` 是 `ENOSPC`，旧记录有误**）
+**数值更正**：过期 `idx` = `-ENOSR` = **-63**（本项目 picolibc；**`-28` 是 `ENOSPC`，旧记录有误**）
 ⇒ 偏移 **-252 字节（-0xFC）**，写到 `SPIF_CMD_BASE - 252` 的**表外寄存器**；spif1 落点 =
 **`0x4006FF30`**（落在 RTC 块 `0x4006FC00..0x4006FFFF`），**不是旧记录的 `0x4006ff90` / `-112`**。
 - 触发条件：任何"传一个 DT 默认命令值"的自然写法都会命中该分支（**负向模式：断言成功 ≠ 行为正确**，
   反而污染实机寄存器）。
 - 写 spif 测试时：改用 `spif_add_general_cmd()`（无该分支），并在用例内以 `spif_cmd_in_fixed_table()`
   **显式断言所选命令不在固定表内**，从源头规避。
-- **修复（2026-09-18）**：两处写址改用固定表循环变量 **`off`**（即 `table_base + off * 4`，`off ∈ [0,30)`）。
+- **修复**：两处写址改用固定表循环变量 **`off`**（即 `table_base + off * 4`，`off ∈ [0,30)`）。
   原 `idx` 是第一个扫描循环失败后残留的 `-ENOSR`，而固定表槽位号的唯一正确来由是 `off`。
-  **已加回归护栏（2026-09-18 F1 波）**：`spif_test` 的 `cmd_table_add_remove` 末尾新增"固定表分支"段
+  **已加回归护栏（F1 波）**：`spif_test` 的 `cmd_table_add_remove` 末尾新增"固定表分支"段
   —— 用 `spif_set_cmd_by_idx()` 只改 HW、不动 SW 镜像 `fixed_cmd_tab[]` 制造 HW/SW 不一致，再调
   `spif_add_cmd(0x03)`，断言目标槽 `CMD` 回写且 **`EN==1`**（修复前 EN 保持 0 ⇒ 该段必 FAIL）。
   详见 `spif_test/tests/COVERAGE.md`「跳过项」首行 + `cmd_table_add_remove` 行。
@@ -1877,9 +1877,9 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 
 ---
 
-## 驱动 / 硬件 / 工具 / 用例（2026-09-18 登记）
+## 驱动 / 硬件 / 工具 / 用例（登记）
 
-**79. `pwm_ls.c` 的 `resets` 成员声明与实例初始化项守卫不对称 → `CONFIG_RESET=n` 时编译失败**（2026-09-18）
+**79. `pwm_ls.c` 的 `resets` 成员声明与实例初始化项守卫不对称 → `CONFIG_RESET=n` 时编译失败**
 `zephyr/drivers/pwm/pwm_ls.c` 的 `ls_pwm_config` **成员声明**带
 `IF_ENABLED(CONFIG_RESET, (struct reset_dt_spec reset;))`（`:44`），而实例初始化项
 `IF_ENABLED(DT_INST_NODE_HAS_PROP(n, resets), (.reset = RESET_DT_SPEC_INST_GET(n), ))`（`:158`）
@@ -1891,7 +1891,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 本工程处置：prj.conf 显式 `CONFIG_RESET=y` 规避；**未改上游**（纪律"发现缺陷只登记不修"）。
   细节见 `projects/pwm_test/tests/COVERAGE.md` §6。
 
-**80. `spi_ls.c` 缺陷簇：P0 空指针解引用 / 同指针重配静默改频 / 分频循环越界 / 同步路径重复 complete**（2026-09-18 记录，只登记不修改）
+**80. `spi_ls.c` 缺陷簇：P0 空指针解引用 / 同指针重配静默改频 / 分频循环越界 / 同步路径重复 complete**（记录，只登记不修改）
 `zephyr/drivers/spi/spi_ls.c` 四处独立缺陷（写 SPI 用例前必读）：
 1. **P0 空指针解引用**：`spi_ls_configure()` 的 `-ENOTSUP`（半双工 `:72-75`、TI 模式 `:77-80`）与
    `-EINVAL`（超频 `:118-121`）都在 `ctx->config = config`（`:140`）**之前**返回；
@@ -1918,7 +1918,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 可复用教训：**"配置失败的返回值检查必须早于任何已落地副作用"**；判据 = "返回值语义
   （`0` vs 有界超时 `-115`）反推对端是否真在等"（`debug-knowledge` mcu 域）。
 
-**81. lsqsh 所有 GPIO 端口默认 `status = "disabled"` → CS/中断脚在非 GPIOA 端口时设备静默不就绪**（2026-09-18）
+**81. lsqsh 所有 GPIO 端口默认 `status = "disabled"` → CS/中断脚在非 GPIOA 端口时设备静默不就绪**
 `lsqsh.dtsi` 里每个 GPIO 端口节点都带 `status = "disabled"`（`:183` gpioa、`:264` gpioj …）。
 `spi_ls_init()` → `spi_context_cs_configure_all()`（`spi_ls.c:462` / `spi_context.h:220-236`）对每个
 `cs-gpios` 条目做 `if (!device_is_ready(cs_gpio->port)) return -ENODEV;` ⇒ **CS 所在端口未使能时
@@ -1928,7 +1928,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
 - 防再犯：新工程 overlay 前先查外设的 `cs-gpios`/中断/复位引脚落在哪个端口，**该端口须显式
   `status="okay"`**（公共层 `common/gpio_toggle.dtsi` 只使能 `&gpioa`）。判据见 qsh-test-gen §1.0。
 
-**82. `spi1/spi2` 与 `spi3/spi4` 是两个不同驱动（`spi_ls.c` vs `spi_dw.c`）；启用 DW SPI 实例须同时带 `&dmac2` + `timing-calibration-disabled`**（2026-09-18）
+**82. `spi1/spi2` 与 `spi3/spi4` 是两个不同驱动（`spi_ls.c` vs `spi_dw.c`）；启用 DW SPI 实例须同时带 `&dmac2` + `timing-calibration-disabled`**
 - **归属看 compatible，不看实例号连续性**：`lsqsh.dtsi:1179-1234` —— `spi1@4008a000` / `spi2@4008a400`
   是 `linkedsemi,ls-spi`（`spi_ls.c`，`DT_DRV_COMPAT linkedsemi_ls_spi`）；`spi3@4006e000` /
   `spi4@4006e400` 是 **`snps,designware-spi`（`spi_dw.c`）**。SPIF 通路：`spif3.spi = <&spi4>`
@@ -1951,7 +1951,7 @@ switch 固件**从不调 `ztest_run_all`** ⇒ ztest `test_status` 恒 0 ⇒ `en
   里该属性**出现 0 次**（spi3/spi4 在所有用例中都是 master）⇒ 唯一有证据支持的回环方向 =
   **`spi3`(DW)=master / `spi1`(LS)=slave**；`spi3` 可当从设备属"未证伪"（证据强度降权）。
 
-**83. "配对控制器"让渡引脚：pfr_tpm 的 `pinctrl-noinit` 与 SPIF master 的配对 SPI `pinctrl-0` 是同一坑的两个实例**（2026-09-18）
+**83. "配对控制器"让渡引脚：pfr_tpm 的 `pinctrl-noinit` 与 SPIF master 的配对 SPI `pinctrl-0` 是同一坑的两个实例**
 pfr_tpm 模块把若干控制器标为某滤波器的**配对控制器**，其引脚默认归滤波器所有；一旦把该控制器
 **挪作他用（上游 master）**，这层假设不再成立，必须显式解除。**不解除不报错、不编译失败，只会静默无波形**。
 - **I2C 侧（`pinctrl-noinit`）**：模块 dtsi（`lsqsh_pinctrl_pfr_tpm.dtsi:899-902`）给 `i2c1..i2c4`
@@ -1970,7 +1970,7 @@ pfr_tpm 模块把若干控制器标为某滤波器的**配对控制器**，其�
 - **与 i2cf 上板另两条独立坑的区别**（本节现象 = **总线无波形/设备静默不就绪**）：#110（单点 ACK 不能定位器件）
   与 #111（i2cf4 "零流量"真因是**接线错**）现象是 **有 ACK、也有数据段（`0xFF`）**，**不属引脚让渡问题**，勿混为一谈。
 
-**84. 裸 `spi_nor_op` 用例必须适配器件运行态；`spi-ctrl-caps-mask` 是 disable 掩码（更正 INBOX G-C1C2-2 的"上电即进 QPI 4-4-4"）**（2026-09-18）
+**84. 裸 `spi_nor_op` 用例必须适配器件运行态；`spi-ctrl-caps-mask` 是 disable 掩码（更正 INBOX G-C1C2-2 的"上电即进 QPI 4-4-4"）**
 - **属性语义**：binding `dts/bindings/spi/linkedsemi,ls-qspi.yaml` 的位表全部写作 **"bit N : disable …"**
   （bit18 = disable 4-4-4）；驱动 `spi_nor_multi_dev.c:2490` 做
   `data->cap_mask = ~(cfg->spi_ctrl_caps_mask | cfg->spi_nor_caps_mask)` 之后才判
@@ -1985,7 +1985,7 @@ pfr_tpm 模块把若干控制器标为某滤波器的**配对控制器**，其�
 - 防再犯（读 DT 属性纪律）：**先看 binding 位表的措辞（enable 还是 disable），别按属性名想当然**。
   完整分析见 `810_driver_test/TRIAGE_QSPI_SPIF_2026-09-18.md` §1/§4。
 
-**85. `LOG_MODE_DEFERRED` 下批量直吐大块输出会丢消息/合并行/中文乱码，必须给 log 线程留间隔**（2026-09-18）
+**85. `LOG_MODE_DEFERRED` 下批量直吐大块输出会丢消息/合并行/中文乱码，必须给 log 线程留间隔**
 deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 字节约 13 ms 才能送完；
 循环里不睡就一秒塞进 20 KB，**ring 直接被撑满，超出部分被静默丢弃**。
 - 实例：`io_probe_test` 的矩阵 + ASYM 共 565 行逐行 `LOG_INF` 连发 ⇒ 观察到的现象是
@@ -1997,7 +1997,7 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   `CONFIG_LOG_PROCESS_THREAD_STACK_SIZE` 提到 2048（150 字符行在 log 线程里格式化，默认 1024 偏紧）。
 - ⚠ 这是"**最需要证据的时候报告最像好消息**"的同族坑（与内存兜底假 PASS —— INBOX G-P6-1 / G-D1，已由哨兵门修复 —— 同源）：
   报告缺行不会报错，只会静默少内容。
-- ⚠ **衍生纪律（2026-09-24，同日收紧）：deferred 下"行的位置不可信、自带时间戳 = 生成时刻"** ——
+- ⚠ **衍生纪律（同日收紧）：deferred 下"行的位置不可信、自带时间戳 = 生成时刻"** ——
   日志被 log 线程延迟排出、甚至**跨行插入**（同族但独立于"丢消息"：本例消息没丢，是**位置/顺序**不可信）。
   **区分两件事**：① **行的物理位置/先后** ⇒ 不可信，**禁止**用"日志出现的先后"推硬件事件次序；
   ② **该行自带的时间戳** ⇒ **= 生成时刻，可用**（`LOG_ERR` 宏在调用线程内打包并提交，deferred 只延迟
@@ -2005,7 +2005,7 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   别看行排第几**。此前"打印时刻 ≠ 生成时刻 ⇒ 生成时刻不可定"的写法**过头了**，已更正 —— 见
   `debug-knowledge/common/deferred-log-timestamp-not-generation-time.md`。
 
-**86. `io_probe_test` 首跑矩阵是下三角 artifact —— 驱动过的脚没还原，整张矩阵不可信**（2026-09-18）
+**86. `io_probe_test` 首跑矩阵是下三角 artifact —— 驱动过的脚没还原，整张矩阵不可信**
 - 实测：`links=2862 / asym=2624`（75 脚无向对数上限 2775，links 已超上限）。逐行统计 block1 的 `#`
   数 = `0,1,2,3,4,5,7,9,10,11,12,14,…` **严格递增**，`row49(PG13)` block1 = 36 个 `#`（占满 cols0..35）
   —— 即第 i 行对全部 j<i 都是 `#`，**完美下三角**。
@@ -2021,15 +2021,15 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   否则 `LOG_ERR` + 单独 FAIL 闸（命名如 `pin_restorable`，与现有 a/b 闸并列）。
   **加闸前该矩阵不可用于任何接线结论**。见 qsh-test-gen §1.4 第 10 条。
 
-**87. `i3c_dualcore_test case_mixed_400k_6m25` 实测有 flaky（约 1/4 复现）**（2026-09-18）
-- 数据：改前基线（2026-09-17-1）PASS 35/35；某轮基线（2026-09-17-3）FAIL 22/35
+**87. `i3c_dualcore_test case_mixed_400k_6m25` 实测有 flaky（约 1/4 复现）**
+- 数据：改前基线（-1）PASS 35/35；某轮基线（-3）FAIL 22/35
   （尾部 `write_*` 13 项 `src=mem` 全 NOT_RUN，串口在 `write_delay_read_len` 后长时间静默、
   始终未见 `PROJECT EXECUTION`）；随后定向复跑 2 次均 PASS 35/35。4 次采样 3 PASS / 1 FAIL
   ⇒ **真 flaky**，不是框架回归、也不是稳定缺陷。
 - 失效形态 = **套件中后段停摆**（不是单项断言失败）。
 - 处置：跨轮对比时必须**同 timeout**；该 case 的"新 FAIL"不可直接当回归；后续如需闭环，
   按 qsh-debug 分层定位在停摆点断点抓现场。
-- **补注（2026-09-21）：同族第二种 sub-mode —— 「prime 首轮零输出」**。原形态是**套件中后段停摆**
+- **补注：同族第二种 sub-mode —— 「prime 首轮零输出」**。原形态是**套件中后段停摆**
   （上条：尾部 `write_*` 全 NOT_RUN、长时间静默）；本轮实测到的是 **prime 轮 20s 内完全没有固件
   输出**（首轮就出不来）。二者**同族、不同 sub-mode**：一个是"跑起来后停摆"，一个是"根本没进首轮"。
   - 新形态实测（各 3 次）：`case_mixed_1m_12m5` = **FAIL / FAIL / PASS**；
@@ -2039,15 +2039,15 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
     ⇒ 与用例断言无关，是**环境（DebugServer / 连接）层**的间歇失败。
   - **判据**：这两个 case 的**单次结果不可判**，必须**多次取众数**（多数 PASS 才判 PASS），
     并把 prime 失败 + DS 重启记进报告。与本次 G-E1/G-E2（DS 单点故障级联）同层，见 qsh-test-run §4.1。
-- **补注 2（2026-09-21 晚）：第三种 sub-mode —— 「prime 首轮零输出，且 harness 重启 DS 重试后仍零输出」**。
+- **补注 2（晚）：第三种 sub-mode —— 「prime 首轮零输出，且 harness 重启 DS 重试后仍零输出」**。
   定向复测中 `case_pure_i3c_6m25`：首轮 `pass-1 (prime)` **20s 零输出 → `load_fail`**，harness
   重启 DS 重试**仍**零输出；随后 DS 重启后单跑复测 **PASS 35/35、零 RETRY**。同批其余 3 个 i3c case
   （`case_mixed_1m_12m5` / `case_mixed_400k_1m` / `case_pure_i3c_12m5`）一轮即过。
   原始日志：`810_driver_test/tmp/ethpc/flake_evidence/round1_FAIL_pure_i3c_6m25.log`。
 - **⚠ 与 `OPEN_ITEMS O-24` 是两个独立问题、症状完全同形**：O-24 = `warn_if_build_stale`
   未剪枝导致 121s 吃掉判活窗口（已修）；**#87 是与它无关的既有 flaky**。
-  **排查时不得互相引用为同一事**（2026-09-21 当天已因此误导过一次父会话）。
-- **补注 3（2026-10-27）—— #87 的判据是「静默停摆 / 首轮零输出」，不是「34/35」**：本条的两种形貌是
+  **排查时不得互相引用为同一事**（当天已因此误导过一次父会话）。
+- **补注 3—— #87 的判据是「静默停摆 / 首轮零输出」，不是「34/35」**：本条的两种形貌是
   ①**套件中后段静默**（尾部 `write_*` 全 `NOT_RUN`、串口长时间无字节、始终不见 `PROJECT EXECUTION`）；
   ②**prime 轮 20s 零输出**（根本没进首轮）。**单项 FAIL + 其余项全跑完、套件正常收尾**属另一类问题，
   不得记成 #87：本轮实测合并集 `itest run i3c_controller` = **34/35**，失败项 `write_stop_read_32`
@@ -2055,26 +2055,26 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   ⇒ 归合并集 16 B FIFO 补填的边际问题（`qsh-test-compare` §5 第 13 条 / 本套 `COVERAGE.md` 已知限制 1）。
   同轮内 #87 的两形貌**均未复现**。**判读顺序**：先看是否有"停摆/零输出"，没有则按"单项轮换"处理。
 
-**88. per-case 构建粒度：`--skip-build` 复用前必须按该 case 自己的产物校验新鲜度**（2026-09-18）
+**88. per-case 构建粒度：`--skip-build` 复用前必须按该 case 自己的产物校验新鲜度**
 - 事实：**每个 case 有自己独立的 `tests/<case>/build/` 目录**，同一工程"首个 case 已构建"**不覆盖**
   后续 case 的目录 ⇒ `--skip-build` 复用到的可能是**上一次会话**留下的 ELF。
-  （`SPEC_REFERENCE.md:293` 早在 2026-08-31 就有勘误写明"首个 case 只构建它自己"——**文档是对的，
+  （`SPEC_REFERENCE.md:293` 早在 就有勘误写明"首个 case 只构建它自己"——**文档是对的，
   只有 `run_all.py` 的代码注释没同步、且说反了**。）
-- 放大效应：哨兵 `test_results_valid`（2026-09-18 加入）之后，旧 ELF 无该符号 ⇒
+- 放大效应：哨兵 `test_results_valid`（加入）之后，旧 ELF 无该符号 ⇒
   `dump_results.py` fail-closed 成 `no_sentinel_symbol` ⇒ 内存兜底整体失效 ⇒ case 集体翻成
   看起来像"内核挂死"的 FAIL。实测：`cases.yaml` 启用 51 个 case、现存 56 个 ELF，其中 **41 个
   缺哨兵符号（73%）**。
-- 已修（2026-09-18）：`--skip-build` 改为**哨兵感知**（仅当该 case **自己的** ELF 含
+- 已修：`--skip-build` 改为**哨兵感知**（仅当该 case **自己的** ELF 含
   `test_results_valid` 才加，否则强制重建 + `WARN`），并在 case 循环前新增
   `audit_stale_elves()` 显式列出全部缺哨兵旧镜像。
 - 通用原则：**任何 `--skip-build` / 产物复用前，必须按该 case 自己的产物校验新鲜度；
   哨兵/版本标记类符号可作新鲜度判据**（qsh-test-run §4.2 已同步）。
-- **姊妹形态：哨兵门只验"符号存在"、不验"源码新鲜度" ⇒ 烧陈旧 ELF 产生假 FAIL / 假 PASS**（2026-09-20，G-FAMFILL-1）——
+- **姊妹形态：哨兵门只验"符号存在"、不验"源码新鲜度" ⇒ 烧陈旧 ELF 产生假 FAIL / 假 PASS**（G-FAMFILL-1）——
   `--skip-build` 的 `_elf_has_sentinel()` 门（`run_all.py:513-518`）**只**检查 ELF 内是否含
   `test_results_valid` 符号（保证内存兜底可用）。**"含哨兵"≠"源码最新"**：fix 之后源码已改、
   但 build 目录仍是 fix 前的旧 ELF 时，哨兵符号在、门放行 ⇒ `run_test.py:1088` 构建段被跳过、
   `test.sh`（`AGENT_RUN=y`）也跳过构建 ⇒ **烧旧镜像**。实测 `i3c_dualcore_test` 的
-  `case_mixed_400k_6m25`（build 目录 2026-09-18 21:40，早于 F5 修复）与 `case_pure_i3c_6m25`
+  `case_mixed_400k_6m25`（build 目录 早于 F5 修复）与 `case_pure_i3c_6m25`
   （09-18 18:18）两边 `.config` **md5 逐字节相同**、CMakeCache 参数一致 ⇒ 与构建路径 / Kconfig /
   优化级别 / 时序**无关**，**唯一变量是 ELF 陈旧**。
   后果**双向**：旧 ELF 里 `validate_read_underrun_16_32` 被 GCC `-fipa-icf` 折叠到别处 ⇒ **假 FAIL**
@@ -2083,13 +2083,13 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   ⇒ 修法方向（**未改代码，`run_all.py` 在写域外**）：`audit_stale_elves()` 增加"build mtime < 相关源
   mtime 即强制重建"，或去掉该快路径。**通用**：哨兵 / 版本标记只证明"当时编过、格式对"，
   **不证明"对应当前源码"**；产物新鲜度必须比对 mtime（或内容哈希），与 G-CLEAN-2 / qsh-test-compare §5 同族。
-- **姊妹形态：任务书给定的"最终/验收镜像"本身可能早于其源码**（2026-10-23，G-ITEST-TASK-BIN-STALE）——
+- **姊妹形态：任务书给定的"最终/验收镜像"本身可能早于其源码**（G-ITEST-TASK-BIN-STALE）——
   实测给定 `itest_sys_cpu1` 产物 19:04 构建，而 `core/itest_run.c` 19:34 才加入任务要求验证的特性
   （`itest_shell.c` 19:36）⇒ `grep -a "NOT COVERED" <elf>` = **0 命中**，直接烧它等于验一个不存在的特性。
   **判据** = 产物 vs 源 mtime + 对关键特性字符串直接 `grep -a` 镜像（md5/构建成功都不够）。
   **处置** = 用当前源码同路径重建（不改代码），记录新旧 md5 并在报告注明。详见 `qsh-test-run` §4.2。
 
-**89. 以太网/网络类工程：`CONFIG_NET_CONFIG_INIT_TIMEOUT` 默认 30 s —— 网线未插时 ztest 开机阻塞**（2026-09-18）
+**89. 以太网/网络类工程：`CONFIG_NET_CONFIG_INIT_TIMEOUT` 默认 30 s —— 网线未插时 ztest 开机阻塞**
 `subsys/net/lib/config/init.c` 的 `net_config_init_by_iface()` 在 `check_interface()` 为假（网口未 up）时
 `while (count-- > 0) k_sem_take(&waiter, K_MSEC(loop))` 等链路，`loop = CONFIG_NET_CONFIG_INIT_TIMEOUT / 10`，
 **默认 timeout=30 ⇒ 最坏阻塞 30 s**。网线未插 / 对端未激活正是"网口 up 不了"的场景 ⇒ 开机白等 30 s，
@@ -2098,27 +2098,27 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   （`count=0` ⇒ 等待循环整体跳过，**静态地址仍立即写入**）。
 - 已固化为 qsh-test-gen §1.7 + qsh-test-validate §1.3（WARN 级）。
 
-**90. Zephyr 4.0 已移除 `net/arp.h` —— ARP 判据只能间接做**（2026-09-18）
+**90. Zephyr 4.0 已移除 `net/arp.h` —— ARP 判据只能间接做**
 本树 `zephyr/include/zephyr/net/arp.h` **不存在**，全树 grep 无 `net_arp_lookup`/`net_arp_query`
 公开声明（ARP 表在 `subsys/net/l2/ethernet/arp.c` 内部，无导出查询 API）
 ⇒ 只能以**回包源 IPv4 == 对端地址**做等价覆盖（ARP 未解析成功则收不到该对端回包）。
 - 已写入 `eth_test/tests/COVERAGE.md` 跳过项 16；生成网络类工程时按此设计判据。
 
-**91. `dbg_run.py` 直接 `print()` 串口原始行 → GBK 控制台遇非 GBK 字符抛 `UnicodeEncodeError`，采集半途中断**（2026-09-18）
+**91. `dbg_run.py` 直接 `print()` 串口原始行 → GBK 控制台遇非 GBK 字符抛 `UnicodeEncodeError`，采集半途中断**
 `python scripts/dbg_run.py --case case_default --raw` 时，`dbg_run.py:245` 的裸 `print(ln)`
 在 Windows 控制台默认 GBK 编码下，遇到固件日志里的 `↔`（U+2194，`spi_loopback.c` 的调试打印）
 即抛 `UnicodeEncodeError: 'gbk' codec can't encode character '↔'` ⇒ **脚本当场退出 rc=1**，
 后续 RAW 输出全丢（SUMMARY 因先打印而幸存）。
 - 影响面：任何固件日志含非 GBK 字符（箭头/数学符号/生僻汉字）的工程。
-- **同族复发（2026-09-24，脚本侧）**：已修 `scripts/check_archive.py`（见 #117 增补 2）；**待修**：
+- **同族复发（脚本侧）**：已修 `scripts/check_archive.py`（见 #117 增补 2）；**待修**：
   `scripts/dump.py`（`--all` 的 `⇒`）、`scripts/normgroup.py`（`»`）、`tmp/a2/hw_cmp.py`（`✓`/`✘`）。
   三者**同形**：输出被重定向 / 管道（`sys.stdout.encoding` = `gbk/cp936`）即抛 `UnicodeEncodeError`
   —— `check_archive` 还叠了"**崩溃 rc=1 与它自己的 `BAD` 同码**"的加倍风险。
   **纪律**：脚本输出避开非 GBK 字符，或统一起手 `sys.stdout.reconfigure(encoding="utf-8")`。
-- **同族复发（2026-09-29，`dbg_run.py`）**：`dbg_run.py` 顶部**无** `reconfigure`（与 `check_archive.py`
+- **同族复发（`dbg_run.py`）**：`dbg_run.py` 顶部**无** `reconfigure`（与 `check_archive.py`
   不同）⇒ 非 tty（重定向 / 管道，`sys.stdout.encoding` = `gbk/cp936`）通道下打印 **R9** 的 FAIL reason
   时，reason 串里的全角 `⇒`(U+21D2) 即触发 `UnicodeEncodeError` ⇒ **SUMMARY 摘要循环中断、其后的 `--raw`
-  段整个不打印**（原始串口行随之丢失）。**状态 = 部分修复（2026-09-29）**：R9 理由串的 `⇒` 改 `=>`
+  段整个不打印**（原始串口行随之丢失）。**状态 = 部分修复**：R9 理由串的 `⇒` 改 `=>`
   （它是该串里**唯一**编不进 gbk 的字符）⇒ 原触发消失、离线复算 gbk 下各项仍判 FAIL 且与归档逐字相同
   （仅箭头变）；**兜底缺口未修** —— `dbg_run.py` 仍无 reconfigure ⇒ 非 tty 下凡非 ASCII 仍会崩。
   **处置**：跑前 `PYTHONIOENCODING=utf-8`（或给 23 份 `dbg_run.py` 补 reconfigure）。见 `OPEN_ITEMS` O-47 · `qsh-test-run` §4.2。
@@ -2126,14 +2126,14 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   `sys.stdout.reconfigure(encoding="utf-8", errors="replace")`，或把 `print` 包在
   `try/except UnicodeEncodeError`。已固化 qsh-test-gen §1.5 + ref-gen-errors。
 
-**92. `wdt_iwdg_ls.c:73` 守卫用整寄存器非零判定，被 `IWDT_CNT_CLR`(bit3) 误触发**（2026-09-18）
+**92. `wdt_iwdg_ls.c:73` 守卫用整寄存器非零判定，被 `IWDT_CNT_CLR`(bit3) 误触发**
 `test_setup_twice_ebusy` 两项失败方向与预期相反（该返回 0 的返回 `-EBUSY`）。
 - 根因：该守卫判"整寄存器非零"，而 `feed` 后硬件留存的 `IWDT_CNT_CLR`(bit3) 使寄存器非零
   ⇒ 误判为"已在使用"。**不是** `install_timeout:119` 清 CTRL 绕过 EBUSY 守卫（P1-3）那条路径：
   两项 `setup` 之间无 `install_timeout`，**勿再按 P1-3 归因这两项**。
 - 完整定位见 `TRIAGE_MISC_2026-09-18.md` §1。
 
-**93. HAL `io_cfg_input()` 清错 `OE_DIN` 半区 —— OUTPUT→INPUT 撤不掉输出使能，pad 一直保持旧值**（2026-09-18 记录；**2026-09-20 已修**）
+**93. HAL `io_cfg_input()` 清错 `OE_DIN` 半区 —— OUTPUT→INPUT 撤不掉输出使能，pad 一直保持旧值**（记录；**已修**）
 `modules/hal/linkedsemi/soc/rv32/qsh/ls_soc_gpio.c` 的四个函数对 **同一个 `OE_DIN` 寄存器**各写一半：
 
 | 函数 | 动作 | 半区 |
@@ -2154,7 +2154,7 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
 - **影响面**：任何"先输出、再改回输入"的 lsqsh GPIO 用法，不限于单工程。
 - 可复用检查维度（已入 qsh-driver-review §1.10）：**enable/disable 成对函数的"撤销位"必须
   与"使能位"同掩码同半区**；撤销落到只读回读位 ⇒ 撤销静默失败、状态残留污染后续所有观测。
-- **已修（2026-09-20，用户裁定"O-17，修复"）**：`ls_soc_gpio.c::io_cfg_input()` 第一句改为
+- **已修（用户裁定"O-17，修复"）**：`ls_soc_gpio.c::io_cfg_input()` 第一句改为
   清 **OE 高半区** `OE_DIN &= ~(1<<pin<<16)`（原 `&= ~(1<<pin)` 清的是 DIN 回读位）。
   **语义依据（权威头文件，非对称性推测）**：`reg_app_pmu_rg.h` 的 `IOE_DIN_OE` 字段定义
   `GPIOE_DIN_MASK=0xffff @0` / `GPIOE_OE_MASK=0xffff0000 @16`；同库 leo 版
@@ -2173,7 +2173,7 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   （见 #94）—— 与 `OE_DIN` 无关；疑为 `CONFIG_PSRAM=y` 的 `psram_pin_init()`
   把 `PH12`(PSRAM_DAT3)/`PG07`(PSRAM_CSN0)/`PF12`(PSRAM_CLK) 设成 Func3，待单独定论。
 
-**94. `spif4` 输入侧三根脚行为异常：`PH12`/`PG07` 不受 GPIO 控制、`PF12` 基线即低（2026-09-18，待查）**
+**94. `spif4` 输入侧三根脚行为异常：`PH12`/`PG07` 不受 GPIO 控制、`PF12` 基线即低（待查）**
 `io_probe_test` 实测（首跑 + 修复轮共 3 次复现，稳定现象）：
 - `PH12`（`spif4.SCKI`）、`PG07`（`spif4.IO3_IN`）：`gpio_pin_configure(GPIO_OUTPUT_LOW)` 后读回
   仍为**高**，按"轮询到 5ms 上限"排除 settle 太短 ⇒ `pin_controllable` FAIL，两脚被排除出证据集。
@@ -2184,7 +2184,7 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
   spif4 那几根焊盘/跳线的外部条件，值得后续单独查（超出 `io_probe_test` 写域）。
 - 数据：`projects/io_probe_test/tests/COVERAGE.md` §7.2 / `README.md` §8。
 
-**95. `common/judge.py::mem_state_line()` 在 `mem_state==ok` 时丢弃 `note` ⇒ "mem 结果被门禁拒绝"这一诊断串在 `.md`/控制台不可见**（2026-09-18）
+**95. `common/judge.py::mem_state_line()` 在 `mem_state==ok` 时丢弃 `note` ⇒ "mem 结果被门禁拒绝"这一诊断串在 `.md`/控制台不可见**
 `common/judge.py:116-121`：`if state == MEM_OK: return f"{prefix}: {label}"` —— **直接丢 `note`**。
 而"`mem_state==ok` **但本轮无 `ZT_BOOT`** ⇒ mem 项被门禁拒绝（E5/E6）"**恰好落在 `state==MEM_OK`
 分支** ⇒ 报告只剩"内存兜底: 有效"，读者**看不到"结果被拒绝"**；该 `mem_note` 只存在于 JSON。
@@ -2194,24 +2194,24 @@ deferred 模式下消息进 ring、由 log 线程异步排空。115200 下 150 �
 - 影响：**最需要证据的时候报告最像好消息**（同族于零证据假 PASS / deferred 丢行）。核验 E6 是否
   触发**必须以 JSON `mem_note` 为准**，不能只看 `.md`。
 - 修法：`mem_state_line()` 在 `ok` 且 `note` 非空时也应输出 note（与其余分支同形）。
-- **✅ 已修（2026-09-19）**：`common/judge.py:116-129` 的 `mem_state_line()` 改为
+- **✅ 已修**：`common/judge.py:116-129` 的 `mem_state_line()` 改为
   `if state == MEM_OK and not note:`（`:127`）才走裸标签 —— `ok` **且 note 非空**时照常拼接。
   向后兼容（`ok` 且无 note 的常规路径输出**逐字不变**）已离线验证：
   四种输入（`ok+note` / `ok 无 note` / `invalid` / `no_sentinel_symbol`）渲染控制台 / `.md` / `.json`，
-  仅 `ok+note` 变化，其余三种 `new == old`；脚本 `scripts/verify_mem_state_line.py`（2026-09-24 由 `tmp/emmcfix/` 迁入）。
+  仅 `ok+note` 变化，其余三种 `new == old`；脚本 `scripts/verify_mem_state_line.py`（由 `tmp/emmcfix/` 迁入）。
   ⚠ **残留缺口**：`projects/eth_test/tests/run_test.py` 的**控制台** `print_report()`（:360-373）
   只打印 `mem={mem_state}`，**不经** `mem_state_line()` ⇒ 该工程控制台仍看不到 note
   （`.md`（:393）/ `.json` 已可见）。H12② 的症状恰来自 eth_test；补齐需改该工程（不在本轮写域）。
 - 关联：SPEC_REFERENCE §6.2.4 E6 诊断可见性注 · qsh-test-compare §2。
 
-**96. 有 `ZTEST(<suite>,…)` 但缺同名 `ZTEST_SUITE(<suite>,…)` ⇒ 该套件全部用例从未注册执行**（2026-09-18）
+**96. 有 `ZTEST(<suite>,…)` 但缺同名 `ZTEST_SUITE(<suite>,…)` ⇒ 该套件全部用例从未注册执行**
 Zephyr ztest 里**只有 `ZTEST_SUITE` 才会把套件登记进 `ztest_unit_test` 链接段**；只有 `ZTEST()`
 而无同名 `ZTEST_SUITE()` 时，**用例函数被编译但永不运行，也无任何构建期/运行期报错**。
 - 实例：`projects/emmc_test/cpu1_emmc_block_test/src/emmc_block_test.c` 有
   `ZTEST(emmc_app_cpu_guard, …)` 两处（`:137`/`:166`），全文件却**只有**
   `ZTEST_SUITE(emmc_block_data,…)`（`:209`）与 `ZTEST_SUITE(zz_emmc_block_edge,…)`（`:358`）
   ⇒ 套件 `emmc_app_cpu_guard` 2 项**从未执行**（报告项数 10 而非 12）。
-- **第二实例（2026-09-18 keeper 静态扫描新发现，待 runner 核验）**：
+- **第二实例（keeper 静态扫描新发现，待 runner 核验）**：
   `projects/qspi_flash_test/cpu1_qspi_flash_test/src/qspi_flash_test.c` 有 8 处
   `ZTEST(qspi_flash_id, …)`（`:127-229`），而该文件**只有** `ZTEST_SUITE(qspi_flash_rw/…_stg/…_calib)`
   三处 ⇒ 套件 `qspi_flash_id` 8 项**从未注册**。该 8 项却在
@@ -2225,14 +2225,14 @@ Zephyr ztest 里**只有 `ZTEST_SUITE` 才会把套件登记进 `ztest_unit_test
 - 防再犯（已入 qsh-test-validate §1.10s）：机器判据 = `grep -nE '\bZTEST\(' <file>` 取套件集合
   必须 ⊆ `grep -nE '\bZTEST_SUITE\(' <file>` 取套件集合；差集非空即 FAIL。同类于 #92/TEST_NAMES
   同步（"人记同步清单必漏，机器判据才拦得住"）。
-- **归因陷阱（2026-09-19，G-CLEAN-1）**：报告里"看起来有结果"≠该项真跑过。8 项 `qspi_flash_id`
+- **归因陷阱（G-CLEAN-1）**：报告里"看起来有结果"≠该项真跑过。8 项 `qspi_flash_id`
   从未注册，但仍列在 `tests/scripts/dump_results.py` 的 `TEST_NAMES` 里 ⇒
   `TRIAGE_QSPI_SPIF_2026-09-18.md` 曾据该套件的 "`size_is_32mib` PASS" 反推 `flash_size`
   上界 —— **该 PASS 在 batch-1 报告里根本不存在，推断不成立**。纪律：**任何跨报告归因，
   先确认所引报告项对应的套件在本轮确实注册执行过**；`nm` 见 `_ztest_unit_test_list`
   符号只证明"链进去了"，**不证明"会跑"**，唯一判据是 `ZTEST_SUITE`/`ZTEST` 集合差
   （§1.10s）。报告分析侧的同类纪律见 qsh-test-compare §5。
-- **姊妹形态：token 宏 no-op ⇒ 批量里只能靠 mem（2026-09-20，G-R7-2 / O-13）**：与 #96 同一根因家族
+- **姊妹形态：token 宏 no-op ⇒ 批量里只能靠 mem（G-R7-2 / O-13）**：与 #96 同一根因家族
   —— **"固件侧声明了逐项输出、实际一条不产"**。`i3c_i2c_switch_test` 协议头把 `I3C_I2C_*` token
   宏定义为 `do {} while (0)`、两个固件无 `ZTEST()` ⇒ 该 case 11 项在批量里**零串口逐项 token**、
   整份证据来自 GDB 内存兜底 ⇒ 命中批量判定 **G9/D6**（`SPEC_REFERENCE` §6.2.4）判 FAIL（弱证据）。
@@ -2244,15 +2244,15 @@ Zephyr ztest 里**只有 `ZTEST_SUITE` 才会把套件登记进 `ztest_unit_test
 
 ---
 
-## i2c_pure_test 域（2026-09-19 登记）
+## i2c_pure_test 域（登记）
 
-**97. `i2c_pure_test` 串口采集窗口内拿不到"测试启动后"的逐项输出 —— 根因已定位：`dbg_run.py` capture 轮 gdb stdout 管道未排空**（2026-09-19）
+**97. `i2c_pure_test` 串口采集窗口内拿不到"测试启动后"的逐项输出 —— 根因已定位：`dbg_run.py` capture 轮 gdb stdout 管道未排空**
 `projects/i2c_pure_test/tests/scripts/dbg_run.py --case case_pure_i2c_400k` 在 **40 / 60 / 90 / 150s**
 四档采集窗下，两核都只采到「boot banner + `START - i2c_wave` + 启动 LOG」，**无任何 `PASS/FAIL/INFO` 行**，
 SUMMARY 恒为 `ZT_BOOT seen`。同轮 GDB 读 RAM：`test_results[0] = TR_PASS`（两核）、
 `test_results_valid = 0x5A`、TGT 计数 `tgt_write_cnt=100 / tgt_write_bytes=1600`、
 **PC = `arch_cpu_idle`（测试已结束）** ⇒ **用例确实跑完了，只是证据没采到**（该 case 并不慢，见 #99）。
-- **根因（2026-09-19 定位）**：capture 轮 `Popen(gdb, stdout=subprocess.PIPE)` 之后**整个采集窗内不读该管道**。
+- **根因（定位）**：capture 轮 `Popen(gdb, stdout=subprocess.PIPE)` 之后**整个采集窗内不读该管道**。
   Windows 匿名管道缓冲写满 ⇒ gdb 阻塞在写 stdout ⇒ DebugServer 会话停摆 ⇒ 目标被中途 halt ⇒
   长用例尾部的 `PASS - i2c_wave` / `PROJECT EXECUTION` 永远采不到。窗口结束调 `communicate()` 排空管道后
   gdb 才解阻塞并处理 `\x03`+detach，detach 恢复目标 ⇒ 固件跑完、RAM 结果正确，**只有证据丢了**。
@@ -2266,12 +2266,12 @@ SUMMARY 恒为 `ZT_BOOT seen`。同轮 GDB 读 RAM：`test_results[0] = TR_PASS`
 - **残留（待 runner 推广）**：其余工程多由同一模板复制、**同缺陷**；`run_test.py`（正式回归）自带
   stdout drain 线程、**不受影响**。未修的工程仍以 `dump_results.py --json` 内存兜底为准
   （qsh-test-compare §3），修好串口判读前勿据此判驱动挂死。
-- **证据文件说明（2026-09-24）**：本条引用的 `tmp/hw4/`（`cap_ts2.txt` / `cap_ts2_run.log` /
-  `cap_ts_r1.txt` / `i2c_fix_r1.log` / `i2c_final_r1.log`）**已随 2026-09-24 的 `tmp/` 清理移除**；
+- **证据文件说明**：本条引用的 `tmp/hw4/`（`cap_ts2.txt` / `cap_ts2_run.log` /
+  `cap_ts_r1.txt` / `i2c_fix_r1.log` / `i2c_final_r1.log`）**已随 的 `tmp/` 清理移除**；
   关键数值已**内联于正文**，结论以正文为准。
 - 关联：qsh-test-run §3/§6 · qsh-debug §7 · qsh-test-compare §3 · qsh-test-gen §1.5（模板须带 drain）。
 
-**99. `i2c_pure_test` 的 `i2c_wave` 整轮实测 ≈ 10.28s —— 源码注释正确（原"≥40s"结论已撤回）**（2026-09-19，**2026-09-19 更正**）
+**99. `i2c_pure_test` 的 `i2c_wave` 整轮实测 ≈ 10.28s —— 源码注释正确（原"≥40s"结论已撤回）**（**更正**）
 插桩 `k_uptime_get_32()` 逐轮毫秒 + 墙钟时间戳对照：单轮 **102.76 ms**（100ms 延迟 + ~2.8ms 传输）
 ⇒ 100 轮 = **10.276 s**；固件时钟与墙钟 **1:1**（HB0..99 = 10.175s 固件 / 10.14s 墙钟）；
 gdb `load` 仅 **4s**（写包提速已生效）。
@@ -2280,14 +2280,14 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - 处置：`--timeout` 不必因"变慢"加大，但**采集窗须留够 = 用例时长 + `load`（~4s）**；
   该 case 拿不到尾部证据的真因是 #97 的管道缺陷（与耗时正交），修 `dbg_run.py` 后串口可正常判读。
 - 证据：`tmp/hw4/cap_ts_r1.txt`（逐轮时间戳）· `tmp/hw4/load_timing_nopkt.log`（load 4s）。（**均已随
-  2026-09-24 的 `tmp/` 清理移除**；数值已内联于正文。）
+ 的 `tmp/` 清理移除**；数值已内联于正文。）
 - 关联：qsh-test-run §6 · KNOWN_ISSUES #97。
 
 ---
 
-## i2cf_test 域（2026-09-22 登记）
+## i2cf_test 域（登记）
 
-**110. 单点 ACK 不能定位器件 —— 地址选择性对照能排除"驱动幻影"，但不能区分"真器件"与"滤波器拦截"（两者都 ACK）**（2026-09-22 实测；**当日两轮实验推翻了早期推论**；⚠️ **本条"拦截也 ACK"的核心推论已作废·待非撞址复验 —— 见文末更正段**）
+**110. 单点 ACK 不能定位器件 —— 地址选择性对照能排除"驱动幻影"，但不能区分"真器件"与"滤波器拦截"（两者都 ACK）**（实测；**当日两轮实验推翻了早期推论**；⚠️ **本条"拦截也 ACK"的核心推论已作废·待非撞址复验 —— 见文末更正段**）
 - **早期推论（同日早些时候，已推翻）**：i2cf_test 上游用例以 `i2c_read(up, &v, 1, 0x50)` 的返回判"被拦"；
   首轮实测 `ret=0`（未拦）而滤波器寄存器全零（`INTR_RAW=0 / SMBF_NONWHITELIST=0 / SMF_FSM=0`），
   曾据"相邻地址扫描（`0x50→ret=0`、`0x51/0x08→-EIO`）"推出 **"0x50 是真器件"**。
@@ -2303,7 +2303,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **与 #83 / #78 的区别（勿混为一谈）**：#83 = 引脚让渡（`pinctrl-noinit`），现象是**总线无波形 / 设备静默不就绪**；
   本例现象是**有 ACK、也有数据段（`0xFF`）**，是完全不同的根因。#78 = `pfr_tpm` 的 `spif_add_cmd()` 表外野写
   （另一个模块的 P0 缺陷）。
-- **⚠️ 更正（2026-09-22 本轮实测；上述"拦截也 ACK"的核心推论作废、待非撞址复验）**：本条核心观测
+- **⚠️ 更正（本轮实测；上述"拦截也 ACK"的核心推论作废、待非撞址复验）**：本条核心观测
   "被拦地址 `0x50` → `ret=0` + 数据 `0xFF`"是在**片内 target 与板载器件同址（二者都是 `0x50`）**的
   配置下取得的 ⇒ **同一地址上有两个应答者，观测不可归因**。把片内 target 改到 `0x33`（避开 EEPROM
   惯例地址、改址前两侧实测空闲）后复测：**被拦地址 `0x33` 返回 `ret=-5`(NACK)**（`SMBF_NONWHITELIST`
@@ -2318,7 +2318,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **来源标注**：`ret` / 寄存器值 / 扫描值 = **实测**；"板上确实挂了 `0x50`/`0x51` 器件（EEPROM 惯例地址）"
   = **用户告知**（其导致的现象为实测）。
 
-**111. i2cf4 "滤波器零流量"的真因是接线接错（非"上游 master 实例选错"）；滤波器拦非白名单地址时主机看到 ACK(`ret=0`)+数据 `0xFF`，不是 NACK**（2026-09-22 实测；"接线错"为用户更正；⚠️ **后半"被拦 = ACK"已作废·待非撞址复验 —— 见文末更正段；前半"接线错"仍成立**）
+**111. i2cf4 "滤波器零流量"的真因是接线接错（非"上游 master 实例选错"）；滤波器拦非白名单地址时主机看到 ACK(`ret=0`)+数据 `0xFF`，不是 NACK**（实测；"接线错"为用户更正；⚠️ **后半"被拦 = ACK"已作废·待非撞址复验 —— 见文末更正段；前半"接线错"仍成立**）
 - **纠偏（四要素）**：上一轮把 `i2cf4` 寄存器全零（`INTR_RAW=0`）归因为"**上游 master 实例选错**
   （`i2c2`/`i2c5` 都不是接在 i2cf4 SCLI/SDAI 上的那个）"，准备改 overlay 的 `i2cfupstream` alias ——
   **用户更正："刚 IO 接错了"**，链路本就是 `i2c2(主机)→i2cf4 输入(SCLI/SDAI)→i2cf4→i2c3(从机)`，
@@ -2330,13 +2330,13 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **新技术事实**：滤波器拦下非白名单地址时，上游 `i2c_read` 返回 **`ret=0`（成功）**但数据字节 `0xFF`
   （无器件驱动），**不是 NACK** ⇒ `filter_blocks_nonwhitelist` / `isr_addr_beyond_whitelist` 的
   `ret_blocked < 0`（"被拦必须 NACK"）判据在本 HW 上**不成立**（详见 #110）。
-  **⚠️ 2026-09-22 更正：以上"新技术事实"与由其推出的判据结论均已作废、待非撞址复验**（见文末更正段）。
+  **⚠️ 更正：以上"新技术事实"与由其推出的判据结论均已作废、待非撞址复验**（见文末更正段）。
 - **残项（交驱动侧裁定，勿擅自放宽判据）**：① 上述 A 类判据归属；② `filter_passthrough_whitelist`
   授权 0x50 透传读回**尾部 2 字节错**（pattern `5a..5f 60 61`，实读 `5a..5f 40 40`），而**旁路同址
   16B 读回完全正确** ⇒ 指向**滤波器数据通路**（非从设备/非总线）。完整交接单 `tmp/i2cf_final/CONCLUSION.md`，
   跟踪项 `OPEN_ITEMS.md` O-30。
 - 关联：#110 · `debug-knowledge/mcu/addr-ack-not-device-evidence.md` · qsh-debug §7 · qsh-test-compare §2。
-- **⚠️ 更正（2026-09-22 本轮实测；后半作废、待非撞址复验）**：上条"新技术事实"（被拦 ⇒ `ret=0` + `0xFF`、
+- **⚠️ 更正（本轮实测；后半作废、待非撞址复验）**：上条"新技术事实"（被拦 ⇒ `ret=0` + `0xFF`、
   不是 NACK）取自**同址（`0x50`）**配置 ⇒ **该技术事实作废**；换址（`0x33`）后实测**被拦地址 `ret=-5`(NACK)**
   （见 #110 更正段）⇒ 由它推出的"`ret_blocked < 0` 判据在本 HW 上不成立"亦**待重验**。重验前
   **不得放宽** `ret_blocked` / `ret_free` 类断言（两种可能处置相反，**裁定权在驱动侧**，跟踪项 `OPEN_ITEMS` O-30）。
@@ -2344,18 +2344,18 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `SMBF_NONWHITELIST=0x5000` 锁存证明流量确实进了滤波器。
 - 关联（新增）：`debug-knowledge/mcu/bus-addr-collision-pass-not-attributable.md`（同址判别法）。
 
-**112. `i2cf_test` 的 `filter_blocks_nonwhitelist` 自证步稳定 FAIL（**归因未定；2026-09-23 曾据判别实验判为 H1，该判据已撤回**）**（09-22 登记；09-23 定性 → 同日撤回）
+**112. `i2cf_test` 的 `filter_blocks_nonwhitelist` 自证步稳定 FAIL（**归因未定；曾据判别实验判为 H1，该判据已撤回**）**（09-22 登记；09-23 定性 → 同日撤回）
 - **现象（两轮复现，非 flake）**：`filter off` 后上游读 `0x33` 仍 `ret=-5`；而 **filter on + 白名单授权
   `0x33`** 时同一条上游读**成功**（即 `filter_passthrough_whitelist` PASS）。
 - **两条假设（**归因未定**）**：① 违规事务后滤波器停在 blocking/stuck 态，直到 `INTR_CLR`
   （`isr_addr_beyond_whitelist` 每笔事务前都清，故该用例过）或 `cold_reset`（`i2c_filter.c` 走
   `reset_line_toggle` 硬复位）才恢复 —— 本用例的自证步**不清中断**；② 本 HW 的 `en(false,false,·)`
-  （monitor 态）本身就不转发。**2026-09-23 曾据判别实验判②成立、①证伪，该判据已撤回 ⇒ 两假设重新并列**
+  （monitor 态）本身就不转发。**曾据判别实验判②成立、①证伪，该判据已撤回 ⇒ 两假设重新并列**
   （理由见文末"★ 判据撤回"段）。
 - **纪律**：**`ret_free` / `ret_blocked` 类断言不得放宽**（放宽会掩盖**其它**问题）；**处置方向（改用例）
   已由 `OPEN_ITEMS` O-30 结案 —— 该案依据已换成 #116 规律 1（位置不可测），不是本条的 H1/H2**。
 - 关联：#110 更正段 · `filter_passthrough_whitelist`（同 case 内 PASS）· `projects/i2cf_test/tests/COVERAGE.md`。
-- **增补（2026-09-23，期望的来源等级核查 —— 只查"判据来源"，不改变"结论待定"）**：该自证步
+- **增补（期望的来源等级核查 —— 只查"判据来源"，不改变"结论待定"）**：该自证步
   "关滤波器后同址应可达"的期望，全仓**查不到**硬件/厂商级依据 —— `reg_i2c_filter.h:39-49` 只给
   字段名/位域、**无行为语义**；厂商样例 `modules/lib/pfr_tpm/samples/i2c_filter_loopback/src/main.c:160-205`
   只在 `fill_bitmap` 前后**临时关开**、**从不"关着做一次读"**；全仓其它 `filter_en(...)` 调用点
@@ -2364,11 +2364,11 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （`qsh-test-gen` §1.6 第 4 条 (g)），它属**③级 = 软件位映射推断 = 待验假设**：**不得当作驱动行为的事实**、
   **更不得据此判驱动缺陷**。⇒ **H1/H2 两条假设仍并列、归因未定**，判别实验见
   `i2c_failure_triage.md`（原归档未入库） §3.4。
-  （**入 skill 的只是这条通用纪律（来源分级），不是本条的结论**。⚠ 2026-09-23 曾一度把"H1 已实测定性"
+  （**入 skill 的只是这条通用纪律（来源分级），不是本条的结论**。⚠ 曾一度把"H1 已实测定性"
   写入 `qsh-test-gen` §1.6 第 4 条 (g) 与 `qsh-driver-review` §1.11 —— **该判据已撤回**，两处已改为
   "**证据不足却当结论用**"的角度，见 (g)/(h) 与 §1.11。）
 - **增补来源**：三份会话（09-21-1 / 09-22-1 / 09-23-1）的源码与归档核查，未上板。
-- **★ 判据撤回（2026-09-23 同日）—— 判别实验的两条读数都不能作证据 ⇒ H1 既未证实、也未否定**：
+- **★ 判据撤回（同日）—— 判别实验的两条读数都不能作证据 ⇒ H1 既未证实、也未否定**：
   按 `i2c_failure_triage.md` §3.4 试验 1 上板（序列 `reset_all → switch_to_filter → filter_off → 读 0x33`，
   **前置无任何 `filter_on`、无违规拦截**）得 `fresh_off_ret=-5`，曾据此判"H1 成立、H2 证伪"。**该判据不成立**：
   1. **判读样本用裸 `i2c_read`** —— 裸读在本通路上本身不可靠（#116 规律 2：同配置 3 次得 `0,-5,-5`），
@@ -2387,7 +2387,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   - 完整复核：`i2c_failure_triage.md`（原归档未入库） §9.4。实验码为**一次性诊断**
     （Kconfig `I2CF_FILTEROFF_PROBE` + `#ifdef` 块 + `tests/case_filteroff_probe/`），**未登记、不影响回归**，保留供复现。
 
-**116. 被滤波器拦下（NACK）的一笔之后，紧接的下一笔在同通路上多半会丢；裸 `i2c_read` 不如 `i2c_burst_read` 可靠**（2026-09-23 实测）
+**116. 被滤波器拦下（NACK）的一笔之后，紧接的下一笔在同通路上多半会丢；裸 `i2c_read` 不如 `i2c_burst_read` 可靠**（实测）
 - **规律 1（①级实测，可作结论）**：**一笔被滤波器拦下的事务之后，紧接的下一笔事务在本通路上多半会失败。**
   实测该位置 **10 次里 9 次 `-EIO`**（`post_plain`/`d_plain`/`e_plain`/`a_plain`/`p_plain`×2 + 实现 ①②⑤⑥ 的判据读），
   **中间隔一次冷复位也一样**；唯一成功的是单轮 k=0。而**再下一笔**（隔开一笔后）实测 **5/5 正常**
@@ -2407,7 +2407,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `probe-scan-selfcheck-invariants.md`（读数/对照必须先自证有效）。
 - 证据：`i2c_failure_triage.md`（原归档未入库） §9.2 上板记录 / §9.3 规律。
 
-**换址后的陈旧文案（残留清查，2026-09-22）**：脚本侧**已同步**（`run_test.py:151` / `test.sh:19,94` /
+**换址后的陈旧文案（残留清查）**：脚本侧**已同步**（`run_test.py:151` / `test.sh:19,94` /
 `i2cf_test.c:969` 均已改为"零外部器件 + 片内 target `eeprom@33`"，本次核实）；**已生成的报告未修** ——
 两轮历史报告的 `i2cf_test_report.md` 头部"接线: 外接 EEPROM@0x50…"
 及 `serial_*.log` 内 `0x50` 断言文案仍是旧配置 ⇒ **归因前先核产物新鲜度**（#88 / G-CLEAN-2），
@@ -2416,9 +2416,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## i3c_dualcore_test 域（2026-09-22 登记）
+## i3c_dualcore_test 域（登记）
 
-**113. `i3c_dualcore_test case_mixed_1m_12m5` 的 `multi_msg_4` 瞬态 FAIL（flaky 观测，非驱动回归）**（2026-09-22 实测）
+**113. `i3c_dualcore_test case_mixed_1m_12m5` 的 `multi_msg_4` 瞬态 FAIL（flaky 观测，非驱动回归）**（实测）
 - 现象：全量回归（当轮实测）中该 case 的 **`multi_msg_4` 首次观测 FAIL**，
   reason = `msg3 num_xfer 0 != 8`（`i3c_controller_test.c:201`）。
 - **瞬态证据（四条）**：① 同批次其余 **6 个 i3c case 的同名项 `multi_msg_4` 全 PASS**；
@@ -2433,7 +2433,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**143. `LOG_MODE_MINIMAL` 镜像上 target 的 `SUMMARY:` 行恒缺 —— 不是 target 没跑，也不是事件队列溢出**（G-ITEST-I3C-LOGMINIMAL-NO-SUMMARY，2026-10-28 实测；**未闭合**）
+**143. `LOG_MODE_MINIMAL` 镜像上 target 的 `SUMMARY:` 行恒缺 —— 不是 target 没跑，也不是事件队列溢出**（G-ITEST-I3C-LOGMINIMAL-NO-SUMMARY，实测；**未闭合**）
 
 - **现象**：cpu2（i3c target）本轮全绿 —— cpu1 组行 `PASS (35/35)` ×2、`FAIL -` **0 条**、
   cpu2 **70** 条 `I: ready IBI sent for test N`（35/轮 × 2）—— 但 cpu2 本地 `SUMMARY:` 行 **0 条**；
@@ -2470,7 +2470,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**153. i3c 一侧失败后"整组 0/35"有三种形貌：命令通道 `-5` / 就绪 IBI 长度不匹配 / 之前从未触发**（G-ITEST-I3C-CASCADE-THREE-FORMS，2026-10-29 两轮实测；**判据不同，勿混用**）
+**153. i3c 一侧失败后"整组 0/35"有三种形貌：命令通道 `-5` / 就绪 IBI 长度不匹配 / 之前从未触发**（G-ITEST-I3C-CASCADE-THREE-FORMS，两轮实测；**判据不同，勿混用**）
 
 - **形貌 A —— 命令通道"半死"（`-5`）**：出现 1 个数据不匹配失败（34/35，shell 正常返回）后，
   r10~r12 仍 35/35，r13 起 18/35，r14 起**恒 0/35**；此后每次 `itest run i3c_controller` 都
@@ -2507,10 +2507,10 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## mbedtls 配置互斥（2026-10-10 登记）
+## mbedtls 配置互斥（登记）
 
-**120. `MBEDTLS_ECP_RESTARTABLE` 与 Linkedsemi ECC ALT 硬冲突，构建必失败**（2026-10-10，客户报障）
-> **⚠️ 2026-10-13 修订**：本节「易错点」「处置」里"只要还用 `DELEGATION_CLIENT` 就照样触发"的结论**已过期** —— 二者已解耦（见文末「2026-10-13 修订」）。冲突本身（`RESTARTABLE` × ECC ALT 不可共存）**仍成立**。
+**120. `MBEDTLS_ECP_RESTARTABLE` 与 Linkedsemi ECC ALT 硬冲突，构建必失败**（客户报障）
+> **⚠️ 修订**：本节「易错点」「处置」里"只要还用 `DELEGATION_CLIENT` 就照样触发"的结论**已过期** —— 二者已解耦（见文末「修订」）。冲突本身（`RESTARTABLE` × ECC ALT 不可共存）**仍成立**。
 客户在自己侧 `#define MBEDTLS_ECP_RESTARTABLE` 后，构建报：
 `check_config.h:195: #error "MBEDTLS_ECP_RESTARTABLE defined, but it cannot coexist with an alternative ECP implementation"`。
 - **冲突两边**：`zephyr/modules/mbedtls/configs/config-linkedsemi-alt.h:9-11` 在
@@ -2519,13 +2519,13 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `MBEDTLS_ECDSA_{SIGN,VERIFY,GENKEY}_ALT`；而 `check_config.h:187-195` 禁止它与 `ECP_RESTARTABLE` 共存。
 - **不可调和，不是 bug**：`RESTARTABLE` 要求 ECP 实现**可中断/可恢复**；Linkedsemi 的 OTBN 硬件路径
   与代理路径**都是阻塞式**（本地直接等 OTBN；代理 `k_sem_take(..., K_FOREVER)`）。
-- ⚠ **易错点（已实测五组组合；**2026-10-13 起此条已不成立，`||DELEGATION_CLIENT` 已从源码删除**）**：原 `config-linkedsemi-alt.h` 里的 `||DELEGATION_CLIENT` ⇒
+- ⚠ **易错点（已实测五组组合；**起此条已不成立，`||DELEGATION_CLIENT` 已从源码删除**）**：原 `config-linkedsemi-alt.h` 里的 `||DELEGATION_CLIENT` ⇒
   **只关 `..._OTBN_ALT` 不够**，只要还在用代理客户端就照样触发，且报错点一样，容易误判成"我已经关了加速"。
   - 实测：`RESTARTABLE`+`DELEGATION_CLIENT` → 报错；`RESTARTABLE`+`..._OTBN_ALT` → 报错；
     `RESTARTABLE` 单独 → 不报错；`DELEGATION_CLIENT` 单独 → 不报错；`DELEGATION_SERVER` 单独 → 不报错。
   - `DELEGATION_SERVER` 本身不触发，但 server 的板级 conf 通常**同时**开了 `..._OTBN_ALT=y`
     （见 `samples/crypto/otbn/delegation/mbedtls_server/boards/lsqsh_evb_cpu1.conf`）⇒ server 侧也会撞。
-- **处置（二选一，无第三条路）**：去掉客户自己的 `MBEDTLS_ECP_RESTARTABLE`；或关掉 `..._OTBN_ALT`（2026-10-13 之前还需同时关 `DELEGATION_CLIENT`，现已不需要）
+- **处置（二选一，无第三条路）**：去掉客户自己的 `MBEDTLS_ECP_RESTARTABLE`；或关掉 `..._OTBN_ALT`（之前还需同时关 `DELEGATION_CLIENT`，现已不需要）
   走纯软件 ECP（**失去 OTBN 加速**，ECDSA 性能大幅下降）。
 - **已加提前拦截**：`config-linkedsemi-tls.h` 末（`MBEDTLS_CONFIG_FILE` 链末端）新增 `#error`，
   会**指名冲突开关**，比 mbedtls 的通用报错好定位；触发范围见上五组实测。
@@ -2533,7 +2533,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   放在那里的定义只会被 `check_config.h` 拦下 —— 两种放置**最终都会被拦，不会漏过**。
 - 备份：`tmp/config-linkedsemi-tls.h.orig-2026-10-10`、`tmp/config-linkedsemi-alt.h.orig-2026-10-10`。
 
-### 2026-10-13 修订：`DELEGATION_CLIENT` 不再强制定义 ALT（解耦）
+### 修订：`DELEGATION_CLIENT` 不再强制定义 ALT（解耦）
 
 改动三处（规范与组合表见 `zephyr/soc/linkedsemi/lsqsh/otbn/doc/OTBN适配和使用说明.md` §6.1.3 / §9）：
 - `config-linkedsemi-alt.h:16` 去掉 `|| defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_CLIENT)`
@@ -2543,7 +2543,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - `ecdsa_alt.c` 文件级排除条件由 `!D_CLIENT` 改为 `!(D_CLIENT && X)`（避免与代理桩重复符号；
   另有 `zephyr/modules/mbedtls/CMakeLists.txt:137` 的 `if(A)` 作第一道闸）
 
-**实测（2026-10-13，810 工程客户端镜像，编译级）**：`-DMBEDTLS_ECP_RESTARTABLE` 经 `-DEXTRA_CFLAGS` 注入，
+**实测（810 工程客户端镜像，编译级）**：`-DMBEDTLS_ECP_RESTARTABLE` 经 `-DEXTRA_CFLAGS` 注入，
 并已核对 `compile_commands.json` 确认进入编译命令（排除"注入失效的假通过"）。
 
 | # | 组合 | 旧语义 | **新语义** |
@@ -2572,16 +2572,16 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## mbedtls ECC ALT 契约缺口（2026-10-13 登记，同日两侧修复）
+## mbedtls ECC ALT 契约缺口（登记，同日两侧修复）
 
-**121. 委托 / 本地 ECC 的 `genkey` 曾不像标准 `mbedtls_ecdsa_genkey` 那样自行载入曲线 ⇒ 空 group（`N==0`）上 `check_pubkey` 恒 FAIL（假 FAIL）**（2026-10-13 实测；**两侧均已修**）
+**121. 委托 / 本地 ECC 的 `genkey` 曾不像标准 `mbedtls_ecdsa_genkey` 那样自行载入曲线 ⇒ 空 group（`N==0`）上 `check_pubkey` 恒 FAIL（假 FAIL）**（实测；**两侧均已修**）
 - **现象**：vendor / 委托 ECC 的 `genkey` 后紧接 `mbedtls_ecp_check_pubkey()` 恒 FAIL，报
   `explicit entry produced an invalid public key`；换软件实现即正常。**极易误判成"测试断言写错"**（实为产品契约缺口）。
 - **根因**：`mbedtls_ecdsa_genkey` 契约含"载入曲线"这一副作用；代理桩 `mbedtls_ls_otbn_ecdsa_genkey`
   （`zephyr/soc/linkedsemi/lsqsh/otbn/mbedtls/mbedtls_otbn_crypto_mbox.c`）与本核 ALT
   `mbedtls_ecdsa_genkey`（`modules/crypto/mbedtls/library/ecdsa_alt.c:350`）**都只用 `gid` 算尺寸、
   只填 `d`/`Q`、不载入 `ctx->private_grp`** ⇒ 空 group（`N==0`）上 `check_pubkey`（要求仿射点、需已载入 group）恒 FAIL。
-- **修复（2026-10-13，两侧）**：两处都自身补 `mbedtls_ecp_group_load(&ctx->private_grp, gid)`
+- **修复（两侧）**：两处都自身补 `mbedtls_ecp_group_load(&ctx->private_grp, gid)`
   （本核 ALT 在白名单检查后、session acquire 前补；失败即 return，此时未持 session）⇒ 与
   `mbedtls_ecdsa_genkey()` 契约一致。**三个入口（软件 `ecdsa.c` / 本核 OTBN `ecdsa_alt.c` / 代理 `mbox.c`）
   从此行为一致，调用方不再需要任何预载。**
@@ -2601,9 +2601,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## OTBN 代理（delegation）域（2026-10-13 登记）
+## OTBN 代理（delegation）域（登记）
 
-**122. OTBN 代理线格式放大后未同步抬 mbox 通道宽度 ⇒ 客户端全部 `-EMSGSIZE`；且两核 DT 宽度必须一致**（2026-10-13，真机实测坐实；修复 = 两侧 fifo width 32→64）
+**122. OTBN 代理线格式放大后未同步抬 mbox 通道宽度 ⇒ 客户端全部 `-EMSGSIZE`；且两核 DT 宽度必须一致**（真机实测坐实；修复 = 两侧 fifo width 32→64）
 - **现象**：代理「总线化」重构后，真机**客户端每个代理调用都返回 `rc=-5`（`-EIO`）**，串口每条一现：
   `<err> mbox_linkedsem: mbox: msg size error, channel: 1, msg size: 48, mtu: 32` +
   `<wrn> mbedtls_otbn_mbox: delegation: mbox send failed`。影响本批 58 个客户端项 PASS→FAIL
@@ -2623,7 +2623,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **招式/规则入库**：`debug-knowledge` mcu 域 `mbox-channel-width-dt-fifo.md`（通道宽度是 DT/软 FIFO 属性）；
   生成规则 `qsh-test-gen` §1.6 第 13 条；证据 `otbn_delegation_test_mtu-rootcause-2026-10-13.md`（原归档未入库）。
 
-**123. 服务端在「被代理的 ECDSA sign」上内核 panic（`_sched_spinlock` / `sys_work_q` 损坏）**（2026-10-13 实测坐实；**同日已修并上板复测通过** —— 见文末「2026-10-13 修订」；"根因未定位/只报不改"的初版状态**已过期**）
+**123. 服务端在「被代理的 ECDSA sign」上内核 panic（`_sched_spinlock` / `sys_work_q` 损坏）**（实测坐实；**同日已修并上板复测通过** —— 见文末「修订」；"根因未定位/只报不改"的初版状态**已过期**）
 - **现象**：MTU 修复（#122，fifo 32→64）后复测，**发送路径已通**（`t01–t03` genkey 经代理 PASS、
   RSA `r01/r02` 逐字节往返 PASS），但**服务端(cpu1)处理「被代理的 ECDSA sign」时内核 panic** ⇒
   该请求及其后所有客户端代理项 FAIL（`rc=-5`/`-116`）、服务端无收尾标记（`tgt_done=None`）。
@@ -2643,7 +2643,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **招式入库**：`debug-knowledge` zephyr 域 `kernel-panic-scene-symbol-resolution.md`；负向判据
   `qsh-test-gen` §1.6 第 4 条；证据 `otbn_delegation_test_mtu-rootcause-2026-10-13.md`（原归档未入库） §2–§5。
 
-### 2026-10-13 修订：已修（服务端迁出 system workqueue）
+### 修订：已修（服务端迁出 system workqueue）
 
 **修法**：服务端 worker 从 `sysworkq`（`CONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=1024`）迁到**独立线程**
 `K_THREAD_DEFINE(otbn_deleg_thread, 8192, server_thread, …, 优先级 2, …)`（`zephyr/soc/linkedsemi/lsqsh/otbn/otbn_delegation.c`）；
@@ -2663,7 +2663,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**124. 库无关的 OTBN 代理总线源被"单库开关"门控 ⇒ wolfssl-only 镜像不编总线源、链接期 `undefined reference to 'ls_otbn_delegation_server_init'`**（2026-10-14 发现并修复）
+**124. 库无关的 OTBN 代理总线源被"单库开关"门控 ⇒ wolfssl-only 镜像不编总线源、链接期 `undefined reference to 'ls_otbn_delegation_server_init'`**（发现并修复）
 - **现象**：`zephyr/soc/linkedsemi/lsqsh/otbn/CMakeLists.txt` 里代理总线源 `otbn_delegation.c` 的挂载
   `zephyr_library_sources_ifdef(...)` 曾放在 **`if(CONFIG_MBEDTLS)` 块内部** ⇒ **wolfssl-only 构建**
   （`CONFIG_MBEDTLS=n`、`CONFIG_WOLFSSL_LINKEDSEMI_OTBN_DELEGATION_SERVER=y`）**根本不编这个源** ⇒
@@ -2680,7 +2680,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**125. 用例的驱动 config 结构体漏填"驱动会断言"的字段 ⇒ `CONFIG_ASSERT=y` 下正对照 `k_panic`，该项串口仍打 `PASS`（假 PASS）且被测守卫根本未被覆盖**（2026-10-22 实测；历史两轮同形貌；**源码已补、跑侧未复验**）
+**125. 用例的驱动 config 结构体漏填"驱动会断言"的字段 ⇒ `CONFIG_ASSERT=y` 下正对照 `k_panic`，该项串口仍打 `PASS`（假 PASS）且被测守卫根本未被覆盖**（实测；历史两轮同形貌；**源码已补、跑侧未复验**）
 - **现象**：`dma_test::test_dma_invalid_channel` 判 `FAIL (6/7)`，但串口该项打 `PASS`。
   `serial_TGT.log:21` = `ASSERTION FAIL [cfg->source_burst_length > 0] @ dma_dw_common.c:204`；
   `:52` `ZEPHYR FATAL ERROR 4: Kernel panic on CPU 0`；`:53` `Current thread: … (test_dma_invalid_channel)`；
@@ -2696,7 +2696,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （`e69b5d184c3` / `501e782e48f` / `6090210eaef`）内；同形貌 panic（当时断言行 `dma_dw_common.c:206`）
   已存在于 当轮实测 与 当轮实测，那两轮判 `PASS (7/7)` ⇒ 差异来自
   **判定口径收紧**（现按"窗口内出现 `ZEPHYR FATAL ERROR`"判 FAIL）。
-- **状态（2026-10-22）**：`projects/dma_test/cpu1_dma_test/src/dma_test.c` 已见补入
+- **状态**：`projects/dma_test/cpu1_dma_test/src/dma_test.c` 已见补入
   `source_burst_length = 1` / `dest_burst_length = 1`（文件 mtime **18:10**），但归档 ELF / object 为
   **18:00**、归档串口日志 **18:08** ⇒ **修复晚于本次运行，尚未重建验证**。下轮必须**重建**后复跑，
   勿用 `--skip-build` 复用旧 ELF（G-FAMFILL-1 / #88）。
@@ -2709,7 +2709,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**126. `spif::cmd_idx_accessors` 固定槽 5 的 DUMMY_CYCLE[12:8] 写不进/回读为 0 —— 确定性 FAIL（驱动侧待复核）**（2026-10-23 登记）
+**126. `spif::cmd_idx_accessors` 固定槽 5 的 DUMMY_CYCLE[12:8] 写不进/回读为 0 —— 确定性 FAIL（驱动侧待复核）**（登记）
 - **现象**：整合 `itest run spif` 两轮一致 `FAIL 17/18`，仅 `cmd_idx_accessors` 失败：
   `INFO cmd_idx_accessors: slot5_raw=0x77,cmd=0x77,raw_dummy=0,get_dummy=0`；
   `spif_test.c:341: (dummy not equal to 9)`。同项两轮（`run2` 与 `repeat`）逐值相同。
@@ -2722,12 +2722,12 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**127. `reg_i2c_filter.h` 孤立反引号 ⇒ `stray` backtick 编译错误，任何包含它的编译必失败（整合曾因此排除 i2cf）**（2026-10-23 登记；同日核验已修）
+**127. `reg_i2c_filter.h` 孤立反引号 ⇒ `stray` backtick 编译错误，任何包含它的编译必失败（整合曾因此排除 i2cf）**（登记；同日核验已修）
 - **现象**：`modules/lib/pfr_tpm/drivers/pfr/i2c/reg_i2c_filter.h:56` 有一行孤立反引号，
   `projects/i2cf_test` 编译报 `error: stray '…' in program`。**原始工程同样失败**（非整合引入）。
 - **关键点**：`#include "reg_i2c_filter.h"` 先搜包含者所在目录，**临时 `-I` 无法遮蔽**同目录的坏头
   ⇒ 修好前只能把 i2cf 从整合集排除。
-- **状态（2026-10-23 核验）**：该文件已无孤立反引号（grep 整行仅一个反引号的行无命中）⇒ 视为已修；
+- **状态（核验）**：该文件已无孤立反引号（grep 整行仅一个反引号的行无命中）⇒ 视为已修；
   重新并入整合后 `run4` 的 `itest run i2cf` **PASS 19/19**（见 #128）。
 - **教训**：编译报错落在第三方头时，先用**原工程复现**区分"整合引入"与"既有缺陷"；
   招式 `debug-knowledge` common 域 `quoted-include-source-dir-first.md`。
@@ -2735,7 +2735,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**128. i2cf 旁路读写的 `addr=0x33` 是片内 target：未注册时 4 项恒 FAIL（`wr/rd=-5`、读回全 0），注册后全转 PASS**（2026-10-23 登记；测试侧已修并复验）
+**128. i2cf 旁路读写的 `addr=0x33` 是片内 target：未注册时 4 项恒 FAIL（`wr/rd=-5`、读回全 0），注册后全转 PASS**（登记；测试侧已修并复验）
 - **现象（未修时）**：整合 `itest run i2cf` 两轮一致 4 项 FAIL：
   `EM_P0 addr=0x33 pat=a55a1122 wr=-5 rd=-5 chk=00000000`（旁路写/读片内 target 均 -EIO）、
   `filter_passthrough_whitelist` 读回全 `00`、`filter_blocks_nonwhitelist` 未阻断、
@@ -2753,7 +2753,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**129. `itest run rtc` 首轮在 `drift_measure` 内触发整机复位（原因未定位），复位清零 ztest 统计致 summary 缩水**（2026-10-23 登记）
+**129. `itest run rtc` 首轮在 `drift_measure` 内触发整机复位（原因未定位），复位清零 ztest 统计致 summary 缩水**（登记）
 - **现象**：`drift_measure` 执行中串口出现 bootrom 标记 `flash reset...` / `Flash Boot...`
   （约 57 s uptime），复位后重发命令 `drift_ms=0`、`5/5 PASS`。
   批次结束的 `itest summary` 只剩复位后跑过的 rtc/wdt/wdt_boundary（`pass=29`），
@@ -2767,7 +2767,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**130. `flash_program.py --dump-out`（读回校验）会硬复位板子且**不运行** ⇒ 之后串口 shell 探针无回应，形貌酷似固件挂死**（2026-10-23 登记；工具行为类环境坑，非驱动缺陷）
+**130. `flash_program.py --dump-out`（读回校验）会硬复位板子且**不运行** ⇒ 之后串口 shell 探针无回应，形貌酷似固件挂死**（登记；工具行为类环境坑，非驱动缺陷）
 - **现象**：读回完成后串口探针（发 `\r\n` 等窗口）零回应，banner 不回、也无 `uart:~$`；
   与"固件挂死 / 串口坏 / 口号错"的形貌一致，极易往固件侧排查。
 - **根因（源码逐行核对）**：`scripts/flash_program.py::_do_dump()` 调
@@ -2790,7 +2790,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**131. `itest` 的 suite 行 / `summary` 是「累计口径」（`G-ITEST-CUMULATIVE-STATS`），`results:` 行才是本轮快照 —— 同一 boot 内重复跑会累加，`fail_used` 不重置致同一 FAIL 重复打印**（2026-10-23 登记；框架计数语义，非用例失败；未改代码）
+**131. `itest` 的 suite 行 / `summary` 是「累计口径」（`G-ITEST-CUMULATIVE-STATS`），`results:` 行才是本轮快照 —— 同一 boot 内重复跑会累加，`fail_used` 不重置致同一 FAIL 重复打印**（登记；框架计数语义，非用例失败；未改代码）
 - **现象**：同一上电周期内重复 `itest run <suite>`（含先单跑再 `itest run safe`）时，suite 行逐次变大：
   iopmp `7/7 → 14/14 → 21/21 → 28/28 → 35/35`，spif `17/18` → `34/36`；`itest run safe` 打印
   `group 'safe' done: suites=12 pass=181 fail=2`，而**该次实际新增 143 PASS / 1 FAIL**
@@ -2812,7 +2812,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**134. 主线程栈 4096 B 装不下 `mbedtls_ls_otbn_rsa_modexp()` 的 4 个 `MBEDTLS_MPI_MAX_SIZE` 缓冲 ⇒ 首次调用即 `ZEPHYR FATAL ERROR 2: Stack overflow`（G-CPU2-MAIN-STACK，2026-10-26 实测；16384 复测通过）**
+**134. 主线程栈 4096 B 装不下 `mbedtls_ls_otbn_rsa_modexp()` 的 4 个 `MBEDTLS_MPI_MAX_SIZE` 缓冲 ⇒ 首次调用即 `ZEPHYR FATAL ERROR 2: Stack overflow`（G-CPU2-MAIN-STACK，实测；16384 复测通过）**
 - **机制（源码逐行）**：`modules/crypto/mbedtls/library/rsa_alt.c:456-463` 在栈上声明
   `n_le/exp_le/in_le/out_le[MBEDTLS_MPI_MAX_SIZE]`；`MBEDTLS_MPI_MAX_SIZE = 1024`
   （`mbedtls/bignum.h:73`）⇒ **仅这 4 个数组 = 4096 B**，再加 `rsa_otbn_modexp()` 内部帧。
@@ -2835,7 +2835,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**135. cpu2 开 SHA/SM3 硬件 ALT 依赖 `&dmac2`（板级默认 disabled），而两核同用 dmac2 会让 cpu1 的 SHA 性能塌到超时（G-SHA-HWALT-DMAC2，2026-10-26 实测）**
+**135. cpu2 开 SHA/SM3 硬件 ALT 依赖 `&dmac2`（板级默认 disabled），而两核同用 dmac2 会让 cpu1 的 SHA 性能塌到超时（G-SHA-HWALT-DMAC2，实测）**
 - **编译期依赖**：`sha256_alt.c:824-846` 在
   `(CONFIG_MBEDTLS_SHA224_SHA256_LINKEDSEMI_HARDWARE_ALT || CONFIG_MBEDTLS_SM3_LINKEDSEMI_HARDWARE_ALT) && CONFIG_DMA`
   下无条件 `DEVICE_DT_GET(DT_NODELABEL(dmac2))`（`CONFIG_SHA224_SHA256_SM3_DMA1` 默认未定义 ⇒ 恒选 dmac2）。
@@ -2849,7 +2849,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   **23~70 MB/s**。⇒ cpu2 硬件加密引擎方案必须计入两核 DMA 争用。
 - **判据**：只改 cpu2 配置、cpu1 既有项突然超时 ⇒ **先疑 DMA 争用**，别按 cpu1 驱动回归排查；
   编译报 `__device_dts_ord_*` 落在 SHA ALT ⇒ 先核该核 DT 的 `dmac2` status。
-- **2026-10-27 复测：修复生效（cpu2 换回 OTBN ALT、dmac2 只归 cpu1）**。两轮独立回归（`regress2`
+- **复测：修复生效（cpu2 换回 OTBN ALT、dmac2 只归 cpu1）**。两轮独立回归（`regress2`
   17:30–17:57、`set1-final` 18:41 起，均为全新构建 + 重烧两 bin）结果一致：
   `itest run safe` 内 **`dma 7/7`**（含 `test_dma_dmac2_transfer` PASS，`INFO bytes=256,status=1`，0.005 s）
   且 **`perf_crypto 11/11`**、`PASS - sha256 in 0.029 seconds`（四档 459/456/821/3258 µs），
@@ -2861,9 +2861,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   cpu2 `8930f6d2…`）。
 - 落点 `qsh-test-gen` §1.6 第 32 条 · 校验 `qsh-test-validate` §1.3（WARN）。
 
-## 内核初始化 / 异常钩子（2026-10-27 登记）
+## 内核初始化 / 异常钩子（登记）
 
-**138. 2os cpu2 镜像在 PRE_KERNEL_1 之前的 trap 会进入无限 fault 循环**（G-ITEST-CRYPTO-CPU2-PREKERNEL-TRAP-LOOP / G-ITEST-CRYPTO-CPU2-FIRST-TRAP-FOUND，2026-10-27 两轮实测；**首次 trap 已于 `set2-crypto-r3` 定位 = PMP 断言 panic**，死循环机制由源码 + 内存转储坐实）
+**138. 2os cpu2 镜像在 PRE_KERNEL_1 之前的 trap 会进入无限 fault 循环**（G-ITEST-CRYPTO-CPU2-PREKERNEL-TRAP-LOOP / G-ITEST-CRYPTO-CPU2-FIRST-TRAP-FOUND，两轮实测；**首次 trap 已于 `set2-crypto-r3` 定位 = PMP 断言 panic**，死循环机制由源码 + 内存转储坐实）
 
 - **现象**：cpu2 串口 **0 字节（连 banner 都没有）**；cpu1 侧 `[itest] boot_peer rc=0` 后
   `[itest] peer NOT ready (rc=-116)`。cpu2 的 15 个 suite / keygen / 中继行全部无数据；
@@ -2932,9 +2932,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## 双核共享外设 / 跨核 ISR（2026-10-28 登记）
+## 双核共享外设 / 跨核 ISR（登记）
 
-**144. 非 owner 核实例化了共享外设的 ISR ⇒ 对端一用该外设，本核在 idle 上下文 load fault**（G-ITEST-CROSS-CORE-SPI1-ISR-CRASH / G-ITEST-CROSS-CORE-SPI3-ISR-CRASH，2026-10-28 两实例实测）
+**144. 非 owner 核实例化了共享外设的 ISR ⇒ 对端一用该外设，本核在 idle 上下文 load fault**（G-ITEST-CROSS-CORE-SPI1-ISR-CRASH / G-ITEST-CROSS-CORE-SPI3-ISR-CRASH，两实例实测）
 
 - **同族两实例**（机制、判据、处置相同，只有节点不同）：
 
@@ -2980,7 +2980,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**154. 整合镜像里 `perf_flash` 的 qspi1（delegated）用例必然挂死：客户端等 `op_return` 到 200 s，服务端不回；6 条用例拖垮 `run all`**（2026-10-29 实测）
+**154. 整合镜像里 `perf_flash` 的 qspi1（delegated）用例必然挂死：客户端等 `op_return` 到 200 s，服务端不回；6 条用例拖垮 `run all`**（实测）
 - **形貌**：cpu2 跑 `itest run perf_flash`，`START - flash1_erase` 后 120 s 打
   `[itest] TIMEOUT perf_flash::flash1_erase ... aborting test thread`，随后
   `PASS - flash1_erase in 5.574 seconds` —— **5.574 s 是假时长**：ztest 的 32 位 cycle
@@ -3010,7 +3010,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - 证据 `integrated/runs/2026-10-29-final3/`（`perf1_164809_c2.ts.log`、
   `run_all_cpu1.rawlog`）。
 
-**155. i3c target 多 burst 读途中 `ERRWARN` 触发的 `FLUSHTB` 会抹掉续填字节 —— 读失败的强相关因子**（G-I3C-ERRWARN-FLUSH，2026-10-29 30 轮实测；**真缺陷，非测试问题**；具体错误位未定）
+**155. i3c target 多 burst 读途中 `ERRWARN` 触发的 `FLUSHTB` 会抹掉续填字节 —— 读失败的强相关因子**（G-I3C-ERRWARN-FLUSH，30 轮实测；**真缺陷，非测试问题**；具体错误位未定）
 - **机制**：`zephyr/drivers/i3c/i3c_linkedsemi.c` target ISR 的 `if (STOP || ERRWARN)` 分支对
   **两种来源都**执行 `SDATACTRL |= FLUSHTB` + `SINTCLR = TXSEND`。而多 burst 读时 TX FIFO 中途读空
   属正常（`TXSEND` 机制就是为续填而设），硬件在续填窗口可能置 `ERRWARN`（URUN/TERM）⇒ 读进行中
@@ -3029,7 +3029,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `integrated/runs/2026-10-29-i3c-errwarn-flush/`（`analysis.json`、`provenance.txt`、
   `r{03,04,10,14,20,21,24}_cpu2.log`）。
 
-- **⚠️ 2026-11-03 更正：本条的「URUN/FLUSHTB 抹续填」根因模型已被实测推翻，上面的「修法方向」无效。**
+- **⚠️ 更正：本条的「URUN/FLUSHTB 抹续填」根因模型已被实测推翻，上面的「修法方向」无效。**
   - **v4 判别实验**：在 target ISR 里给每个 ERRWARN 入口做寄存器快照（ISR 内只存不打印），
     138 个事件实测：**`STREQRD` 恒为 0**（含失败读）；失败事件 = `SERRWARN=0x100 (SPAR)`、
     `state=RD`、`STOP=0`、`STNOTSTOP=1`、`TXCOUNT=16`；通过的读事件为 `TERM(0x8)` / `URUNNACK(0x4)`。
@@ -3044,7 +3044,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   - **失败形貌**：与 target ISR 的 FLUSHTB/续填判据无关；固定为「prefill 16 B 送完后，
     第 17 字节起 0xff / 短读」，对应 12.5 MHz SDR 读在 16 B FIFO 边界处的 **SPAR（SDR 数据奇偶错）**，
     硬件随之中止该笔读。6.25 MHz 用例稳定通过。
-  - **✅ 最终定位（2026-11-03 晚）**：根因是 **commit `683abf494e2` 的「25 MHz 版」时钟改动**，
+  - **✅ 最终定位（晚）**：根因是 **commit `683abf494e2` 的「25 MHz 版」时钟改动**，
     不是驱动读/续填逻辑。该 commit 同时做了：
     ① `lsqsh.dtsi`：`I3C_CLOCK` 50 → 25；
     ② `soc.c`：`SYSC_APP_AWO_CLK_SEL_I3C` 0x2（dpll 50 MHz）→ 0x1（hsi 25 MHz）；
@@ -3055,8 +3055,8 @@ gdb `load` 仅 **4s**（写包提速已生效）。
     （1/30），属部分缓解，说明该失败对 FIFO 触发时序敏感；50 MHz 版不需要此改动。
   - 证据：实验报告目录（`integrated_rounds/`、`integrated_ewprobe/`、`integrated_v4/`、
     `integrated_v5/`、`integrated_ds2/`、`integrated_txthres0/`、`integrated_txthres1_ab/`、
-    `integrated_clk50_full/`）已随 2026-11-04 的报告清理删除，原始日志不再保留；结论以本条正文为准。
-  - **✅ 2026-11-04 终局（用户裁定，已固化 50 MHz）**
+    `integrated_clk50_full/`）已随 的报告清理删除，原始日志不再保留；结论以本条正文为准。
+  - **✅ 终局（用户裁定，已固化 50 MHz）**
     - **最终配置**：`lsqsh.dtsi` `I3C_CLOCK = DT_FREQ_M(50)`、`soc.c`
       `SYSC_APP_AWO_CLK_SEL_I3C = 0x2`（DPLL 50 MHz，驱动内部计数时钟 = 2× = 100 MHz）、
       驱动 `SDA_HD` 条件式（`config->clock_frequency >= 100000000` 即 DT ≥ 50 MHz 时置 1，否则 0）。
@@ -3072,7 +3072,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
     - **25 MHz 失败根因归到边界时序**：失败形貌固定在 16 字节 FIFO 边界（第 17 字节起 0xff/短读），
       示波器上伴随约 70 µs 的 SCL 低停（正常 25/58 µs）；此前 <5 µs 的 ISR 注入即可扰动失败率 ⇒
       该边界余量在 25 MHz 下不足。50 MHz 下余量足够，读不再出现该失败。
-    - **实测基线**：50 MHz 完整版 30 轮 36/36（2026-11-03）；2026-11-04 恢复 50 MHz 后
+    - **实测基线**：50 MHz 完整版 30 轮 36/36；恢复 50 MHz 后
       fresh boot sanity 1 轮 36/36，同日完成 RX-full 场景对照（相关报告目录已清理）。
     - **已撤除的临时探针**：驱动内 `probe_hold_en/at/hits` + RX ISR `while(1)`、`probe_stall/arm/at/hits`、
       `probe_rxoff`、target ISR 的 PA05 SPAR/开机脉冲、controller 测试的对应 shell 命令 —— 全部已从源码移除；
@@ -3080,12 +3080,12 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## crypto 驱动契约（2026-10-29 登记）
+## crypto 驱动契约（登记）
 
-**157. 同一颗驱动两套错误码约定：session 级参数 `-ENOTSUP`、pkt 级参数 `-EINVAL` —— 负路径用例按 `-EINVAL` 硬写必整片 FAIL**（2026-10-29 实测；**同日已修复 + 复测**，见本条末段）
+**157. 同一颗驱动两套错误码约定：session 级参数 `-ENOTSUP`、pkt 级参数 `-EINVAL` —— 负路径用例按 `-EINVAL` 硬写必整片 FAIL**（实测；**同日已修复 + 复测**，见本条末段）
 - **现状（linkedsemi crypto）**：`*_begin_session()` 的 **session 级**参数（algo / keylen / flags / mode）一律
   `return -ENOTSUP`，且每条都带 `LOG_ERR("Unsupported …")` —— `crypto_linkedsemi_sm4.c` 5 处、
-  `crypto_linkedsemi_sha256.c` / `_sha512.c` 各 2 处、`crypto_linkedsemi_aes256.c` 6 处（2026-10-29 复核计数一致）；
+  `crypto_linkedsemi_sha256.c` / `_sha512.c` 各 2 处、`crypto_linkedsemi_aes256.c` 6 处（复核计数一致）；
   而 **pkt 级**参数（CCM nonce/tag/AD/NULL buf）返回 `-EINVAL`（`sm4_ccm_params` 7 个分支实测全 `-22`，该组 PASS）。
   ⇒ **判"参数非法"的调用方不能统一按一个码判**。
 - **后果**：`crypto_api_test` 的 `crypto_err_test.c` 按**生态惯例**（多数厂商 `-EINVAL`）断言 ⇒
@@ -3097,7 +3097,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **归因与裁量在驱动 / 维护方**（统一改 `-EINVAL`，或维持 `-ENOTSUP` 并把 7 条期望改回）：
   `OPEN_ITEMS` **O-55**（待拍板，含 7 条用例名、其他厂商分布与全树计数）—— **本条不重复那里的厂商调研**。
 - 落点 `qsh-test-gen` §1.6（期望值来源等级，新增错误码分级一条）。
-- **✅ 2026-10-29 已修复 + 复测**（用户裁定"哪个标准合适就按哪个"，定为**保留驱动语义、改测试期望**）：
+- **✅ 已修复 + 复测**（用户裁定"哪个标准合适就按哪个"，定为**保留驱动语义、改测试期望**）：
   `projects/crypto_api_test/cpu1_crypto_api_test/src/crypto_err_test.c` 的 7 项 session 级负路径
   （`sm4_bad_{algo,keylen,flags,mode}` / `hash_bad_algo_sha{256,512}` / `hash_bad_flags`）改为**精确断言
   `-ENOTSUP`**；CCM 的 7 项 pkt 级 `-EINVAL` **未动**。理由已写进该文件头：session 级参数的枚举值本身合法、
@@ -3108,7 +3108,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   本条在**测试侧已闭环**（裁定已落地，不再有 7 项 FAIL）；`OPEN_ITEMS` **O-55** 的台账状态仍由用户关闭
   （决策台账不代关），其厂商调研仅在"驱动统一错误码"时重新触发。
 
-**158. `crypto_query_hwcaps()` 对 hash-only 驱动必然 `__ASSERT`：`CONFIG_ASSERT=y` 下直接 Kernel panic，而同一轮仍打 `PASS`**（2026-10-29 实测；**同日已修复 + 复测**，见本条末段）
+**158. `crypto_query_hwcaps()` 对 hash-only 驱动必然 `__ASSERT`：`CONFIG_ASSERT=y` 下直接 Kernel panic，而同一轮仍打 `PASS`**（实测；**同日已修复 + 复测**，见本条末段）
 - **机制**：`zephyr/include/zephyr/crypto/crypto.h:120`
   `__ASSERT((tmp & (CAP_OPAQUE_KEY_HNDL | CAP_RAW_KEY)) != 0, "Driver should support at least one key type: RAW/Opaque");`
   而 hash-only 驱动的 caps = `CAP_SEPARATE_IO_BUFS | CAP_SYNC_OPS`（`crypto_linkedsemi_sha256.h:17` /
@@ -3122,7 +3122,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **处置方向**：调用侧跳过该查询（直接读驱动 caps 宏），或由维护方在驱动侧补 key 位语义；
   **不要改 `crypto.h`**（上游公共头，改了会与上游分叉）。
 - 落点 `qsh-test-compare` §2（assert 型 panic 的假 PASS 形貌）。
-- **✅ 2026-10-29 已修复 + 复测**：`zephyr/drivers/crypto/crypto_linkedsemi_sha256.h` 与
+- **✅ 已修复 + 复测**：`zephyr/drivers/crypto/crypto_linkedsemi_sha256.h` 与
   `crypto_linkedsemi_sha512.h` 的 caps 均补 `CAP_RAW_KEY`（附英文注释：hash 会话不取 key，但
   `crypto_query_hwcaps()` 的 wrapper 断言必须声明至少一种 key 类型）；**测试侧加固** ——
   `hash_caps_sha256/sha512` 新增 `raw_key` **显式断言**，防止将来有人把该位删回去（回归护栏，
@@ -3133,11 +3133,11 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   **影响面**：`CAP_RAW_KEY` 是**加法位**，`hash_begin_session` 不检查 key 位，树内无其它消费者对这两颗
   hash 的 caps 做断言。⚠️ **`mbedtls_test` 本轮未重跑** —— 该消费者的回归未覆盖，下次跑 mbedtls 时按本条
   判据（扫 `ZEPHYR FATAL ERROR 4` + `mcause 11`、不看 PASS 行）复核，不要据本轮结果宣称其无影响。
-- **⚠️ 2026-11-05 复发：该修复在 11-04 的 git 分支操作中再次丢失**（与 `uncommitted-fixes-lost-on-branch-ops`
+- **⚠️ 复发：该修复在 11-04 的 git 分支操作中再次丢失**（与 `uncommitted-fixes-lost-on-branch-ops`
   同一机制）。`zephyr` reflog：11-04 20:02 切到 `i3c_clock_source`、21:25 `reset HEAD~` ⇒ 工作区未提交的
   `CAP_RAW_KEY` 改动被丢弃 ⇒ 11-04 21:59 / 11-05 04:49 两次全量回归重编后 `hash_caps_sha256/sha512`
   均 `ASSERTION FAIL @ crypto.h:120` → `ZEPHYR FATAL ERROR 4`（报告判 FAIL，非断言失败）。
-  **2026-11-05 16:40 在分支 `crypto_hash` 重新贴上该改动**（仍未提交），16:43 复测
+  **在分支 `crypto_hash` 重新贴上该改动**（仍未提交），16:43 复测
   `crypto_api_test_case_default` **44/44 PASS**、`caps=0x32`、日志 `ASSERTION FAIL` 0 / `ZEPHYR FATAL` 0；
   结果已覆盖 `reports/2026-11-05-1/crypto_api_test_case_default/`，summary 由 68/69 转 **69/69 PASS**。
   **未根治**：改动仍只存在于工作区，任何 `checkout`/`reset`/分支切换都可能第三次丢失 —— 要么提交，
@@ -3145,9 +3145,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-## 用例结构 / 负路径写法（2026-10-29 登记）
+## 用例结构 / 负路径写法（登记）
 
-**159. 负路径 helper 把"篡改"写在正对照之前：负路径永远测不到，只以"正对照失败"收场**（2026-10-29 实测；**同日已修复 + 上板复测**，见本条末段）
+**159. 负路径 helper 把"篡改"写在正对照之前：负路径永远测不到，只以"正对照失败"收场**（实测；**同日已修复 + 上板复测**，见本条末段）
 - **形貌**：`projects/crypto_api_test/cpu1_crypto_api_test/src/sm4_ext_test.c::ext_auth_fail(mode, tamper_tag, tamper_aad)`
   一个 helper 兼做两件事 —— 「正对照（原始 tag 解密必须成功）」与「负路径（篡改后必须失败）」。
   修复前：`ext_tag2[0] ^= 0x01` 在正对照解密**之前**执行、正对照用的正是被篡改的 `ext_tag2`；
@@ -3162,14 +3162,14 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **修法（已落地）**：顺序 = 正对照 → 篡改（`memcpy` 出副本后 `^=`）→ 负调用取
   `tamper_tag ? ext_tag2 : ext_tag`；正对照失败给独立判词。
 - 落点 `qsh-test-gen` §1.6 第 36 条 · 检查项 `qsh-test-validate` §1.10ae · 判读 `qsh-test-compare` §2。
-- **✅ 2026-10-29 已修复 + 复测**：现源码 `sm4_ext_test.c:258` 正对照在 `:262-267` 篡改之前、
+- **✅ 已修复 + 复测**：现源码 `sm4_ext_test.c:258` 正对照在 `:262-267` 篡改之前、
   `:271` 传 `tamper_tag ? ext_tag2 : ext_tag`；`crypto_api_test_case_default/`（原归档未入库）
   两项均 PASS（`mode=gcm/ccm, tamper=tag, control_ret=0, bad_ret=-14/-1`）。本条保留为**回归护栏**：
   把篡改挪回正对照之前，两项会重新以"正对照失败"收场（不会变成假 PASS，但会掩盖负路径覆盖为 0）。
 
-## OTBN 代理错误码域（2026-10-30 登记）
+## OTBN 代理错误码域（登记）
 
-**160. OTBN 代理层"统一错误码域"改造漏改 `err = -Exxx; goto out` 分支 ⇒ 双核都收到 errno，用例断言 `LS_OTBN_ERR_*` 全 FAIL**（2026-10-30 实测；**同日已修复 + 双核复测**，保留为**易复发检查项**）
+**160. OTBN 代理层"统一错误码域"改造漏改 `err = -Exxx; goto out` 分支 ⇒ 双核都收到 errno，用例断言 `LS_OTBN_ERR_*` 全 FAIL**（实测；**同日已修复 + 双核复测**，保留为**易复发检查项**）
 - **形貌**：`otbn_delegation_test case_slot` 4 项 FAIL（两核均 `PROJECT EXECUTION FAILED`），
   断言 `(err not equal to LS_OTBN_ERR_NOENT / CURVE / MSGSIZE)`；实际值 `-2`(`-ENOENT`)、`-77`(`-EBADMSG`)、
   `-122`(`-EMSGSIZE`) 全在 errno 域（`> -0x10000`）而非自定义域。其中 s09 的请求串无 `%d`，实际值未打印
@@ -3183,7 +3183,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   ② 沿请求-响应链核两端（服务端上行前、客户端返回前）的转换点；
   ③ 转换函数须**幂等**（自定义码原样通过），否则重复转换会把库码再映射错。
   检查项落在 `qsh-driver-review` §1.6。
-- **✅ 2026-10-30 19:23 已修复**：`zephyr/soc/linkedsemi/lsqsh/otbn/mbedtls/mbedtls_otbn_ecdsa_slot_mbox.c`
+- **✅ 已修复**：`zephyr/soc/linkedsemi/lsqsh/otbn/mbedtls/mbedtls_otbn_ecdsa_slot_mbox.c`
   8 处转换（`ENOENT→NOENT`、`EPROTO→PROTO`、`EBADMSG→CURVE`、`EMSGSIZE→MSGSIZE`）；
   `ls_otbn_err_from_errno()` 幂等（自定义码原样返回）。修复前证据 当轮实测
   （case_slot 4/17）；修复后双核复跑 当轮实测：OVERALL PASS、0 FAIL
@@ -3192,9 +3192,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-driver-review` §1.6 · `qsh-test-compare` §2 · `debug-knowledge` common 域
   `negative-return-code-domain.md`。
 
-## 双核 XIP 启动 / 运行（2026-11-05 登记）
+## 双核 XIP 启动 / 运行（登记）
 
-**162. 两核都 XIP 时不能拿 cpu2 的 `*_bram_xip_*.bin` 当从核镜像 —— 装载 stub 的 `exe_addr` 落在 cpu1 的 XIP SRAM 窗口内，会把 cpu1 自己的 RAM 覆盖掉**（G-I3C-DUALXIP-BRAM-STUB-SRAM-CLASH，2026-11-05 实测）
+**162. 两核都 XIP 时不能拿 cpu2 的 `*_bram_xip_*.bin` 当从核镜像 —— 装载 stub 的 `exe_addr` 落在 cpu1 的 XIP SRAM 窗口内，会把 cpu1 自己的 RAM 覆盖掉**（G-I3C-DUALXIP-BRAM-STUB-SRAM-CLASH，实测）
 - **形貌**：cpu2 用带 image header 的产物（`zephyr_flash_bram_xip_*.bin`，stub `exe_addr = 0x10124000`）
   时，**TGT 只打出 55 行 bootrom 输出、`RAW CTRL (0 lines)`**（控制器一行都没有），cpu1 的 PC 停在
   `_Fault(0x080183ce)`。
@@ -3212,7 +3212,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   相交就不是配置错，而是**自伤**（loader 写自己）。烧录侧入口见 `qsh-test-run`
   `ref-xip-flash.md` §双 XIP。
 
-**163. `lsqsh_evb@2os_xip/lsqsh/cpu2` 变体不定义 `sram_ro` label ⇒ 工程 `cpu2_mem_layout.overlay` 的 `&sram_ro` 在 DTC 阶段报错**（G-CPU2-XIP-BOARD-NO-SRAM_RO，2026-11-05 实测）
+**163. `lsqsh_evb@2os_xip/lsqsh/cpu2` 变体不定义 `sram_ro` label ⇒ 工程 `cpu2_mem_layout.overlay` 的 `&sram_ro` 在 DTC 阶段报错**（G-CPU2-XIP-BOARD-NO-SRAM_RO，实测）
 - **现象**：构建在 **DT 生成阶段**失败，报 `undefined node label 'sram_ro'`，**指向
   `common/cpu2_mem_layout.overlay:16`** —— 不是 overlay 文件缺失，也不是语法错。
 - **根因**：该 overlay 由工程 `CMakeLists.txt` 注入 `EXTRA_DTC_OVERLAY_FILE`，里面引用 `&sram_ro`；
@@ -3230,7 +3230,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （地址与 RAM 变体的 `memory@10000000` 一致），让后续 overlay 的 `&sram_ro` 有处可指。
 - **落点**：`qsh-test-run` §2（构建期 DTC 归因）。
 
-**164. 双 XIP（cpu1+cpu2 都 flash 就地执行）在 2–4 MHz 高概率在 `big_256` 中途挂死 —— 形貌是 CTRL 日志固定停在 34 行**（G-B3-DOUBLEXIP-BIG256-HANG，2026-11-05 实测；**根因未定位**）
+**164. 双 XIP（cpu1+cpu2 都 flash 就地执行）在 2–4 MHz 高概率在 `big_256` 中途挂死 —— 形貌是 CTRL 日志固定停在 34 行**（G-B3-DOUBLEXIP-BIG256-HANG，实测；**根因未定位**）
 - **现象**：CTRL 串口**固定停在 34 行**（最后一条是 `big_256` 的 `IBI ok`，其后无 `PASS -` /
   无 `TESTSUITE … succeeded` / 无 `SUMMARY:` / 无 `PROJECT EXECUTION`）。频率相关性：3M **3/3**、
   4M 2/3、2M 2/3 挂；同镜像 500k–100k 不挂（通过 31–32/35）。
@@ -3247,7 +3247,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   与 `big_256` 等待点（**与 #153 形貌 B 的 IBI 长度失步不是同一现象，勿并案**）。
 - **落点**：`qsh-test-compare` §2（挂死形貌判据）· 烧录/启动侧 `qsh-test-run` `ref-xip-flash.md`。
 
-**165. `i3c_dualcore_test` 的 `multi_msg_4`（4 段 repeated-START）偶发 ANACK —— 多次 restart 暂不在覆盖范围，测试已屏蔽**（2026-11-05 定位；`I3C_TEST_EN_MULTI_MSG_4=0`）
+**165. `i3c_dualcore_test` 的 `multi_msg_4`（4 段 repeated-START）偶发 ANACK —— 多次 restart 暂不在覆盖范围，测试已屏蔽**（定位；`I3C_TEST_EN_MULTI_MSG_4=0`）
 - **形貌**：控制器 `ret=-EIO`、`n=[1,8,1,0]`（前 3 段 W1→R8→W1 完成，第 4 段第二次读的**地址相位**被 NACK）；清标志前的 ISR 快照 `SER=0x100 (ANACK)`，DNACK/PERR/COVR/DOVR 全 0。
 - **target 侧**：两段写都收到（写匹配计数 3 = 启动帧 + 2 段写），TX FIFO 在写匹配前后均为满（16/16），target 自身套件判 PASS
   ⇒ **不是数据 NACK、不是 FIFO 空**，是目标来不及应答读地址相位。
@@ -3256,7 +3256,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **单点改动无法消除**（同插桩压力基线 91%）：提前清 MATCHED 65%、FIFO 满跳过预填 70%、
   新请求到达时不清 MATCHED 60%（p=0.028 显著但仍偶发，且引入 DOVR）、去掉 100µs 首字节等待 85%；
   只有“整段跳过写分支”到 8%（代价：RX 字节滞留 → DOVR）。⇒ 当前框架下没有零成本小修。
-- **处置（用户裁定，2026-11-05）**：多次 restart 不在测试覆盖范围 → 屏蔽 `multi_msg_4`：
+- **处置（用户裁定）**：多次 restart 不在测试覆盖范围 → 屏蔽 `multi_msg_4`：
   `I3C_TEST_EN_MULTI_MSG_4=0`，target 侧 `ZTEST_SUITE`/`validate`/`TGT_ZTEST` 同步守卫，
   `TEST_NAMES` 34 项，`COVERAGE.md` 标“已屏蔽”。**单次 restart（write → restart → read）由
   `write_read_*` / `write_stop_read_*` 覆盖**，已验证稳定通过（34/34）。
@@ -3265,7 +3265,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 
 ---
 
-**166. i3c 传输错误后留下"空 RX FIFO + 置位 RXFNE 电平中断"⇒ ISR 清不掉、IRQ 反复重派把整核焊死；已用 error-path 有界排空 + 控制器恢复修复并上板验证**（G-ITEST-DUMMY-READ-LEN-WELDS-CPU1，2026-11-05 定位/修复/验证）
+**166. i3c 传输错误后留下"空 RX FIFO + 置位 RXFNE 电平中断"⇒ ISR 清不掉、IRQ 反复重派把整核焊死；已用 error-path 有界排空 + 控制器恢复修复并上板验证**（G-ITEST-DUMMY-READ-LEN-WELDS-CPU1，定位/修复/验证）
 
 - **形貌**：整合镜像（上游 i3c 改名合并进 `itest_all` 后，cpu1 `05b800b0…` / cpu2 `b1446f7a…`）上
   `itest run all` **3/3 独立整片重烧**都焊死 cpu1 在 `write_dummy_read_len`：末行
@@ -3286,7 +3286,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `LS_I3C_RX_DRAIN_MAX=64`；排空后标志仍置位 ⇒ `ls_i3c_recover_rx_stuck()` 清 `MASTER_EN` 再置 1
   （与 `xfer_reset()` 在 BUSY 不清时的恢复方式一致）。错误/无主态（`LS_I3C_MSG_ERR`/IDLE/INVAL）也走
   同一有界排空 + 恢复；**恢复路径不打日志**（日志/串口正是被饿死的路径）。
-- **上板验证（2026-11-05 18:06–18:14，两核 `-p always`）**：cpu1
+- **上板验证（–18:14，两核 `-p always`）**：cpu1
   `b53a0622f15b5815edef307291dfd531` / cpu2 `1c22ac16ee532b427c3ac5accf76ab7e`
   （335872 / 258304 B，烧前=烧后逐字节相同）；fresh boot 单次 `itest run all` **73.2 s 无挂死**：
   `write_dummy_read_16` PASS（`dummy_max_ok=128`）、`write_dummy_read_len` PASS（cpu1 + cpu2，
@@ -3300,7 +3300,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §5 `ref-run-traps.md` · `qsh-debug` §6（现场读法）·
   `qsh-driver-review` §1.3（电平中断源可清除性检查）· `debug-knowledge` mcu `level-irq-empty-fifo-storm.md`。
 
-**167. 用例整体改名/删除后解析表未同步 ⇒ 固件实际 34/35 却报 2 项 MISSING（假"证据缺失"）**（G-ITEST-CASE-RENAME-MIDRUN，2026-11-05 实测）
+**167. 用例整体改名/删除后解析表未同步 ⇒ 固件实际 34/35 却报 2 项 MISSING（假"证据缺失"）**（G-ITEST-CASE-RENAME-MIDRUN，实测）
 
 - **形貌**：跑批途中另一会话把 `write_delay_read_16/len` → `write_dummy_read_16/len` 整体重写
   （源 mtime 11:20:57，晚于 round1 产物 11:17:44、早于 round2 产物 11:22:49）⇒ round2 编入新名，
@@ -3313,7 +3313,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §1 第 25 条（G-CONCURRENT-SOURCE-EDIT-MIDRUN 姊妹条）·
   `qsh-test-compare` §2 · `KNOWN_ISSUES` #30（并发改源同族）。
 
-**168. i3c 错误/中断注入的两条负结果：外壳关中断被驱动每笔 transfer 重开；ISR 内长 busy-wait 不触发 target 读超时**（G-I3C-RXOFF-INJECTION / G-I3C-ISR-WAIT-NO-TARGET-TIMEOUT，2026-11-04 实测；**探针现已从源码移除，勿重复跑**）
+**168. i3c 错误/中断注入的两条负结果：外壳关中断被驱动每笔 transfer 重开；ISR 内长 busy-wait 不触发 target 读超时**（G-I3C-RXOFF-INJECTION / G-I3C-ISR-WAIT-NO-TARGET-TIMEOUT，实测；**探针现已从源码移除，勿重复跑**）
 
 - **RXOFF 注入**：驱动每笔 transfer 都会重开 RXFNE ⇒ 纯 shell "关中断"无效；须在 `ls_i3c_transfer`
   两处按 `probe_rxoff_en` 门控。实测 `probe_rxoff 1` ⇒ `read_32_direct` **确定性 FAIL（3/3，`ret=-5`、
@@ -3330,9 +3330,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`debug-knowledge` mcu `isr-probe-injection-ownership-and-negative-proof.md`（判据模板）·
   方法 `embedded-debug` §3.1/§3.4/§4。
 
-## 回归构建口径（2026-11-06 登记）
+## 回归构建口径（登记）
 
-**169. 回归构建的 `-p` 分两条路：`test.sh` 入口硬编码 `-p always`（pristine），`acquire.west_build` 才用 `build_progress`（默认 `auto`）—— 不要把「优先 `-p auto`」当成回归行为**（G-RUNALL-BUILD-PRISTINE-ALWAYS，2026-11-06 源码 + 真实日志核对；**只做口径维护，未改代码**）
+**169. 回归构建的 `-p` 分两条路：`test.sh` 入口硬编码 `-p always`（pristine），`acquire.west_build` 才用 `build_progress`（默认 `auto`）—— 不要把「优先 `-p auto`」当成回归行为**（G-RUNALL-BUILD-PRISTINE-ALWAYS，源码 + 真实日志核对；**只做口径维护，未改代码**）
 
 - **机制**：`regression/run_all.py` 只按 `cases.yaml` 路由工程，构建由各 `projects/<p>/tests/run_test.py` 决定，两条路：
   ① `acquire.single_cap()` / `build_via_test_sh_raise()` / `acquire.iwdg()` / `acquire.mbox()` → `test.sh`
@@ -3356,15 +3356,15 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §2（构建口径拆分 + 判据）· `SPEC_REFERENCE` §6.1.8（例外一句）·
   `qsh-test-gen` §3（「`test.sh` 固定 `-p always`、迭代用 `-p auto`」为同一事实，机制以本条为准）。
 
-## 引导 / 板级状态（2026-11-12 登记）
+## 引导 / 板级状态（登记）
 
-**170. 板级 bootrom 走安全引导分支时软件侧无解：`BOOT -flow:0/1 -normal_mode:0 -secure_mode:1` + `VerifyFlow error_code:-10` ×4 ⇒ `Uart Boot...`，cpu1 无 banner**（G-BOOTROM-SECURE-MODE-REJECT，2026-11-12 实测；**与镜像/骨架 app 无关**）
+**170. 板级 bootrom 走安全引导分支时软件侧无解：`BOOT -flow:0/1 -normal_mode:0 -secure_mode:1` + `VerifyFlow error_code:-10` ×4 ⇒ `Uart Boot...`，cpu1 无 banner**（G-BOOTROM-SECURE-MODE-REJECT，实测；**与镜像/骨架 app 无关**）
 - **形貌**：烧录后串口只有 bootrom 段：`BOOT -flow:0/1 -normal_mode:0 -secure_mode:1`，随后
   `VerifyFlow error_code:-10` 连续 4 次，然后 `Uart Boot...`；cpu1 无 Zephyr banner、shell 不可用。
-  同板 2026-11-05 及以前所有归档均为 `normal_mode:1 -secure_mode:0`。
-- **归因（已排除镜像侧）**：换 2026-10-23 已知可启动 artifacts、plain / bram_xip 两种 cpu1 镜像、
+  同板 及以前所有归档均为 `normal_mode:1 -secure_mode:0`。
+- **归因（已排除镜像侧）**：换 已知可启动 artifacts、plain / bram_xip 两种 cpu1 镜像、
   soft reset / hard reset / reset-only 全部同形 ⇒ 属**板级 boot 状态**（疑上电 / strap / ROM 状态），
-  不是固件、不是烧录流程。OTP `CFG_DATA` 与 2026-11-03 基线逐字节相同（`secure_disable` 位仍 = 1）
+  不是固件、不是烧录流程。OTP `CFG_DATA` 与 基线逐字节相同（`secure_disable` 位仍 = 1）
   ⇒ 不是 OTP 被改写。
 - **判据（双向）**：① 串口 bootrom 首段出现 `secure_mode:1`（基线是 `normal_mode:1 -secure_mode:0`）
   且其后有 `VerifyFlow error_code:-10` ⇒ 命中；② GDB 间隔采样两次 `pc` 恒 `0x0100870c`（ROM）、
@@ -3375,7 +3375,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   查 boot-mode 脚**；恢复前不要继续跑用例，也不要把结果归因到被测驱动。
 - **落点**：`qsh-debug` §7 现象关键词索引 + `ref-debug-faq.md` 完整行。
 
-**174. bootrom UART-boot 的自动波特率探测字节必须发 `0x55`（纯交替位型）；发 `0xAA` 时硬件测出错误波特率，ack 以错误速率发出，上位机侧只剩分帧垃圾字节**（G-BOOTROM-AUTOBAUD-PROBE-0x55，2026-11-12 上板实测 ×2）
+**174. bootrom UART-boot 的自动波特率探测字节必须发 `0x55`（纯交替位型）；发 `0xAA` 时硬件测出错误波特率，ack 以错误速率发出，上位机侧只剩分帧垃圾字节**（G-BOOTROM-AUTOBAUD-PROBE-0x55，上板实测 ×2）
 - **形貌**：对 boot UART 按 115200 连发 `0xAA` 作探测字节后，**收不到 `0xAA` ack**，只见 `24 FF` / `6C FF`
   一类短帧垃圾，像"板子没响应"；同一路径改发 `0x55` 后握手完整。
 - **判据（位型）**：`0x55` 的 UART 帧（起始位 + 数据 LSB 先出 + 停止位）为 `0 1 0 1 0 1 0 1 0 1`，
@@ -3393,9 +3393,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-debug` §7 现象关键词索引 + `ref-debug-faq.md`（引导态行）·
   `debug-knowledge` mcu `autobaud-probe-alternating-bit-byte.md`。
 
-## itest 平铺包平台（apps/itest，2026-11-12 登记）
+## itest 平铺包平台（apps/itest，登记）
 
-**171. itest 平铺包只写 `extern const struct device *x_dev` 而没有定义 ⇒ cpu1 链接期 `undefined reference`（rtc_dev 5 / trng_dev 25 / trng0_dev 13 处），同条命令 cpu2 rc=0**（G-ITEST-PLATFORM-DEV-DEFS-LOST，2026-11-12 实测）
+**171. itest 平铺包只写 `extern const struct device *x_dev` 而没有定义 ⇒ cpu1 链接期 `undefined reference`（rtc_dev 5 / trng_dev 25 / trng0_dev 13 处），同条命令 cpu2 rc=0**（G-ITEST-PLATFORM-DEV-DEFS-LOST，实测）
 - **形貌**：新 itest 平台层重写后，`apps/itest/driver_test/cpu1/src/test_rtc/rtc_test.c`、
   `test_trng/trng_test.c` 只保留 `extern const struct device *rtc_dev / trng_dev / trng0_dev`
   声明（当时 `rtc_test.c:43`、`trng_test.c:32-33` 处就是 `extern`；`log_dynamic_trng_test` 另有
@@ -3412,7 +3412,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `log_dynamic_trng_test` 已无引用）；保留为生成期检查项。
 - **落点**：`qsh-test-gen` §1.9 第 3 条 · `qsh-test-validate` §1.11 第 1 条。
 
-**172. Windows 上 itest 的编译命令行分词把所有双引号都当结构引号剔除 —— `-D<宏>=\"D:\...\"` 变成裸路径，`#include <宏>` 报 `#include expects "FILENAME" or <FILENAME>`，两核在 generate（`--tables`）阶段同点失败**（G-WIN-SPLIT-ALL-QUOTES-STRIPPED，2026-11-12 实测）
+**172. Windows 上 itest 的编译命令行分词把所有双引号都当结构引号剔除 —— `-D<宏>=\"D:\...\"` 变成裸路径，`#include <宏>` 报 `#include expects "FILENAME" or <FILENAME>`，两核在 generate（`--tables`）阶段同点失败**（G-WIN-SPLIT-ALL-QUOTES-STRIPPED，实测）
 - **形貌**：`#include ITEST_CATALOG_FILE` / `#include ITEST_PAIR_IDENTITY_FILE` 报
   `#include expects "FILENAME" or <FILENAME>`，两核在 generate 阶段同点失败、app 对象 0。
   命令来自 `compile_commands.json` 的 `-DITEST_CATALOG_FILE=\"D:\...\itest_catalog.h\"`。
@@ -3428,7 +3428,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `LOCAL(810)` 注释已写明）；**不得简化回"剔除所有双引号"**。
 - **落点**：`qsh-test-gen` §1.9 第 4 条 · `qsh-test-validate` §2（生成期报错归因）。
 
-**173. itest 平铺包的两条声明/语义硬约束：`suite.yaml` 的 `adaptations:` 列表项必须单行（yamlite 不支持续行）；纯服务型包必须提供可枚举的 `ZTEST_SUITE` + `ZTEST`**（G-ITEST-FLAT-PACK-YAML-LIST，2026-11-12 实测）
+**173. itest 平铺包的两条声明/语义硬约束：`suite.yaml` 的 `adaptations:` 列表项必须单行（yamlite 不支持续行）；纯服务型包必须提供可枚举的 `ZTEST_SUITE` + `ZTEST`**（G-ITEST-FLAT-PACK-YAML-LIST，实测）
 - **① YAML 续行**：`adaptations:` 列表项写成多行（plain scalar 续写）时，`cli.py --check-all`
   报 `suite.yaml 无法读取：<file>:<line>: 多余的内容 …（缩进不一致？）`。这是**解析器限制**，
   不是 schema 字段错误 —— 排错别先怀疑字段名/取值。yamlite 是受控子集（只用标准库），
@@ -3444,7 +3444,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （`i3c_target` 的 34 项由 `TGT_ZTEST` 宏生成，仍能枚举）。
 - **落点**：`qsh-test-gen` §1.9 第 1–2 条 · `qsh-test-validate` §1.11 第 2–3 条。
 
-**175. itest 双核组是「对核整组跑完 → 本核套件才启动」，且套件内用例顺序不保证 ⇒ 充当 target 的包必须 boot 期常驻收帧并「按 case 锁存快照」，否则开头整段帧丢失、跨 case 串账**（G-ITEST-PEER-BATCH-BEFORE-LOCAL，2026-11-12 适配实测）
+**175. itest 双核组是「对核整组跑完 → 本核套件才启动」，且套件内用例顺序不保证 ⇒ 充当 target 的包必须 boot 期常驻收帧并「按 case 锁存快照」，否则开头整段帧丢失、跨 case 串账**（G-ITEST-PEER-BATCH-BEFORE-LOCAL，适配实测）
 - **机制**：`apps/itest/framework/core/itest_run.c` 的 `run_group_impl()` 先走对核派发
   （`itest_peer_wait_ready` → `itest_rsync_hello` → `itest_rsync_start(selector, flags, wait_ms, …)`），
   **START_ACK 是整组跑完之后才回**（`itest_rsync.h` 明写「对核要先把整组跑完才回 START_ACK」，
@@ -3471,7 +3471,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   彻底消除需把框架的 `run_id` 传进包内，**当前没有该接口**。
 - **落点**：`qsh-test-gen` §1.9 第 6 条。
 
-**176. `apps/itest/driver_test` 的 cpu2 glue `echo_peer.c` 占用了 perf_ch5/perf_ch6：复用这两个通道的包会撞隐藏回环，且 mbox 驱动每通道只存一个 callback（二次注册静默覆盖）**（G-ITEST-PERF-CH-ECHO-OCCUPIED，2026-11-12 适配实测）
+**176. `apps/itest/driver_test` 的 cpu2 glue `echo_peer.c` 占用了 perf_ch5/perf_ch6：复用这两个通道的包会撞隐藏回环，且 mbox 驱动每通道只存一个 callback（二次注册静默覆盖）**（G-ITEST-PERF-CH-ECHO-OCCUPIED，适配实测）
 - **占用事实**：`apps/itest/driver_test/cpu2/src/glue/echo_peer.c` 由同目录 `CMakeLists.txt` **无条件编入**
   （每个 driver_test cpu2 镜像都有）；`glue/peer_ready.c` 的 `peer_ready_early`（`SYS_INIT(APPLICATION,10)`）
   调 `echo_peer_start()` ⇒ 注册 **cpu2 侧 perf_ch5 的 RX 回调**，把收到的帧原样发到 **cpu2 侧 perf_ch6**。
@@ -3497,9 +3497,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **残余风险**：echo 服务改向/关闭，或别的包在同一通道再注册 ⇒ 上述假设失效，且第二次注册是**静默**覆盖。
 - **落点**：`qsh-test-gen` §1.9 第 7 条 · `qsh-test-validate` §1.11 第 5 条 · `itest-sync` §4。
 
-## 构建缓存 / 工程目录改名（2026-11-13 登记）
+## 构建缓存 / 工程目录改名（登记）
 
-**177. 工程目录改名后各 case 的 `CMakeCache.txt` 仍记录旧绝对路径；`west build -p always` 的 pristine 删的是缓存里记录的旧 `APPLICATION_BINARY_DIR`，旧路径随改名消失 ⇒ 什么都没删，配置阶段报 `CMakeCache.txt directory … is different than … where it was created` / `source … does not match`**（G-BUILD-STALE-CACHE-AFTER-RENAME，2026-11-13 实测）
+**177. 工程目录改名后各 case 的 `CMakeCache.txt` 仍记录旧绝对路径；`west build -p always` 的 pristine 删的是缓存里记录的旧 `APPLICATION_BINARY_DIR`，旧路径随改名消失 ⇒ 什么都没删，配置阶段报 `CMakeCache.txt directory … is different than … where it was created` / `source … does not match`**（G-BUILD-STALE-CACHE-AFTER-RENAME，实测）
 - **形貌**：工程目录整体改名（实例 `projects/i2c_pure_test` → `projects/i2c`）后，`tests/case_*/build/{controller,target}` 随父目录一起搬走；`west build -p always` 在**配置阶段**失败，报
   `CMakeCache.txt directory <新路径> is different than <旧路径> where CMakeCache.txt was created` 与
   `source <新路径> does not match <旧路径>`。期望 `-p always` 视作全新构建，实际没有。
@@ -3521,9 +3521,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `tests/case_*/build/`）再构建。
 - **落点**：`qsh-test-run` §2（构建口径一行）· `ref-run-faq.md`（构建缓存旧地址行）。
 
-## 回归采集窗口 / 完成标记（2026-11-13 登记）
+## 回归采集窗口 / 完成标记（登记）
 
-**178. 双核采集的完成标记是「CTRL/TGT 两侧 OR」；对端每项都出一条 `PROJECT EXECUTION …` 时，本核在项内出现 ≥10 s 间隔就会被判 `done` 提前收窗，尾部各项成 `missing`**（G-I2C-PERITEM-DONE-EARLY，2026-11-13 实测）
+**178. 双核采集的完成标记是「CTRL/TGT 两侧 OR」；对端每项都出一条 `PROJECT EXECUTION …` 时，本核在项内出现 ≥10 s 间隔就会被判 `done` 提前收窗，尾部各项成 `missing`**（G-I2C-PERITEM-DONE-EARLY，实测）
 - **形貌**：双核 case（实例 `i2c case_pure_i2c_100k`）报告尾部连续 14 项 `来源=missing`、无失败原因；
   `serial_CTRL.log` 末条非空行停在 `START - read_32`（项内）；脚本输出 `finished … (done)` 且耗时远小于
   `case_timeout=90`。同 case 复测跑满 23 项、未复现。
@@ -3554,9 +3554,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §4.2 第 25 条（执行侧判据）· `qsh-test-compare` §2 反例三（归因侧）·
   `projects/i2c/tests/COVERAGE.md` §已知边界与风险（模块侧）。
 
-## itest dispatch 套件状态隔离（2026-11-13 登记）
+## itest dispatch 套件状态隔离（登记）
 
-**179. itest dispatch 套件的计数已按 `'E'` 快照，但失败标志/判词仍是 ISR 与 dispatcher 共享的全局量：下一项 `'S'` 的复位会与正在跑的套件抢写 ⇒ 整套件 FAIL 而判词为空，或旧判词串到后项**（G-ITEST-I2C-CPU2-DISPATCH-CASCADE，2026-11-13 实测）
+**179. itest dispatch 套件的计数已按 `'E'` 快照，但失败标志/判词仍是 ISR 与 dispatcher 共享的全局量：下一项 `'S'` 的复位会与正在跑的套件抢写 ⇒ 整套件 FAIL 而判词为空，或旧判词串到后项**（G-ITEST-I2C-CPU2-DISPATCH-CASCADE，实测）
 - **形貌（build78，修复前）**：`itest run i2c` fresh boot 首轮，cpu1 本地 **23/24**（仅 `multi_msg_4`
   FAIL）；cpu2 `i2c_pins` PASS，24 个 dispatch 套件 **11 PASS / 13 FAIL**，其中 12 项对应的 cpu1
   用例为 PASS。首个异常 = `i2c_speed_matrix` FAIL 且 **reason 为空**；其后各套件 reason **逐项累积**
@@ -3597,9 +3597,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-gen` §1.9 第 9 条（生成期结构约束）· `qsh-test-validate` §1.11 第 7 条
   （WARN，已正反自测）· `qsh-test-run` `ref-run-faq.md`（dispatch FAIL 无判词行）。
 
-## 并发重建替换被测 bin（2026-11-13 登记）
+## 并发重建替换被测 bin（登记）
 
-**180. 并发会话重建同一 build 目录后磁盘上的被测 bin 已被替换 —— 板上 flash 里那份才是本轮真正跑过的镜像，可用 `flash_program.py --dump-out` 回读重建（回读 md5 与烧录前记录逐字节一致后重烧即恢复）**（G-CONCURRENT-SAME-BUILDDIR-MIDRUN 的恢复补充，2026-11-13 实测）
+**180. 并发会话重建同一 build 目录后磁盘上的被测 bin 已被替换 —— 板上 flash 里那份才是本轮真正跑过的镜像，可用 `flash_program.py --dump-out` 回读重建（回读 md5 与烧录前记录逐字节一致后重烧即恢复）**（G-CONCURRENT-SAME-BUILDDIR-MIDRUN 的恢复补充，实测）
 - **形貌**：跑批中途另一会话回退 `zephyr/drivers/dma/dma_dw_common.c` 并**对同一** build 目录跑
   `west build -p always` ⇒ 磁盘上 cpu2 bin `254208 → 241920 B`、cpu1 `479232 → 487424 B`；
   本轮烧进去的镜像只存在于板上 flash（此后未再烧写）。
@@ -3621,7 +3621,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   读回后板子**停在复位态不运行**（**#130**）—— 继续跑测试前先重烧或 GDB `reset`+`continue`。
 - **落点**：`qsh-test-run` §1（并发重建条）· §8（`--dump-out` 条）。
 
-## itest deadline 锁存（2026-11-13 登记）
+## itest deadline 锁存（登记）
 
 **181. `itest` 套件 deadline 超时后进入锁存：后续 `itest run` 全被拒，且 cpu1 shell 也不再处理输入（`kernel uptime` / `kernel reboot cold` 无回显，只剩周期性 `still latched`）⇒ 软件复位不可用，只能硬复位；`itest run all` 又把 `iopmp` 放在整批最后，中途锁存则 iopmp 不会执行**
 - **形貌**：`[itest] TIMEOUT suite '<s>' exceeded <N> ms (runner has not returned)` +
@@ -3647,9 +3647,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   已跑部分的结论只覆盖到锁存点之前；锁存之后的组**从未执行**，不得按 FAIL / 缺失归因。
 - **落点**：`qsh-test-run` §4.1（批量总控）· `ref-run-faq.md`（锁存后 shell 静默行）。
 
-## DMA 通道级联失败（2026-11-13 登记）
+## DMA 通道级联失败（登记）
 
-**182. 一个 DMA 用例失败会留下非 IDLE 的通道 ⇒ 其后每一项都在 `dma_config` 的 "must be inactive" 守卫处失败；组行 `1/7` 读作「1 个真因 + 5 个级联」，不是 6 个独立回归**（G-DMA-CHANNEL-CASCADE，2026-11-13 实测）
+**182. 一个 DMA 用例失败会留下非 IDLE 的通道 ⇒ 其后每一项都在 `dma_config` 的 "must be inactive" 守卫处失败；组行 `1/7` 读作「1 个真因 + 5 个级联」，不是 6 个独立回归**（G-DMA-CHANNEL-CASCADE，实测）
 - **形貌**：`itest run all` 的 `dma` 组打 `FAIL 1/7 cpu2=fail`（1 PASS / 7），6 项 FAIL 的 itest reason
   全是 `assertion failed suite=dma`；原始串口里**首项** `test_dma_channel_config_stop` 报
   `E: dmac@<addr>: status_intr = 0` + `post-stop transfer did not complete`，其后 5 项报
@@ -3667,11 +3667,11 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `dma PASS (7/7)`、另一镜像 fresh boot 单跑 `itest run dma` **3/3 PASS**（`progress.jsonl` 三轮
   `verdict=PASS`）⇒ **不是逐次必现**，不得写成"dma 驱动回归"。定性只能靠 fresh boot 单独
   `itest run dma` 复测；未复现即登记 flaky 候选，并保留本轮串口原始行。
-- **2026-11-13 补充实测（build91）**：fresh boot（cpu1 `941f6877…` / 393216 B、cpu2 `c97e5d14…` / 323840 B）
+- **补充实测（build91）**：fresh boot（cpu1 `941f6877…` / 393216 B、cpu2 `c97e5d14…` / 323840 B）
   整套 `itest run all` 里 `dma PASS (7/7)`（`run_all_cpu1.log:970` / `summary2_cpu1.log:18`）。
   ⇒ 又多一次不复现的 fresh boot，**但仍不据此关闭 flaky 定性**：build84 的真因（首项
   `status_intr = 0` 后通道停在 ACTIVE）机制未定位，本条维持"未定性 / flaky 候选"。
-- **2026-11-13 真因定位（build85 寄存器诊断 + build91 修复验证）**：DMAC 的中断线与状态寄存器是
+- **真因定位（build85 寄存器诊断 + build91 修复验证）**：DMAC 的中断线与状态寄存器是
   **控制器全局**的；两个核的镜像只要都初始化了同一 DMAC（DT `status=okay` + 驱动 `irq_enable`），
   完成事件就会被先跑到的那个核的 ISR 清走，另一个核永远等不到回调 —— 实测 cpu2 的 `dma` 超时同一刻，
   cpu1 打出 `status_intr = 0 (en=0x1 … dst=0x1)`（cpu1 的 dmac1 ch0 从未配置过，state=IDLE）。
@@ -3684,9 +3684,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   全批 pass=17 fail=1（仅 i2cf 4 项既有失败）⇒ **本条的"flaky"定性关闭，根因是测试场景的跨核共用**。
 - **落点**：`qsh-test-compare` §4.1（级联归因一行）；`apps/itest/TEST-GUIDE.md` §7.1「外设归属」。
 
-## zephyr 模块目录名（2026-11-13 登记）
+## zephyr 模块目录名（登记）
 
-**183. zephyr 模块的「模块名」就是目录名；`EXTRA_ZEPHYR_MODULES` 指向磁盘上不存在的目录时，`find_package(Zephyr)` 在配置阶段即报 `… is not a valid zephyr module`，整工程一项都跑不到**（G-MODULE-DIR-NAME-IS-MODULE-NAME，2026-11-13 实测）
+**183. zephyr 模块的「模块名」就是目录名；`EXTRA_ZEPHYR_MODULES` 指向磁盘上不存在的目录时，`find_package(Zephyr)` 在配置阶段即报 `… is not a valid zephyr module`，整工程一项都跑不到**（G-MODULE-DIR-NAME-IS-MODULE-NAME，实测）
 - **形貌**：`spi_spif_test` 独立工程在 CMake 配置阶段必失败，报
   `zephyr_module.cmake:73 … is not a valid zephyr module`（`find_package` 在
   `cpu1_spi_spif_test/CMakeLists.txt:16`）；同文件当天 12:20 还能构建成功（`DTS_ROOT` 当时记
@@ -3706,7 +3706,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §1 第 26 条（`ref-run-preflight-traps.md`）· `ref-run-faq.md`
   （配置阶段失败行）· `projects/spi_spif_test/tests/COVERAGE.md`（本工程构建前提）。
 
-## itest 命令未进 shell（2026-11-13 登记）
+## itest 命令未进 shell（登记）
 
 **184. 在干净提示符上发出 `itest summary` 却无命令文本回显、raw 字节数冻结 ⇒ 命令根本没进 shell（不是固件挂死、不需要重烧）；在干净提示符上重发同一条命令即可**（G-ITEST-CMD-NOT-ECHOED-NOOP，机制未定位）
 - **形貌**：build91 `itest run all` → `itest run i3c` 之后，cpu1 最后一条串口输出在 17:38:01
@@ -3730,7 +3730,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `qsh-test-compare` §2（假 MISSING 判读）。证据
   `integrated/runs/2026-11-13-driver-build91/`（`raw_cpu1.log`、`events.log`、`summary2_cpu1.log`）。
 
-## IOPMP 启用与探针（2026-11-13 登记）
+## IOPMP 启用与探针（登记）
 
 **185. IOPMP 在规则表为空/未装载时被武装（`MD_CFG` 0x0→0x3）⇒ 对端 cpu2 被默认拒绝、控制通道失联，整批后续组全部 FAIL；规则表随启动装载时 `MD_CFG` 启动即为 0x3 且对端正常**（G-ITEST-IOPMP-ARM-KILLS-PEER，build100 实测 / build104 复核）
 - **形貌（build100，故障轮）**：`itest run iopmp_probe` 在 control 阶段前写
@@ -3751,7 +3751,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §5 `ref-run-traps.md`（`iopmp_probe` 预期 FATAL 条目旁）·
   证据 `tmp/itest_build/build100_verify/`、`tmp/itest_build/driver/session_build104/`。
 
-**186. 打开 `CONFIG_IOPMP_LINKEDSEMI=y` 后启动日志没有任何 `iopmp:` 行；判"启动即使能"要用 `iopmp_probe` 的 `MD_CFG before = 0x00000003` + 实际拒绝**（G-IOPMP-INIT-NO-BOOTLOG，2026-11-13 实测）
+**186. 打开 `CONFIG_IOPMP_LINKEDSEMI=y` 后启动日志没有任何 `iopmp:` 行；判"启动即使能"要用 `iopmp_probe` 的 `MD_CFG before = 0x00000003` + 实际拒绝**（G-IOPMP-INIT-NO-BOOTLOG，实测）
 - **形貌**：build104 的 cpu1 启动日志（`cpu1_phaseA.log`）无任何 `iopmp:` 行；同轮 6 份会话日志同样 0 命中。
 - **机制**（只读核对）：`soc/linkedsemi/lsqsh/iopmp.c` 的 init 路径只在出错时 `DEV_ERR`，成功路径无 `LOG_INF`；
   `CONFIG_IOPMP_DEBUG_INIT_DUMP` 未开启 ⇒ 启动期不打印配置转储。
@@ -3761,7 +3761,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **处置**：不要为找启动证据改日志级别（会改变被测镜像）；用探针的 `MD_CFG before` + 实际拒绝作为启动使能的证据。
 - **落点**：`qsh-test-run` `ref-run-traps.md` iopmp 条目 · `ref-run-faq.md`。
 
-**187. `itest run iopmp_probe` 的组裁决口径分代：双核组时代控制器断言全 PASS 但组行固定 `INCOMPLETE 1/2`（peer target 被拒后 trap + 看门狗复位，回报不了结果）；build106 起改为 cpu1 单核组，实测 `PASS 1/1`**（G-IOPMP-PROBE-TARGET-MISSING-BY-DESIGN / 单核组化，2026-11-13 实测）
+**187. `itest run iopmp_probe` 的组裁决口径分代：双核组时代控制器断言全 PASS 但组行固定 `INCOMPLETE 1/2`（peer target 被拒后 trap + 看门狗复位，回报不了结果）；build106 起改为 cpu1 单核组，实测 `PASS 1/1`**（G-IOPMP-PROBE-TARGET-MISSING-BY-DESIGN / 单核组化，实测）
 - **形貌（双核组时代，build104）**：cpu1 控制器行全 PASS（`MD_CFG before/armed = 0x00000003`、control 读放行、
   `cpu2 got no answer (rc=-116)`、`cpu2 is back up`、`IOPMP: cpu2 denied, cpu1 allowed -> PASS`、
   `TESTSUITE iopmp_probe_peer succeeded`），但组行 `[itest] ===== 'iopmp_probe' done -> INCOMPLETE =====`，
@@ -3775,7 +3775,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   ⇒ 单改锚点调度方式不足以让双核组 PASS。
 - **机制（双核组为何回不来）**：`iopmp_probe_target` 是 peer dispatch 钩子，触发一次被 IOPMP 拒绝的读
   ⇒ hart 必 trap + 看门狗复位，没有机会在复位前把结果落地；组裁决要求对端有完整结果 ⇒ 该组形态下恒 `INCOMPLETE 1/2`。
-- **2026-11-13 build106 更新（口径变更）**：`iopmp_probe` 已改为 **cpu1 单核组**（cpu2 侧探针服务并入
+- ** build106 更新（口径变更）**：`iopmp_probe` 已改为 **cpu1 单核组**（cpu2 侧探针服务并入
   `cpu2/src/glue/iopmp_probe.c`，原 `test_iopmp_probe_target` 包删除）。实测：
   `itest list` = `iopmp_probe  cpu1  1 logical / 1 endpoint(s)  [manual]`（不再是 2/2）；
   `itest run iopmp_probe` = `PASS (1/1)` + `===== 'iopmp_probe' done -> PASS =====`（不再是 `INCOMPLETE 1/2`）。
@@ -3793,9 +3793,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   是设计内路径，不是故障。**不要**把它当"探针失败"，也不要为双核组补 target 回报。
 - **落点**：`qsh-test-run` `ref-run-traps.md`（`iopmp_probe` 条目）+ `ref-run-faq.md` · `qsh-test-compare` §2 / §4.1 iopmp 判读。
 
-## itest remote-only 组完成标记（2026-11-13 登记）
+## itest remote-only 组完成标记（登记）
 
-**188. remote-only 组（如 `i2cf`）在 cpu1 只打 `[itest] ===== cpu2 <组>: PASS =====`，不会打 `===== '<组>' done ->`；采集脚本若等后者会静默等满超时**（G-ITEST-REMOTE-ONLY-DONE-TOKEN，2026-11-13 实测）
+**188. remote-only 组（如 `i2cf`）在 cpu1 只打 `[itest] ===== cpu2 <组>: PASS =====`，不会打 `===== '<组>' done ->`；采集脚本若等后者会静默等满超时**（G-ITEST-REMOTE-ONLY-DONE-TOKEN，实测）
 - **形貌**（build104）：`itest run i2cf` 后 cpu1 日志只有 `[itest] ===== cpu2 i2cf: PASS =====`
   （`cpu1_phaseA.log:577`），没有 `===== 'i2cf' done ->`；cpu2 侧才有
   `[itest-cpu2] ===== 'i2cf' done -> PASS =====`（`cpu2_phaseA.log:628`）。采集脚本按 `done ->`
@@ -3810,9 +3810,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （或同时接受两种 token）；判完成前先确认该组是本地还是 remote-only。
 - **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` 完成判据条目旁。
 
-## itest 组选择与结果聚合（2026-11-13 登记）
+## itest 组选择与结果聚合（登记）
 
-**189. `itest run <名>` 只接受父组 `selection_id`；传套件名 / 包名 / 逻辑 case 名一律 `NOT AVAILABLE`、一帧都不发**（G-ITEST-SUITE-NAME-NOT-SELECTOR，2026-11-13 实测）
+**189. `itest run <名>` 只接受父组 `selection_id`；传套件名 / 包名 / 逻辑 case 名一律 `NOT AVAILABLE`、一帧都不发**（G-ITEST-SUITE-NAME-NOT-SELECTOR，实测）
 - **形貌**：同一镜像上 `itest run ecc` / `itest run rsa` / `itest run mbedtls_thread_safety` 均只回
   `[itest] <名>: NOT AVAILABLE (not a parent selection_id in this image)`，随即回提示符，
   **没有任何 `Running TESTSUITE` / `START -` 行**（零帧发送）。这三个名字恰是 `mbedtls` 组内的套件，
@@ -3831,7 +3831,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   核 selection_id 清单。**`NOT AVAILABLE` 是命令被拒，不是用例失败**，不得计入 fail 或"未覆盖"。
 - **落点**：`qsh-test-run` `ref-run-traps.md` + `ref-run-faq.md` · `apps/itest/TEST-GUIDE.md` §4。
 
-**190. 双核组两侧套件逐项全 PASS，cpu1 `itest summary` 仍把大量 logical 标 `INCOMPLETE reason=missing result`（`cpu1=pass cpu2=pass`）；组判定不可当逐项证据**（G-ITEST-PEER-RESULT-NOT-AGGREGATED，2026-11-13 实测，根因未定位）
+**190. 双核组两侧套件逐项全 PASS，cpu1 `itest summary` 仍把大量 logical 标 `INCOMPLETE reason=missing result`（`cpu1=pass cpu2=pass`）；组判定不可当逐项证据**（G-ITEST-PEER-RESULT-NOT-AGGREGATED，实测，根因未定位）
 - **形貌**（`itest run mbedtls`）：cpu1 六个套件全 PASS（`cipher 19/19`、`ecc 3/3`、`hash 7/7`、
   `mbedtls_thread_safety 1/1`、`robustness 12/12`、`rsa 4/4`）；cpu2 八个套件中七个 succeeded、
   `rsa` 4/5（`rsa4096_modexp` FAIL），收尾 `resync sent 53 case(s) pass=52 fail=1`。
@@ -3856,9 +3856,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （`run3_mbedtls_cpu*.log`、`run3_summary_after_mbedtls.log`、`run3_otbn_deleg_cpu*.log`、
   `run3_summary_after_otbn_deleg.log`）。
 
-## TRNG 熵源 pipe 阻塞（2026-11-13 登记）
+## TRNG 熵源 pipe 阻塞（登记）
 
-**191. `perf_trng::trng1_throughput` 静默永久阻塞在 `k_pipe_get(..., K_FOREVER)`（不是 fatal）⇒ 240 s 套件 deadline 锁存**（G-ITEST-TRNG1-PIPE-HANG-SILENT，2026-11-13 实测）
+**191. `perf_trng::trng1_throughput` 静默永久阻塞在 `k_pipe_get(..., K_FOREVER)`（不是 fatal）⇒ 240 s 套件 deadline 锁存**（G-ITEST-TRNG1-PIPE-HANG-SILENT，实测）
 - **形貌**：`itest run perf` 跑到 `perf_trng` 的 `trng1_throughput` 后**无断言、无异常转储**，
   240 s 后打 `TIMEOUT suite 'perf_trng' exceeded 240000 ms` + `RESET REQUIRED`（锁存处置见 **#181**）。
   GDB 停机态：`pc = arch_cpu_idle+12`、`mcause = 0x8000000b`（bit31=1 = **M 外部中断，不是异常**）、
@@ -3879,12 +3879,12 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   （驱动/模块细节）。证据 `tmp/itest_build/crypto/session_merged_20261113/`
   （`run3_perf_cpu1.log`、`gdb_hang_capture2..5.txt`）。
 
-## 平铺包 conf 覆盖平台配置（2026-11-16 登记）
+## 平铺包 conf 覆盖平台配置（登记）
 
-**192. 搬核后的平铺包 `conf/` 在 `prj.conf` 之后加载：包内遗留的 `..._OTBN_DELEGATION_SERVER=n` / `_CLIENT=n` 静默关掉平台 `=y`，依赖它的 `..._OTBN_RSA_MBOX` 在 `.config` 里连行都不出现**（G-ITEST-PACK-CONF-OVERRIDES-PLATFORM，2026-11-16 审计）
+**192. 搬核后的平铺包 `conf/` 在 `prj.conf` 之后加载：包内遗留的 `..._OTBN_DELEGATION_SERVER=n` / `_CLIENT=n` 静默关掉平台 `=y`，依赖它的 `..._OTBN_RSA_MBOX` 在 `.config` 里连行都不出现**（G-ITEST-PACK-CONF-OVERRIDES-PLATFORM，审计）
 - **形貌**：`apps/itest/crypto_test/cpu1/src/test_otbn/conf/otbn_cpu1_otbn_test.conf` 从旧单核工程原样搬入，
   仍写死 `CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER=n` 与 `_CLIENT=n`；同核 `prj.conf` 在 OTBN
-  归属调整后写 `..._DELEGATION_SERVER=y`（2026-11-16：OTBN 归 cpu1、cpu2 走代理）。构建 rc=0、无该符号
+  归属调整后写 `..._DELEGATION_SERVER=y`（OTBN 归 cpu1、cpu2 走代理）。构建 rc=0、无该符号
   相关告警，但生成的 `.config` 里该键为 `n`；`CONFIG_MBEDTLS_LINKEDSEMI_OTBN_RSA_MBOX`
   （`zephyr/soc/linkedsemi/lsqsh/otbn/Kconfig.mbedtls:141` 依赖
   `LS_OTBN_DELEGATION_CLIENT || LS_OTBN_DELEGATION_SERVER`）**整行不出现**。后果：delegation 的
@@ -3898,16 +3898,16 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   prj 未声明的键赋值（通常为追加；若值是 `=n`，本条静态判据看不到，需另查构建 `.config`）、或两处
   不同键 ⇒ 不是本条；数值型覆盖（如 `CONFIG_ZTEST_STACK_SIZE` 8192→16384）属有意覆盖，只作复核提示、
   不判 FAIL。
-- **处置**：2026-11-16 已删除该包的两条 role 开关，改由目标核 `prj.conf` 决定。同批核 `suite.yaml`
+- **处置**：已删除该包的两条 role 开关，改由目标核 `prj.conf` 决定。同批核 `suite.yaml`
   头部与 `description` 的旧核叙述（`# otbn（crypto_test / cpu2）`、"全部使用都在 cpu2"，与实际
   `core: primary` = cpu1 不符）。**搬核 checklist**：`suite.yaml` 的 `conf:`/`overlay:` 逐文件看 +
   包 conf 里每个与目标核 `prj.conf` **同键**的行逐条对值。
 - **落点**：`qsh-test-gen` §1.9 第 10 条 · `qsh-test-validate` §1.11 第 8 条（正反自测：现树 0 FAIL /
   1 WARN；恢复旧行 ⇒ 2 FAIL，`# ... is not set` 写法同样命中）。
 
-## 采集端 reader 中断（2026-11-16 登记）
+## 采集端 reader 中断（登记）
 
-**193. 采集脚本的 reader 线程在读异常时 `break` 静默退出 ⇒ 长窗口只采到命令回显与组横幅，形似"板子无输出"，实际固件仍在跑**（G-ITEST-CAPTURE-READER-DIES-MIDRUN，2026-11-16）
+**193. 采集脚本的 reader 线程在读异常时 `break` 静默退出 ⇒ 长窗口只采到命令回显与组横幅，形似"板子无输出"，实际固件仍在跑**（G-ITEST-CAPTURE-READER-DIES-MIDRUN）
 - **形貌**：mbedtls 高输出组跑满 600 s 采集窗，切片仅 **54 B**（命令回显 + 组横幅），raw 长度
   数分钟不增长，主线程照常等满超时并把 54 B 当"本轮全部输出"落盘；而**另开一个只读串口探针**
   立即读到 `START - sm4_ecb` ⇒ 板子一直在输出。
@@ -3920,7 +3920,7 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   或切片里已有 PASS/FAIL/收尾行、只是尾部缺几行 ⇒ 先按 #97 查 gdb 管道。
 - **处置**：reader 读异常必须 `close + reopen` 重连并**打印错误**后继续，禁止静默 `break`；
   报告只能写"该段证据丢失"，不得写成"板子无输出/固件挂死"。模板要求见 `qsh-test-gen` §1.5。
-- **现状（2026-11-18，O-58 已结）**：24 份 `dbg_run.py` + `common/acquire.py` 模块级
+- **现状（O-58 已结）**：24 份 `dbg_run.py` + `common/acquire.py` 模块级
   `reader()`（`run_test.py` 实际采集路径）与 `SerialCapture` 4 种 mode + `vrfy_run.py` +
   `run_precheck.py` + `app_iwdg_cpu2_test` 自带 `Capture` 均已改为「打印 + `close()` +
   `ser.open()` 原参数重连 + 0.5s 起退避（上限 5s）重试到 stop」；离线假串口仿真 5 分支 +
@@ -3928,9 +3928,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §3 第 13 条 + `ref-run-traps.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
   （`ref-gen-build-load.md`）。
 
-## 双核共享加密计算引擎（2026-11-16 登记）
+## 双核共享加密计算引擎（登记）
 
-**194. 两核同时开 mbedtls 硬件 SM4/AES ALT ⇒ 抢同一个 calc 引擎，一核 `HAL_SM4_KeyExpansion` 轮询 `INTR_RAW.KEY_END` 永不置位，整组 600 s 静默卡死**（G-ITEST-DUAL-CORE-SHARED-SM4-HANG，2026-11-16）
+**194. 两核同时开 mbedtls 硬件 SM4/AES ALT ⇒ 抢同一个 calc 引擎，一核 `HAL_SM4_KeyExpansion` 轮询 `INTR_RAW.KEY_END` 永不置位，整组 600 s 静默卡死**（G-ITEST-DUAL-CORE-SHARED-SM4-HANG）
 - **形貌**：crypto_test 双核 `mbedtls` 组同跑，cpu1 侧由 `test_perf/conf/perf.conf`（包 conf 全局生效）
   也带入了 `CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT=y`；卡死现场 GDB `PC=HAL_SM4_KeyExpansion+18`、
   `mcause=0x88000007`，无 FATAL、无超时日志。
@@ -3949,9 +3949,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-validate` §1.3（硬件引擎单核归属）· `apps/itest/crypto_test/OTBN-DISTRIBUTION.md`
   §5 第 5 条（本模块归属/数据）· `debug-knowledge` mcu `cross-core-shared-peripheral-single-owner.md`。
 
-## CMake 宏的 ARGC（2026-11-16 登记）
+## CMake 宏的 ARGC（登记）
 
-**195. CMake **宏**内 `if(ARGC GREATER N)` 不可靠 ⇒ 旧写法下 `itest_app.cmake` 的 `--packs` 从未被传入，生成器回退读 `packs.cmake` 文本；应用目录一改名就静默丢 `_dual` 栏**（G-CMAKE-MACRO-ARGC-FALSE + G-ITEST-APPID-COUPLING-DROPS-DUAL，2026-11-16 合并登记）
+**195. CMake **宏**内 `if(ARGC GREATER N)` 不可靠 ⇒ 旧写法下 `itest_app.cmake` 的 `--packs` 从未被传入，生成器回退读 `packs.cmake` 文本；应用目录一改名就静默丢 `_dual` 栏**（G-CMAKE-MACRO-ARGC-FALSE + G-ITEST-APPID-COUPLING-DROPS-DUAL，合并登记）
 - **形貌**：把 `driver_test` 复制成别名目录（如 `_var_trim`）后构建/`--check`，`_dual` 栏里的
   i2c / i3c / mbox 两半全丢；表现为某包 conf 未进、`PINCTRL_DT_DEV_CONFIG_DECLARE` 未定义等到
   编译错误，但 configure 阶段不报缺包。
@@ -3971,9 +3971,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`debug-knowledge` common `cmake-macro-argc-unreliable.md`（通用招式）·
   `qsh-test-gen` §1.9 第 11 条 · `qsh-test-validate` §1.11 第 9 条。
 
-## itest 选择面语义（2026-11-16 登记）
+## itest 选择面语义（登记）
 
-**196. `selection_id` 是"全有或全无"的逻辑组：把共享该 id 的包拆到两核单核栏 ⇒ 构建期权威表 FATAL；双核不对称启用当前不受支持**（G-ITEST-SELECTION-ID-ALL-OR-NOTHING，2026-11-16）
+**196. `selection_id` 是"全有或全无"的逻辑组：把共享该 id 的包拆到两核单核栏 ⇒ 构建期权威表 FATAL；双核不对称启用当前不受支持**（G-ITEST-SELECTION-ID-ALL-OR-NOTHING）
 - **形貌**：把 `i2c` 从 `_dual` 删掉、只在 cpu1 单核栏加 `i2c_pure_controller`（cpu2 不加），
   生成器仍按 selection_id 把 `i2c_pure_target` 装进 cpu2 计划（`tests[i2c]=true`），而 cpu2 的
   CMakeLists 只编本核列表 ⇒ 构建期权威表 FATAL「声明里的源码没有编译条目：
@@ -3989,9 +3989,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   要么**整组移出** `_dual` 并为单核测试新建独立 `selection_id`/`core`。真不对称需改框架。
 - **落点**：`qsh-test-gen` §1.9 第 12 条 · `qsh-test-validate` §1.11（注明静态门不覆盖此项）。
 
-## 烧录产物按核选择（2026-11-16 登记）
+## 烧录产物按核选择（登记）
 
-**197. 2os 烧录 cpu2 误用 `zephyr_flash_bram_xip_*_cpu2.bin` ⇒ 装载 stub 落在 cpu1 XIP SRAM 内，覆盖 cpu1 RAM，表现为两段 bootrom 序列 + `boot_cpu2: address:` 打印中途截断 + cpu2 串口 0 字节**（G-ITEST-CPU2-WRONG-ARTIFACT-BRAM-XIP，2026-11-16 人制止并纠正）
+**197. 2os 烧录 cpu2 误用 `zephyr_flash_bram_xip_*_cpu2.bin` ⇒ 装载 stub 落在 cpu1 XIP SRAM 内，覆盖 cpu1 RAM，表现为两段 bootrom 序列 + `boot_cpu2: address:` 打印中途截断 + cpu2 串口 0 字节**（G-ITEST-CPU2-WRONG-ARTIFACT-BRAM-XIP，人制止并纠正）
 - **形貌**：cpu1 控制台出现**两段 BOOTROM 序列**，`boot_cpu2: address:` 在打印中途被截断，
   第二次启动停在 `[itest] cpu1 image` 之后，无 `boot_peer` / `peer READY`，cpu2 串口 **0 字节**。
 - **机制**：同目录下并存 `zephyr_flash_*.bin` 与 `zephyr_flash_bram_xip_*.bin`；后者带装载 stub，
@@ -4008,9 +4008,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-run` §8 + `ref-xip-flash.md` + `ref-run-faq.md` · `qsh-test-gen` §1.5
   （烧录命令按核核对产物名）。
 
-## 共享模块树里的预处理损坏（2026-11-17 登记）
+## 共享模块树里的预处理损坏（登记）
 
-**198. 共享模块里被改空的 `#if defined( )` 让所有编译该文件的工程在同一行失败，报 `operator "defined" requires an identifier`；补回原标识符不改变预处理走向**（G-SHARED-TREE-EMPTY-DEFINED-PREPROC，2026-11-17 实测）
+**198. 共享模块里被改空的 `#if defined( )` 让所有编译该文件的工程在同一行失败，报 `operator "defined" requires an identifier`；补回原标识符不改变预处理走向**（G-SHARED-TREE-EMPTY-DEFINED-PREPROC，实测）
 - **形貌**：`perf_test` 构建失败，报错落在 `modules/crypto/mbedtls/library/sha256_alt.c:842`
   （`error: operator "defined" requires an identifier`），而该行源码是 `#if defined( )`；
   本轮并未改过这个文件，形似"本次新增的文件编不过"。
@@ -4033,9 +4033,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `git -C <模块仓> diff`，别按"自己的改动引发回归"排查。
 - **落点**：`qsh-test-run` §2（构建失败条目）+ `ref-run-faq.md` · 通用纪律见 KNOWN_ISSUES **#115**。
 
-## 平铺包 overlay 被平台 overlay 冲回 disabled（2026-11-18 登记）
+## 平铺包 overlay 被平台 overlay 冲回 disabled（登记）
 
-**199. 平铺包的 `status="okay"` 被后加载的平台 `app.overlay` 冲回 `disabled`；残留的包属性造成“只改了半个”的错觉，下游连锁到 Kconfig 降级 + 驱动头路径缺失**（G-ITEST-PACK-OVERLAY-CLOBBERED-BY-APP-OVERLAY，2026-11-18 实测）
+**199. 平铺包的 `status="okay"` 被后加载的平台 `app.overlay` 冲回 `disabled`；残留的包属性造成“只改了半个”的错觉，下游连锁到 Kconfig 降级 + 驱动头路径缺失**（G-ITEST-PACK-OVERLAY-CLOBBERED-BY-APP-OVERLAY，实测）
 - **形貌**：包 overlay 设 `&spif3 { cmd-* …; status="okay"; }`，最终 `<build>/zephyr/zephyr.dts` 里
   该节点是 `status="disabled"`，却带着包 overlay 的 `cmd-*` 属性；随后 `DT_HAS_..._ENABLED=n`、
   `CONFIG_SPI_FILTER_LINKEDSEMI` 从 `=y` 被降成 `n`（Kconfig warning 明示）、pfr 的
@@ -4059,9 +4059,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-gen` §1.9 第 13 条 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 第 4 条 ·
   `qsh-test-validate` §2（构建后核 `zephyr.dts` + Kconfig warning）· 同族 #81-#83。
 
-## 构建校验窗口内的并发改源（2026-11-18 登记）
+## 构建校验窗口内的并发改源（登记）
 
-**200. 只做构建验证期间源码可被并发修正 ⇒ 先启动的构建产出旧符号；判据 = 收到的修正描述与 `nm` 实际符号不符**（G-BUILD-VS-CONCURRENT-SOURCE-EDIT，2026-11-18 实测）
+**200. 只做构建验证期间源码可被并发修正 ⇒ 先启动的构建产出旧符号；判据 = 收到的修正描述与 `nm` 实际符号不符**（G-BUILD-VS-CONCURRENT-SOURCE-EDIT，实测）
 - **形貌**：任务只要求“构建验证”，构建启动后另一会话把 qspi 用例名去掉双前缀
   （`stg_stg_*` → `stg_*`、`calib_calib_*` → `calib_*`，共 34 条）；先启动的构建 ELF 里仍是旧名，
   `nm` 与收到的修正描述对不上，容易误判成“改名没生效”或“任务书描述有误”。
@@ -4078,18 +4078,18 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **落点**：`qsh-test-validate` §2「并发构建检查」补源改动面 · `qsh-test-run` §1 第 16 条 +
   `ref-run-preflight-traps.md` + §2（构建产物是快照）。
 
-## spif 的 cyclic DMA 占住 dmac1 通道（2026-11-18 登记）
+## spif 的 cyclic DMA 占住 dmac1 通道（登记）
 
-**201. `spif1/spif2` 的 cyclic DMA 只有 start 没有 stop ⇒ 跑过 `spi_spif` 后 `dmac1 ch0/ch1` 永久停在 `DW_DMA_ACTIVE`，再跑 `dma` 组失败**（G-DMA-CHANNEL-LEAKED-BY-SPIF，prot feedback §2.4 D，2026-11-18 实板上报）
+**201. `spif1/spif2` 的 cyclic DMA 只有 start 没有 stop ⇒ 跑过 `spi_spif` 后 `dmac1 ch0/ch1` 永久停在 `DW_DMA_ACTIVE`，再跑 `dma` 组失败**（G-DMA-CHANNEL-LEAKED-BY-SPIF，prot feedback §2.4 D，实板上报）
 - **形貌**：先跑 `spi_spif`（或任何把 spif 切到 master/cyclic 的用例），再跑 `dma`；`dma_config`/`dma_start` 失败或完成回调不来。反过来先 dma 后 spi 则不复现 —— `itest run all` 的组顺序恰好掩盖了它。
 - **机制**：`dmac1` 的 ch0/ch1 在 DT 里归 `spif1/spif2`；`spi_filter` 的 cyclic DMA 退出路径没有 `dma_stop`，通道保持 active；后续测试再配置同一通道即失败。
 - **判据（双向）**：正例 = 组顺序 `spi_spif → dma` 必失败、`dma → spi_spif → dma` 的第二次 dma 失败；反例 = 单跑 `dma` 通过；或换 ch2/ch3 后 `test_dma_lli_chain` 失败（说明不是通道号问题，而是通道占用）。
 - **处置**：`dma_test` 的 suite setup 里**无条件** `dma_stop(dma_dev, 0)` / `dma_stop(dma_dev, 1)` 回收（空闲通道是 no-op）；不要为绕开而换通道（ch2/ch3 会让 LLI 链用例失败）。回调只认 `id==0 || id==1`。
 - **落点**：`apps/itest/driver_test/cpu2/src/test_dma/dma_test.c`（setup + 回调）· prot feedback §2.4 D。
 
-## 平铺包的核声明与编译栏是两套真值源（2026-11-19 登记）
+## 平铺包的核声明与编译栏是两套真值源（登记）
 
-**202. `suite.yaml` 的 `core:` 与 `packs.cmake` 的本核栏各管一段、互不校验 ⇒ 包声明了本核清单里没有的核时，生成器仍按声明实例化，构建期权威表 FATAL「声明里的源码没有编译条目」，包 conf 也一并被带进那个核**（G-ITEST-PACK-CORE-DECLARED-VS-COMPILED，2026-11-18 实测）
+**202. `suite.yaml` 的 `core:` 与 `packs.cmake` 的本核栏各管一段、互不校验 ⇒ 包声明了本核清单里没有的核时，生成器仍按声明实例化，构建期权威表 FATAL「声明里的源码没有编译条目」，包 conf 也一并被带进那个核**（G-ITEST-PACK-CORE-DECLARED-VS-COMPILED，实测）
 
 - **形貌**：`test_mbedtls/suite.yaml` 声明 `core: [primary, secondary]`，而 `DRIVER_TEST_PACKS_cpu2` 未列该包；cpu1 正常、cpu2 先挂 —— 权威表按 9 个源文件在 cpu2 `compile_commands.json` 找不到编译条目 → FATAL。
   同一实例化还把包 `conf/mbedtls.conf` 的 `CONFIG_ENTROPY_GENERATOR=y` 带进 cpu2，而 cpu2 的 DT chosen 没有 `zephyr,entropy`（只有 cpu1 `app.overlay` 有）⇒ `random_entropy_device.c:13` 编译失败。
@@ -4101,9 +4101,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **处置**：`core:` 只写它真正参与编译的核；迁移/合并时两处一起改。只有"同一源码树故意在两核各编一份"的多核模板才声明两个角色，且两核栏都要列出。
 - **落点**：`qsh-test-gen` §1.9 第 14 条 · `qsh-test-validate` §1.11 第 10 条 · `qsh-test-run` `ref-run-faq.md`。
 
-## 对核静态候选在"全条件编译"套件上坍缩成 `'*'`（2026-11-19 登记）
+## 对核静态候选在"全条件编译"套件上坍缩成 `'*'`（登记）
 
-**203. 默认 `--peer-static` 只把对核包静态枚举成候选；对核包若有用例全在 `#if CONFIG_*` 内，静态枚举为空 ⇒ 只合成 `'*'` 候选，运行期真实 inventory 与它对不上 ⇒ `case_active=false`，整组从 `itest list` / `run all` 静默消失**（G-ITEST-PEER-REG-OFF-DROPS-CONDITIONAL-GROUP，2026-11-18 实测）
+**203. 默认 `--peer-static` 只把对核包静态枚举成候选；对核包若有用例全在 `#if CONFIG_*` 内，静态枚举为空 ⇒ 只合成 `'*'` 候选，运行期真实 inventory 与它对不上 ⇒ `case_active=false`，整组从 `itest list` / `run all` 静默消失**（G-ITEST-PEER-REG-OFF-DROPS-CONDITIONAL-GROUP，实测）
 
 - **形貌**：cpu1 默认 `ITEST_USE_PEER_REGISTRATION=OFF`（`itest_app.cmake` 传 `--peer-static`）。`itest list` 22 组、cpu2 `peer inventory: 265 case(s)` 都正常，唯独 `crypto_api` 组不存在 —— 不报 `NOT ENABLED`，只是整组没了（cpu2 运行期该包是 45 条真实 case_id，构建期候选是 5 条 `'*'`）。
 - **机制**：构建期候选 ID 与运行期真实 ID 是两条生成路径，在"条件编译用例"上分叉。运行期协商按 case_id 求交，合成 `'*'` 不是任何真实 id ⇒ 该组全部被裁掉。
@@ -4114,9 +4114,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   **缺对核登记不会报错、只会回退静态候选**（`cli.py` `_run_tables`：文件不存在 ⇒ `peer_why` 走候选路径）⇒ 顺序做错时形貌与未开该 option 完全相同，别以为"开了 option 就有效"。
 - **落点**：`qsh-test-run` §2（构建入口）+ `ref-run-faq.md` · `qsh-test-validate` §1.11「计数口径」· `qsh-test-gen` §1.9 第 2 条旁注。
 
-## 平铺包并核后的 cpu2 ROM 预算（2026-11-19 登记）
+## 平铺包并核后的 cpu2 ROM 预算（登记）
 
-**204. 把 crypto_api / otbn_deleg 并入 cpu2 后镜像超板级 `sram_ro` 384 KiB ⇒ 链接报 `region 'ROM' overflowed`，随后成片的 `R_RISCV_GPREL_I truncated` 只是布局溢出连锁，不是代码/重定位问题**（G-ITEST-CPU2-SRAM_RO-OVERFLOW，2026-11-18 实测，当日已解）
+**204. 把 crypto_api / otbn_deleg 并入 cpu2 后镜像超板级 `sram_ro` 384 KiB ⇒ 链接报 `region 'ROM' overflowed`，随后成片的 `R_RISCV_GPREL_I truncated` 只是布局溢出连锁，不是代码/重定位问题**（G-ITEST-CPU2-SRAM_RO-OVERFLOW，实测，当日已解）
 
 - **形貌**：`zephyr_pre0.elf` 链接报 `section 'rodata' will not fit in region 'ROM'` + `region 'ROM' overflowed by 16384 bytes`；紧接着 i2cf 一批 `R_RISCV_GPREL_I truncated`。
 - **机制**：cpu2 板级 `SRAM_RO_SIZE=384K`（`0x10000000..0x10060000`，不是 SRAM 上界 `0x100be000`）；旧 cpu2 bin 323840 B≈316 KiB、余量约 68 KiB，并入 6 个套件后超出。
@@ -4127,9 +4127,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   **并入包前先按 `budget.rom_kb` + 旧镜像余量核预算**，别等链接期。
 - **落点**：`qsh-test-gen` §1.9 第 15 条 · `qsh-test-run` `ref-run-faq.md`（构建失败行）· 预算数值随 cpu2 `app.overlay` 演进。
 
-## 跨核 DMAC 完成位被对核 ISR 清走（2026-11-24 登记）
+## 跨核 DMAC 完成位被对核 ISR 清走（登记）
 
-**205. 2os 下对侧核只是把 `dmac2` 设成 `okay`（哪怕该核一笔 DMA 都没有）就会挂上控制器中断；DW DMA 的 ISR 一次读清「控制器全局」的 `DW_STATUS_TFR`，把 owner 核在途通道的完成位一并吃掉 ⇒ owner 核的 DMA 传输永远等不到回调，报 `-116` / `DMA RX timeout`**（G-DMAC2-ISR-SWALLOWS-PEER-TFR，2026-11-24 实测，同日已修）
+**205. 2os 下对侧核只是把 `dmac2` 设成 `okay`（哪怕该核一笔 DMA 都没有）就会挂上控制器中断；DW DMA 的 ISR 一次读清「控制器全局」的 `DW_STATUS_TFR`，把 owner 核在途通道的完成位一并吃掉 ⇒ owner 核的 DMA 传输永远等不到回调，报 `-116` / `DMA RX timeout`**（G-DMAC2-ISR-SWALLOWS-PEER-TFR，实测，同日已修）
 
 - **形貌**：2os（cpu1 XIP + cpu2 RAM 同时运行）下 cpu2 的 spif3→spi4 DW-SPI flash 读**一律**失败：
   `spi_dw.c` 打 `DMA RX timeout`（`K_MSEC` 10 s）⇒ 上层 `-116`。同轮的 cpu2 硬件 sha256/sm3 ALT
@@ -4169,9 +4169,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
   `qsh-test-run` `ref-run-faq.md` + §6 触发词 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 第 2 条
   （2os 限定）· `projects/perf_test/tests/COVERAGE.md` §判定与限制。
 
-## 启动看门狗 / 长用例周期复位（2026-11-24 登记）
+## 启动看门狗 / 长用例周期复位（登记）
 
-**206. bootrom 在 Zephyr 启动前已使能 `SEC_IWDG`（32 s）；长用例每 ~32 s 被静默复位、套件从头重跑，看起来像"跑不完 / 卡死"**（G-BOOTROM-SEC-IWDG-32S-RESETS-LONG-CASES，2026-11-23 实测，当日已修）
+**206. bootrom 在 Zephyr 启动前已使能 `SEC_IWDG`（32 s）；长用例每 ~32 s 被静默复位、套件从头重跑，看起来像"跑不完 / 卡死"**（G-BOOTROM-SEC-IWDG-32S-RESETS-LONG-CASES，实测，当日已修）
 
 - **形貌**：较长用例（实测 `case_otbn_xip` / `case_default`）在 900 s 采集窗内**永远等不到** `PROJECT EXECUTION`；串口周期性出现 bootrom 头（OTP dump / `flash reset` / `Xip started`）与 `SEC_IWDG Open, time : 32`，每次重启后测试列表**从头开始**。极易被读成"固件中途挂死"或"采集窗太短"。
 - **机制**：复位来自 **bootrom**，不是 Zephyr 驱动 —— bootrom 在跳转应用前打开 `SEC_IWDG`，Zephyr 侧不喂狗 ⇒ 约 32 s 后整芯片复位。与 #100 的"标称 2 s、实际 ~34 s"是**两个不同来源**：那条是应用主动装狗后的复位延迟，本条是 bootrom 遗留的看门狗在复位**整个用例**。
@@ -4183,9 +4183,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **实测**：修复后 `case_otbn_xip` 32/32、`case_default` cpu1 32/32 一次跑完。
 - **落点**：`qsh-test-run` §1 第 27 条 + `ref-run-faq.md` · `qsh-test-compare` §2（"周期性重启"归因）· `projects/perf_test/tests/COVERAGE.md`。
 
-## XIP flash 容量误声明 / addr4b（2026-11-24 登记）
+## XIP flash 容量误声明 / addr4b（登记）
 
-**207. 板级 dts 把 `flash1` 声明成 32 MB（>16 MB）⇒ 驱动启用 4 字节地址，`boot_cpu2()` 用间接读拿到的镜像头是错的 ⇒ 2os cpu1 XIP 下 cpu2 不启动；GDB 直读 XIP 映射却能读到正确 header**（G-CPU1-XIP-FLASH1-32MB-4B-ADDR，2026-11-23 实测，当日已修）
+**207. 板级 dts 把 `flash1` 声明成 32 MB（>16 MB）⇒ 驱动启用 4 字节地址，`boot_cpu2()` 用间接读拿到的镜像头是错的 ⇒ 2os cpu1 XIP 下 cpu2 不启动；GDB 直读 XIP 映射却能读到正确 header**（G-CPU1-XIP-FLASH1-32MB-4B-ADDR，实测，当日已修）
 
 - **形貌**：2os（cpu1 XIP + cpu2 RAM）启动后 cpu2 串口 0 B；cpu1 打 `boot_cpu2: test_word fail` / `rc=-22`。用 GDB 直接读 XIP 映射 `0x08100000` 能看到正确的 `test_word` / `offset` / `exe_addr` ⇒ **不是烧录问题**。
 - **机制**：`ed217` 树 `lsqsh_evb_cpu1.dts` 的 `flash1` 是 `reg = <0x8000000 DT_SIZE_M(32)>`（板上 NOR 实际 4 MB）。容量 >16 MB 使 LS flash 驱动走 `addr4b=true`，间接读改为发 4 字节地址（`0xEC`）；`boot_cpu2()` 通过 `flash_read(offset = cpu2_boot_addr - CACHE1_ADDR)` 读 `0x08100000` 的镜像头时拿到错误数据。2os **RAM** overlay 已显式 `&flash1 { reg = <0x08000000 DT_SIZE_M(4)>; };`，**XIP** overlay 容易漏 ⇒ 只有 XIP 组合中招。
@@ -4195,9 +4195,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **同族/关联**：#67（容量证据只有 `flash1` reg，4 MiB；分区表不能当容量证据）· #162/#164（`boot_cpu2` / 双 XIP 形貌）· `qsh-test-run` §8。
 - **落点**：`qsh-test-run` `ref-xip-flash.md` + `ref-run-faq.md` · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 · `projects/perf_test/tests/COVERAGE.md`。
 
-## 构建树缓存 / `ZEPHYR_BASE`（2026-11-24 登记）
+## 构建树缓存 / `ZEPHYR_BASE`（登记）
 
-**208. `CMakeCache.txt` 把 `ZEPHYR_BASE` 固化成旧树：改了主树驱动再"重新测"，`-p auto` 增量构建仍编旧树，产出与改动前逐字节相同且零告警**（G-BUILD-CACHED-ZEPHYR_BASE-STALE-TREE，2026-11-24 实测）
+**208. `CMakeCache.txt` 把 `ZEPHYR_BASE` 固化成旧树：改了主树驱动再"重新测"，`-p auto` 增量构建仍编旧树，产出与改动前逐字节相同且零告警**（G-BUILD-CACHED-ZEPHYR_BASE-STALE-TREE，实测）
 
 - **形貌**：在主树改了驱动/配置后重测，性能数值与改动前**逐字节相同**、构建零告警 ⇒ 极易被读成"改动无效"。
 - **实测**：`projects/perf_test/tests/case_hw_ram/build/CMakeCache.txt` 原为 `ZEPHYR_BASE:PATH=D:/zephyr4_0/.zephyr_ed217`（12:40 的旧构建）。本次 shell **未设** `ZEPHYR_BASE`，west 工作区 `.west/config` 的 `[zephyr] base = zephyr`（主树），但 `run_test.py` 单核路径的 `build_progress="auto"` 沿用缓存里的旧树。只有 `west build -p always` pristine 重建才把该行改回 `D:/zephyr4_0/zephyr`。
@@ -4210,9 +4210,9 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **与 #177 的区别**：#177 是**工程目录改名**后 pristine 删不到旧路径、配置阶段**报错**；本条**不报错**，静默复用旧树。与 #169 的 `-p` 语义相关。
 - **落点**：`qsh-test-run` §2 + `ref-run-faq.md`。
 
-## DW DMA 2.20A：通道号即握手接口（2026-11-24 登记）
+## DW DMA 2.20A：通道号即握手接口（登记）
 
-**209. `CONFIG_DMA_DW_2_20A=y` 时 DW DMA 用通道号当硬件握手接口号，DTS `dmas` 第三格被忽略；换一个不对应的通道后"写/擦正常、读恒超时"**（G-DMA-DW-2.20A-CHANNEL-IS-HANDSHAKE，2026-11-24 实测）
+**209. `CONFIG_DMA_DW_2_20A=y` 时 DW DMA 用通道号当硬件握手接口号，DTS `dmas` 第三格被忽略；换一个不对应的通道后"写/擦正常、读恒超时"**（G-DMA-DW-2.20A-CHANNEL-IS-HANDSHAKE，实测）
 
 - **形貌**：spi4 的 DMA 通道从 6 改到 5 后，写/擦 PASS，读 1 KB 以上稳定 `E: DMA RX timeout` / `spi_nor_op_exec op ebh ret=-116`；换回 6（参考 `spi_spif_test` 配置）后写正常。失败后通道留在 ACTIVE，下一项报 `-16`，并级联 `dmac2 ch7`（SHA）`channel 7 must be inactive`。
 - **机制**：本树 `dmac2` compatible 为 `snps,designware-dma-2.20a` 且 `CONFIG_DMA_DW_2_20A=y`；`dma_dw_common.c` 的 2.20A 分支用 `DW_CFGH_SRC(channel)` / `DW_CFGH_DST(channel)`（实测 `:379-381`、`:409-411`）⇒ **硬件握手接口号 = DMA 通道号**。DTS `dmas` 第三格（`DMA_SPI4_RX/TX` = 165/166）只在**非** 2.20A 分支作为 `cfg->dma_slot` 使用（`:387` / `:417`）⇒ 2.20A 下**被忽略**。
@@ -4221,13 +4221,43 @@ gdb `load` 仅 **4s**（写包提速已生效）。
 - **同族**：#205（同一块 dmac2 的跨核 ISR 读清，形貌也是读 `-116`，但根因不同）· #182（通道停在 ACTIVE 后级联）· #201（spif cyclic DMA 不 `stop` 占住通道）。
 - **落点**：`debug-knowledge` common `dma-channel-number-doubles-as-handshake.md` · `qsh-test-run` `ref-run-faq.md` + §6 触发词 · `qsh-test-gen` `ref-gen-board-overlays.md` §1.8 · `projects/perf_test/tests/COVERAGE.md`。
 
-## 测试工程时钟 hook（2026-11-30 登记）
+## 测试工程时钟 hook（登记）
 
-**210. zephyr `35475a9` 后外设时钟改由弱函数 `soc_peripheral_clock_init_hook()` 负责；测试工程没提供强覆盖时，crypto HW ALT 会 busy-wait 死等**（G-TEST-APP-MISSING-CLOCKS-HOOK，2026-11-30 实测）
+**210. zephyr `35475a9` 后外设时钟改由弱函数 `soc_peripheral_clock_init_hook()` 负责；测试工程没提供强覆盖时，crypto HW ALT 会 busy-wait 死等**（G-TEST-APP-MISSING-CLOCKS-HOOK，实测）
 
 - **形貌**：`projects/mbedtls_test` 的 `case_all_on_max` 裸跑 `run_test.py --skip-build` 卡在 `START - aes128_cbc`，300s 无 token 触发 early stop，报告 0/73（实为**串口逐项证据缺失**，不是测试失败）。GDB 现场：PC 在 `modules/crypto/mbedtls/library/aes_alt.c:249` 的 `while (REG_FIELD_RD(LSCRYPT->SR, CRYPT_AESRIF) == 0);`。
 - **判据（双向）**：正例 = `PD_CPU_CLKG1 (0x40022014)` 的 CRYPT bit4 = 0（实测 `0xc00000c0`）+ LSCRYPT `CR/SR/ICFR` 读回 0；反例 = 同一 ELF 在 `continue` 前补齐时钟后串口 73/73 PASS。注意现场 `mcause=0x88000007` 是残留 timer IRQ、**不是 fault**，别按 store access fault 误判。
-- **机制**：zephyr commit `35475a9`（2026-11-25）把 SHA256/SHA512/SM4/AES256 时钟准备从 `soc/linkedsemi/lsqsh/soc.c` 移到弱函数 `soc_peripheral_clock_init_hook()`；`apps/itest` 与 `perf_test` 已有 `soc_clock_hook.c` 强覆盖，`mbedtls_test` 没有。**这是测试工程侧没做好，不是 zephyr 代码缺口**；同类 hook 早已存在，但没同步到跨会话记录，导致裸跑才暴露。
-- **处置/决定（2026-11-30 用户裁定）**：该 mbedtls 测试非长期留存（TPM 场景验证），**不修**测试工程、不新增 hook，只做记录。复跑时可在 `continue` 前注入与 itest glue 相同的寄存器序列（CRYPT/CALC_SHA/CALC_SM4/SHA512/TRNG，时钟 off→reset 翻转→on），被测 ELF sha256 不变；现成脚本见 workflow 任务 `2026-11-30-mbedtls-thread-init-order-fix` 的 `tmp_work/.../log/tc04_run_with_clock.py`。
+- **机制**：zephyr commit `35475a9`把 SHA256/SHA512/SM4/AES256 时钟准备从 `soc/linkedsemi/lsqsh/soc.c` 移到弱函数 `soc_peripheral_clock_init_hook()`；`apps/itest` 与 `perf_test` 已有 `soc_clock_hook.c` 强覆盖，`mbedtls_test` 没有。**这是测试工程侧没做好，不是 zephyr 代码缺口**；同类 hook 早已存在，但没同步到跨会话记录，导致裸跑才暴露。
+- **处置/决定（用户裁定）**：该 mbedtls 测试非长期留存（TPM 场景验证），**不修**测试工程、不新增 hook，只做记录。复跑时可在 `continue` 前注入与 itest glue 相同的寄存器序列（CRYPT/CALC_SHA/CALC_SM4/SHA512/TRNG，时钟 off→reset 翻转→on），被测 ELF sha256 不变；现成脚本见 workflow 任务 `2026-11-30-mbedtls-thread-init-order-fix` 的 `tmp_work/.../log/tc04_run_with_clock.py`。
 - **若转长期回归**：照抄 `apps/itest/driver_test/cpu1/src/glue/soc_clock_hook.c` 给 `cpu1_mbedtls_test` 补强覆盖；之后 `run_test.py` 裸跑可正常通过。同类工程（任何 1os、用 crypto HW 的自建 app）也应先核这一点。
 - **落点**：本任务 `round-2/notes.md`；`projects/mbedtls_test/tests/COVERAGE.md` 待补（本次不修测试工程，仅登记）。
+
+## i2cf 片内 target 0x33 间歇不可达（登记）
+
+**211. i2cf 片内 target `0x33` 间歇不被应答：`EM_PRESCAN downstream_count=1`、`0x33` 读写 `-5`，而片内寄存器全对；同方法烧回旧镜像仍复现 ⇒ 非源码回归、非 pinmux 错，属接线 / 从机使能 / 外部器件侧**（G-I2CF-0X33-UNREACHABLE-REPRO-ON-OLD-IMAGE / G-I2CF-TARGET-NOACK-IS-WIRING / G-I2C3-PINMUX-CORRECT-FUNC-INDEX-NAMING / G-I2CF-TARGET-0X33-ABSENT-PATCH-NOOP，实测）
+
+- **形貌**：`itest run i2cf` 中 `EM_PRESCAN downstream_count=1`（无 `0x33`）、addr `0x33` wr/rd=`-5`，4 个 FAIL 断言；boot 有 `on-chip i2c target registered: eeprom@33 @0x33`。片内 target 状态全对：`OAR1=0x8066`（地址已编程）、`CR1.PE=1`、`IVS=0x8`（ADDR 中断使能；该 IP 的 IER 是写 1 读 0 型，读回 0 属正常）、`IO_FUNC[1]` bit31/bit30=1（PB15/PB14 已复用 I2C3）、时钟门控 bit22=1。
+- **A/B 归属**：把已知 PASS（`itest run all` 顺序）的旧镜像按核核对后烧回、冷启动**只单跑** `itest run i2cf`，新旧镜像 **15/19 FAIL 逐项相同**，且 4 个 FAIL 断言与当前镜像逐项一致 ⇒ 该 FAIL **不是**当前源码回归；历史 19/19 出自 `itest run all` 顺序 ⇒ 属板子 / 环境或 run-context。排查 i2cf `0x33` 不可达先做此 A/B，别先怀疑被测源码。
+- **pinmux 排除**：只读 `IO_FUNC[0..3]` word = `0x17 / 0xC0120000 / 0x50000 / 0x0` ⇒ PB15/PB14 **只在 `IO_FUNC[1]` 置位**、无其它 func 冲突。源码 `I2C3_*_FUNC2_*` 名字里的 "FUNC2" 是 **`PINMUX_FUNC2=1`**（`per_func_mux_type.h`）⇒ 写 **`IO_FUNC[1]`**（`0x400610A0`），**不是 `IO_FUNC[2]`**（`0x400610C0`）；`GEN_PINMUX(FUNC,PIN)=(FUNC<<8)|PIN|(1<<15)` 得 `0x811f/0x811e` 与 DTS 一致 ⇒ **复用正确，`0x33` 不应答与 pinmux 无关**。判据 = 读 4 个 word 只认 bit30/31 + 源码 func 常量，别把 "FUNC2" 当 `IO_FUNC` 下标。
+- **判据/处置**：硬件写监视点对 MMIO 可用（`HWWP=3`）；五项片内寄存器全绿仍**间歇**失败、且同一二进制旧镜像复跑同样失败 ⇒ **先查/重插 i2c3(从机) 与 i2cf4 下游之间的跳线、看波形**，不要继续改固件 / 再编排版本。重接后即复测。
+- **补丁无效的判据（G-I2CF-TARGET-0X33-ABSENT-PATCH-NOOP）**：针对"首笔被吞 / ISR 残留 pending"的测试侧恢复补丁（`i2cf_reset_all` 补 `INTR_CLR` 清 pending、判定前热身笔 + 每地址最多 3 次重试、`ZTEST_SUITE` after 钩子消 residue）**确已编进镜像**（目标 `obj` 重编、flash bin sha 变化），冷启动连跑两次仍 **15/19 FAIL**：`EM_PRESCAN downstream_count=1`（`0x33` 不在位）、`0x33` wr/rd 均 `-5`，且 4 个失败项（`enum_matrix` / `filter_blocks_nonwhitelist` / `filter_passthrough_whitelist` / `master_eeprom_rw`）与补丁前基线**逐项相同** ⇒ "首笔被吞 / residue" 假设**未获证据**；`-5`=`-EIO` 指向片内 target 实际无响应，而非首笔丢失。处置 = 不在固件侧重复补丁，按上一条回接线 / 从机使能 / 外部器件侧。
+- **关联/落点**：#110 / #111 / #112（i2cf 历史）、#178；方法 `qsh-debug` §6 写监视点 + `embedded-debug` §2.0；pinmux 机制 `debug-knowledge` mcu `io-func-index-vs-func-suffix-number.md`；执行侧 `qsh-test-run` `ref-run-faq.md`；归因侧 `qsh-test-compare` §2（补丁无效判定）+ `ref-compare-diff.md` 第 23 条。
+
+## APB TRNG0 输出偏置（登记）
+
+**212. `trng0` 的 APB monobit ones 稳定 ~64%（门限 46–54%），同轮 `trng1` 正常；根因 = zephyr commit `3e7f982` 改了 APB RO 配置**（G-TRNG0-APB-RO-BIASED，登记 / 复现）
+
+- **形貌**：`trng0/apb_monobit_8k` ones≈64%（三次复跑 64.68 / 64.55 / 64.09 一致；810/B2 板复现 `ones=42122, percent=64.27`，门限 `[30146,35389]`），而同轮 `trng1` 的 `monobit_8k` 50.04% PASS ⇒ 隔离在 **APB TRNG0 路径**。
+- **机制**：zephyr commit `3e7f982`（"Optimize the apb trng code…"）把 `CFG_RO_SEL_OPT 0x1→0xF000`、`CFG_RO0/1_DLY_SEL 0x10000→0x1/0x2`（`drivers/entropy/entropy_ls_apb_trng.c`）⇒ APB RO 输出偏置；该驱动此后无改动。
+- **判据（双向）**：正例 = ~64% vs 50%、可复现、**另一路正常** ⇒ 驱动/硬件路径；反例 = 两路同时偏 / 值随机波动大 ⇒ 按噪声或门限查。处置 = 查该 commit / 驱动配置，**不放宽用例门限**。
+- **落点**：`qsh-test-compare` §2 · `qsh-test-run` `ref-run-faq.md`（TRNG 偏置一行）。
+
+## 静态线程栈顶进 SHMEM 基址，PMP 保护区挡住启动期 SHMEM 写（登记）
+
+**213. `z_interrupt_stacks` 被链接到 DT `share_memory` 基址；PMP 对该栈基址配 locked 保护区，启动早期写 SHMEM（ADC trim）落进保护区 ⇒ store access fault、控制台未起**（G-SHMEM-STACK-PMP-COLLISION，实测）
+
+- **形貌**：`case_all_on_max` 启动即静默（串口 0 字节、无 `ZT_BOOT`）；GDB 断 `z_riscv_fatal_error` 得 `mcause=0x30000007`（store access fault）、`mepc=HAL_OTP_Read`（`ls_hal_otp_ctrl.c:205`）、`mtval=0x100be011`，调用链 `z_cstart → soc_early_init_hook:641 → HAL_OTP_Read(0xc, LS_SHARED_ADC_TRIM_ADDR, 12)`。
+- **根因**：该镜像 `z_interrupt_stacks` 被链到 `0x100be000`（= DT `share_memory` 基址），PMP 为栈基址配 locked 保护区 `0x100BE000–0x100BE280`（`pmpcfg0=0x88008f00`、`pmpaddr2=0x402f800`、`pmpaddr3=0x402f8a0`）⇒ 写 SHMEM+0x10 落保护区 → 启动早期访问异常。属**布局缺陷**，不是用例失败。
+- **判据**：`readelf -sW` 取 `z_interrupt_stacks` 与本次 `<build>/zephyr.dts` 的 `share_memory` 基址比较，相等即命中；同板其它 case 栈基址不同、均能启动。
+- **处置（构建/链接唯一入口）**：`share_memory` 区必须从 noinit/栈分配中**排除**（链接脚本 carveout 或缩栈）；新增静态线程栈后先查 map，`z_interrupt_stacks` / `z_main_stack` 不能落在 SHMEM / MBOX carveout。启动静默判据旁注见 `qsh-test-run` `ref-run-traps.md`。
+- **关联**：记忆 `qsh-noinit-stack-into-shmem.md`；地址表须按本次构建 dts `debug-knowledge` zephyr `pmp-iopmp-address-table-must-match-build-dts.md`。

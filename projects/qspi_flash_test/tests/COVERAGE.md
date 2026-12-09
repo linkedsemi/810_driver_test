@@ -16,7 +16,7 @@
     `spi_nor_enter_qpi_mode()` 不会被调用。
   - **4 字节地址**：容量 32 MiB > 16 MiB ⇒ `spi_nor_multi_dev.c:2676` 使能 4 字节
     地址模式 ⇒ flash 层存储访问一律 `addr_len = 4`（`:1380`）。
-  - ⇒ 所有 raw 存储读/写必须 `addr_len = 4`（TRIAGE_QSPI_SPIF_2026-09-18.md
+  - ⇒ 所有 raw 存储读/写必须 `addr_len = 4`（TRIAGE_QSPI_SPIF_ .md
     §1.1 Q1 的结论方向正确，但其"上电即进 QPI"的机制描述**有误**，已按上述更正）。
 - 状态口径：`⬜` = 未实测（P2 阶段只做「生成 + 编译通过 + 合规自检」，
   烧录/采集/判定统一推迟到 P6，见 roadmap §4「执行模式」）；
@@ -45,14 +45,14 @@
 | read_past_end_rejected | `spi_nor_read` 的 `addr + size > flash_size` 检查 | 异常参数 | `-EINVAL` | `spi_nor_multi_dev.c:1386-1389` | ⬜ |
 | write_past_end_rejected | `spi_nor_write` 的 `size + addr > flash_size` 检查 | 异常参数 | `-EINVAL` | `spi_nor_multi_dev.c:1477-1480` | ⬜ |
 | stg_cmd_wren_ok | `stg_transceive` → `addr_len==0 && data_len==0` → `stg_cmd` | 功能通路 | ret==0 | `qspi_ls.c:1208-1211` | ⬜ |
-| raw_read_1_1_1_ok | `stg_wire_cfg_fill` `JESD216_MODE_111` 读分支 + `stg_mem_read` | 功能通路 | ret==0；回读内容一致（**raw 读须与运行态一致：`MODE_111` + `0x03` + `addr_len=4`**） | `qspi_ls.c:206-225`；`addr_len` 由器件 4 字节地址态决定（见顶部「器件运行态」），见 TRIAGE_QSPI_SPIF_2026-09-18.md §1.1 Q1 | ⬜ |
+| raw_read_1_1_1_ok | `stg_wire_cfg_fill` `JESD216_MODE_111` 读分支 + `stg_mem_read` | 功能通路 | ret==0；回读内容一致（**raw 读须与运行态一致：`MODE_111` + `0x03` + `addr_len=4`**） | `qspi_ls.c:206-225`；`addr_len` 由器件 4 字节地址态决定（见顶部「器件运行态」），见 TRIAGE_QSPI_SPIF_ .md §1.1 Q1 | ⬜ |
 | raw_read_1_1_4_ok | `stg_wire_cfg_fill` `JESD216_MODE_114` 读分支（含 dummy） | 功能通路 | ret==0 | `qspi_ls.c:333-354` | ⬜ |
 | raw_read_1_4_4_ok | `stg_wire_cfg_fill` `JESD216_MODE_144` 读分支（mode_clocks=2 + wait） | 功能通路 | ret==0 | `qspi_ls.c:356-401` | ⬜ |
 | mode_222_rejected | `stg_wire_cfg_fill` 落 `default:`（MODE_222 未实现） | 异常参数 | `-EINVAL` | `qspi_ls.c:403-406` **钉住驱动缺口**（roadmap §5.2 qspi#1） | ⚠ |
 | stg_write_len_4096_accepted | `stg_mem_write` → `stg_cfg_set_dat` 的 4096 上限**边界内** | 边界长度 | ret==0 | `qspi_ls.c:172-176`（`len > 4096` 才拒） | ⬜ |
 | stg_write_len_4097_rejected | `stg_mem_write` → `stg_cfg_set_dat` 的 4096 上限**越界** | 边界长度 | `-EINVAL` | `qspi_ls.c:172-176` + `:1181-1195` | ⬜ |
 | stg_reg_read_len_4097_rejected | `stg_reg_read` → `stg_cfg_set_dat` 同一上限（寄存器读路径） | 边界长度 | `-EINVAL` | `qspi_ls.c:172-176` + `:1093-1105` | ⬜ |
-| stg_read_chunked_over_4096 | `stg_mem_read` 的 4096 切块循环 + 地址递增 | 边界长度 | ret==0；8192 B 逐字节一致（**同 `raw_read_1_1_1_ok`：`addr_len=4`**，切块逻辑本身与地址长度无关） | `qspi_ls.c:1147-1180`；见 TRIAGE_QSPI_SPIF_2026-09-18.md §1.1 Q2 | ⬜ |
+| stg_read_chunked_over_4096 | `stg_mem_read` 的 4096 切块循环 + 地址递增 | 边界长度 | ret==0；8192 B 逐字节一致（**同 `raw_read_1_1_1_ok`：`addr_len=4`**，切块逻辑本身与地址长度无关） | `qspi_ls.c:1147-1180`；见 TRIAGE_QSPI_SPIF_ .md §1.1 Q2 | ⬜ |
 | spi_transceive_notsup | `qspi_ls_transceive`（`spi_driver_api.transceive`） | 异常参数 | `-ENOTSUP` | `qspi_ls.c:1281-1292`（roadmap §5.2 qspi#3） | ⬜ |
 | calib_status_null | `qspi_timing_calibration_status(NULL)` | 异常参数 | `-EINVAL` | `qspi_ls.c:1065-1075` | ⬜ |
 | calib_status_expected | `qspi_ls_timing_calibration` 的 `timing_calibration_disabled` 早退 / 正常成功分支 | 功能通路 | case_default → `SUCCESS(1)`；case_no_calib → `UNUSED(0)` | `qspi_ls.c:952-967, 1030-1039` | ⬜ |

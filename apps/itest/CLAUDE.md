@@ -57,7 +57,7 @@
 
 > 在 810 仓库根（即 `apps/itest` 所在仓库的根，含 `projects/` 的那一层）执行。
 > 命令不依赖调用者的当前目录：先 `cd` 到 git 顶层。`<last_release_date>` = 上一版交付日期，
-> 当前上一版 = **2026-11-18**（版本号见 `VERSION` 与 `CHANGELOG.md`）。
+> 当前上一版 = （版本号见 `VERSION` 与 `CHANGELOG.md`）。
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"   # 810 仓库根（含 projects/）
@@ -88,7 +88,7 @@ git log --since=2026-11-18 --diff-filter=A --name-only -- projects/
 4. **交用户确认**后，才在 `apps/itest/driver_test` 落实现（加包 / 改包 / 不动）。
 5. 不得有"未处理"项——每个候选必须落在 并入 / 压缩并入 / 不并入 之一。
 
-> 自证：本流程在 2026-11-27 版本上实跑过，产出与
+> 自证：本流程在 版本上实跑过，产出与
 > `docs/releases/2026-11-27/ITEST覆盖与裁剪-2026-11-27.md` 的候选集一致（见该文 §1）。
 
 ## §4 版本与发布

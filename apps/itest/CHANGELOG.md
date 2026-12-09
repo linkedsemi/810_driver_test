@@ -4,39 +4,41 @@
 发布检查单见 [`framework/docs/RELEASE.md`](framework/docs/RELEASE.md)。
 两核套件/用例计数以构建期 `registration.json` 为准。
 
-## [1.1.2] - 2026-12-01
+## [1.1.2] - 
 
 > 两核计数：cpu1 **30 套件 / 324 用例**、cpu2 **71 / 263 用例**（registration.json）。
 > 本版只改装配口径与测试侧恢复，未改任何判据/阈值。
 
-> 板级实测（2026-12-01，冷启动一次 `run all`）：**pass=21 fail=1 incomplete=0 not run=3**；
+> 板级实测（冷启动一次 `run all`）：**pass=21 fail=1 incomplete=0 not run=3**；
 > 唯一 FAIL 仍是 `trng0/apb_monobit_8k`（B2）；`otbn_deleg` 组为 PASS（不再 INCOMPLETE）；`i2cf` 19/19。
 ### 变更
 
+- **交付包**：`docs/releases/2026-12-01/itest_handoff-v1.1.2-2026-12-01.zip` + `.sha256`
+  （sha256 以同名 `.sha256` 为准；包内文档不内嵌包哈希）。
 - **角色专属用例不再注册**（按 prot FEEDBACK-FINAL §3）：本核没有的角色/后端用例改为 `#if` 整条不编译，
   不再以 `ztest_test_skip()` 进入验收汇总。cpu1 裁掉 13 条（`otbn_slot` s08/s10/s11/s13–s18、`otbn_deleg` r04/r90、
   后端类 t16d/t90）、cpu2 裁掉 2 条（`otbn_slot` s04/s09）。⇒ `otbn_deleg` 组按 PASS 计入 `run all`，不再 INCOMPLETE。
 - **i2cf 测试侧恢复补强**：`i2cf_reset_all()` 增 `INTR_CLR`；`em_prescan()` 增热身笔 + 每地址 3 次重试；
   `isr_addr_beyond_whitelist` / `filter_passthrough_whitelist` 判定笔前加热身；套件挂 `after` 钩子消化残留。
-## [1.1.1] - 2026-11-30
+## [1.1.1] - 
 
 > 两核计数：cpu1 **30 套件 / 335 用例**、cpu2 **71 / 265**（registration.json）。交付包 sha256 以同名 `.sha256` 为准。
 >
-> 板级实测（2026-11-30）：`itest run trng` → **trng0 8/9 FAIL**（`apb_monobit_8k` ones=64.27%，B2 驱动缺陷）、trng1 15/15 PASS。该 FAIL **按设计保留在 `run all` 里**，不放宽判据、不拆出自动批跑 —— 测试的目的是暴露驱动缺陷。
+> 板级实测：`itest run trng` → **trng0 8/9 FAIL**（`apb_monobit_8k` ones=64.27%，B2 驱动缺陷）、trng1 15/15 PASS。该 FAIL **按设计保留在 `run all` 里**，不放宽判据、不拆出自动批跑 —— 测试的目的是暴露驱动缺陷。
 >
-> 全量实测（2026-11-30-11，最终镜像冷启动）：`run all` = **pass=20 fail=1 incomplete=1 not run=3**，
+> 全量实测（-11，最终镜像冷启动）：`run all` = **pass=20 fail=1 incomplete=1 not run=3**，
 > 唯一 FAIL 为 `trng0/apb_monobit_8k`（B2）；`otbn_slot/s12_server_race` PASS 0.101 s；`iopmp_probe` 单跑 PASS。
 ### 说明
 
 - **`iopmp_probe` 保留（cpu1，manual）**：这是 **cpu2 主动触发越权错误**的探针（cpu2 读 cpu1 SRAM → IOPMP 拒绝 → app_iwdg 复位 cpu2 → cpu1 握手核对）。它会让对核复位，因此不进 `run all`，只能 `itest run iopmp_probe` 单跑。
-  - 被移除的是**寄存器级 `iopmp` 组**（早于本版，2026-11-18）：cpu2 启动后 IOPMP 策略锁定，cpu1 不能再改配置做寄存器验证。
+  - 被移除的是**寄存器级 `iopmp` 组**（早于本版）：cpu2 启动后 IOPMP 策略锁定，cpu1 不能再改配置做寄存器验证。
 
 ### 变更
 
-- **s12 并回 `otbn_slot`（2026-11-30）**：`otbn_lock` 等待超过看门狗的问题已由 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）与 `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`（有界等待）消除；含修复固件单跑两次 PASS（0.101 s / 0.098 s），独立 manual 包 `otbn_race` 删除，s12 作为 `otbn_slot` 的 safe 用例回到 `run all`。
+- **s12 并回 `otbn_slot`**：`otbn_lock` 等待超过看门狗的问题已由 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）与 `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`（有界等待）消除；含修复固件单跑两次 PASS（0.101 s / 0.098 s），独立 manual 包 `otbn_race` 删除，s12 作为 `otbn_slot` 的 safe 用例回到 `run all`。
 - 文档同步：`TEST-GUIDE` / `ITERATION` / `HARDWARE` / `COVERAGE` / `framework/docs` 中关于 IOPMP 的表述统一为「寄存器级组不并入（cpu2 启动后策略锁定）；`iopmp_probe` 保留为 manual」——**不是移除 `iopmp_probe`**。
 
-## [1.1.0] - 2026-11-27
+## [1.1.0] - 
 
 > 构建已定稿（31/335、71/265，A 最终拆包 + cpu1 第二轮压缩）；**板级上板（final_acceptance_5，两遍干净 boot 与 acceptance_4 逐项一致）：pass=20 fail=1 incomplete=1 not run=4**；交付包 `itest_handoff-v1.1.0-2026-11-27.zip` + `.sha256`（sha256 以同名 `.sha256` 为准；包内文档不内嵌包哈希；B2 登记 RISK）。
 
@@ -60,7 +62,7 @@
 
 ### 移除
 
-- **`crypto_api`（cpu2）**：Zephyr crypto 驱动接口，用户 2026-11-27 决定停测；包目录保留、不装配。
+- **`crypto_api`（cpu2）**：Zephyr crypto 驱动接口，用户 决定停测；包目录保留、不装配。
 
 ### 暂缓
 

@@ -3,7 +3,7 @@
 - **目标目录**：`810_driver_test/.claude/lib/qsh/skills/qsh-debug/`
 - **状态**：**未合并**（本轮不改 skill 库）
 - **实际文件**：`/home/eunice/zephyr_workspace/ls1010_port_spi_i2s/skill/qsh-debug/ref-host-wsl2.md`
-- **提案日期**：2026-10-27
+- **提案日期**：
 
 ## 1. 建议动作
 

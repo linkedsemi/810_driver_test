@@ -109,5 +109,5 @@ PermissionError(13, '拒绝访问。')
 ## 7. 当前已知限制
 
 - COM23/COM5/COM16 在 cpu1/cpu2 hello_world 运行期间均采集到 0 字节；COM23 可排除为默认 cpu1 console。
-- CH342 Serial-B（COM24）= cpu1 console 已确认（2026-10-27 16:03 抓到 `Hello World`，见 [`../05_verification/raw/uart_COM24_hello.log`](../05_verification/raw/uart_COM24_hello.log)）。
+- CH342 Serial-B（COM24）= cpu1 console 已确认（抓到 `Hello World`，见 [`../05_verification/raw/uart_COM24_hello.log`](../05_verification/raw/uart_COM24_hello.log)）。
 - cpu2 console 存在 `dts uart4` 与 `CLAUDE.md uart5` 的文档冲突；uart5 overlay 构建失败，未继续深挖。

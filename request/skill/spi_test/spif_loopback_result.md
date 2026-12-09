@@ -1,6 +1,6 @@
 # spif_test 回环用例结果（spif1 master + spif3 filter → flash3_0）
 
-- **日期**：2026-10-29
+- **日期**：
 - **状态**：已实现、已编译、已上板；`case_default` **24/24 PASS**
 - **工程**：`810_driver_test/projects/spif_test`
 - **板级/入口**：`lsqsh_evb@1os/lsqsh/cpu1`，`$pc=0x10000000`

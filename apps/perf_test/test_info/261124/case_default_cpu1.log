@@ -1,0 +1,236 @@
+I/NO_TAG:OTP CFG_DATA:
+I/NO_TAG:0x00:	0x796ff141	0x07d5a93f	0x81b5e799	0xa9b00a72
+I/NO_TAG:0x10:	0x918126d0	0xff0a480d	0xffffffff	0xffffffff
+I/NO_TAG:0x20:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x30:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x40:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x50:	0xffffffff	0xffffffff	0xffffffff	0x50155015
+I/NO_TAG:0x60:	0xe0c7caf3	0xe0c7ca73	0xffffffff	0xffffffff
+I/NO_TAG:0x70:	0x01040202	0x00000006	0xa0199210	0xa1099300
+I/NO_TAG:0x80:	0x00011300	0xffff028b	0x103fcfde	0xffffffff
+I/NO_TAG:0x90:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xa0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xb0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:flash reset...
+0x40000000: jedec-id=[85 60 16]: size=4194304
+status_reg_1: 02, status_reg_0: 00
+flashChipErase
+flashProgram: dst:0x8000000 src:0x100027e4 size:0x3e000
+flashChecksum pos:0x8000000 size:0x3e000
+flashRead: dst:0x100027e4 src:0x8000000 size:0x3e000
+flashChecksum sum:0x10fa9de == checksum:0x10fa9de
+flashChecksum pos:0x8000000 size:0x3e000
+flashRead: dst:0x100027e4 src:0x8000000 size:0x3e000
+flashChecksum sum:0x10fa9de == checksum:0x10fa9de
+flashProgram: dst:0x8100000 src:0x100027e4 size:0x1f100
+flashChecksum pos:0x8100000 size:0x1f100
+flashRead: dst:0x100027e4 src:0x8100000 size:0x1f100
+flashChecksum sum:0xae9f1d == checksum:0xae9f1d
+flashChecksum pos:0x8100000 size:0x1f100
+flashRead: dst:0x100027e4 src:0x8100000 size:0x1f100
+flashChecksum sum:0xae9f1d == checksum:0xae9f1d
+flashUnInit
+I/NO_TAG:OTP CFG_DATA:
+I/NO_TAG:0x00:	0x796ff141	0x07d5a93f	0x81b5e799	0xa9b00a72
+I/NO_TAG:0x10:	0x918126d0	0xff0a480d	0xffffffff	0xffffffff
+I/NO_TAG:0x20:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x30:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x40:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0x50:	0xffffffff	0xffffffff	0xffffffff	0x50155015
+I/NO_TAG:0x60:	0xe0c7caf3	0xe0c7ca73	0xffffffff	0xffffffff
+I/NO_TAG:0x70:	0x01040202	0x00000006	0xa0199210	0xa1099300
+I/NO_TAG:0x80:	0x00011300	0xffff028b	0x103fcfde	0xffffffff
+I/NO_TAG:0x90:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xa0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:0xb0:	0xffffffff	0xffffffff	0xffffffff	0xffffffff
+I/NO_TAG:flash reset...
+I/NO_TAG:Current life cycle : 0xff
+I/NO_TAG:Flash Boot...
+I/NO_TAG:BOOT -flow:0 -normal_mode:1 -secure_mode:0
+I/NO_TAG:flash_image --exe_addr:0x10124000
+I/NO_TAG:SEC_IWDG Open, time : 32
+I/NO_TAG:GoTo Next Add��I/bootram:Xip started...
+I/bootram:GoTo Next Addr : 0x8010100
+I: Device dmac@40042000 initialized
+*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-1005-ged2172409507 ***
+[CPU1 PERF] OTBN crypto + TRNG performance test started
+I: boot_cpu2: address: 0x10000000
+[CPU1 PERF] boot_cpu2 rc=0
+ZT_BOOT TGT
+Running TESTSUITE perf_matrix_ecdsa
+===================================================================
+START - p256_keygen
+PERF crypto | p256_keygen | ops=1 | ops/s=412.37 | us=2425
+ PASS - p256_keygen in 0.024 seconds
+===================================================================
+START - p256_sign
+PERF crypto | p256_sign | ops=1 | ops/s=395.73 | us=2527
+ PASS - p256_sign in 0.024 seconds
+===================================================================
+START - p256_verify
+PERF crypto | p256_verify | ops=1 | ops/s=658.76 | us=1518
+ PASS - p256_verify in 0.019 seconds
+===================================================================
+START - p384_keygen
+PERF crypto | p384_keygen | ops=1 | ops/s=181.98 | us=5495
+ PASS - p384_keygen in 0.065 seconds
+===================================================================
+START - p384_sign
+PERF crypto | p384_sign | ops=1 | ops/s=176.12 | us=5678
+ PASS - p384_sign in 0.048 seconds
+===================================================================
+START - p384_verify
+PERF crypto | p384_verify | ops=1 | ops/s=256.08 | us=3905
+ PASS - p384_verify in 0.040 seconds
+===================================================================
+START - sm2_keygen
+PERF crypto | sm2_keygen | ops=1 | ops/s=313.48 | us=3190
+ PASS - sm2_keygen in 3.528 seconds
+======================================================
+=============
+START - sm2_sign
+PERF crypto | sm2_sign | ops=1 | ops/s=306.75 | us=3260
+ PASS - sm2_sign in 0.066 seconds
+===================================================================
+START - sm2_verify
+PERF crypto | sm2_verify | ops=1 | ops/s=115.10 | us=8688
+ PASS - sm2_verify in 3.621 seconds
+================================================================
+===
+TESTSUITE perf_matrix_ecdsa succeeded
+Running TESTSUITE perf_matrix_hash
+===================================================================
+START - sha256
+PERF crypto | sha256 | step=1024 | bytes=32768 | MB/s=2.0302 | KB/s=2030.24 | us=16140
+PERF crypto | sha256 | step=2048 | bytes=32768 | MB/s=3.3066 | KB/s=3306.56 | us=9910
+PERF crypto | sha256 | step=4096 | bytes=32768 | MB/s=3.9810 | KB/s=3981.05 | us=8231
+PERF crypto | sha256 | step=8192 | bytes=32768 | MB/s=0.6665 | KB/s=666.50 | us=49164
+PERF crypto | sha256 | step=16384 | bytes=32768 | MB/s=4.1384 | KB/s=4138.42 | us=7918
+PERF crypto | sha256 | step=32768 | bytes=32768 | MB/s=0.8487 | KB/s=848.67 | us=38611
+ PASS - sha256 in 0.318 seconds
+===================================================================
+START - sha256_unaligned
+PERF crypto | sha256_unaligned | step=1024 | bytes=32768 | MB/s=3.2667 | KB/s=3266.67 | us=10031
+PERF crypto | sha256_unaligned | step=2048 | bytes=32768 | MB/s=3.8379 | KB/s=3837.90 | us=8538
+PERF crypto | sha256_unaligned | step=4096 | bytes=32768 | MB/s=4.0216 | KB/s=4021.60 | us=8148
+PERF crypto | sha256_unaligned | step=8192 | bytes=32768 | MB/s=4.1521 | KB/s=4152.05 | us=7892
+PERF crypto | sha256_unaligned | step=16384 | bytes=32768 | MB/s=4.2429 | KB/s=4242.91 | us=7723
+PERF crypto | sha256_unaligned | step=32768 | bytes=32768 | MB/s=4.2429 | KB/s=4242.91 | us=7723
+ PASS - sha256_unaligned in 0.102 seconds
+===================================================================
+START - sha512
+PERF crypto | sha512 | step=1024 | bytes=32768 | MB/s=3.8133 | KB/s=3813.34 | us=8593
+PERF crypto | sha512 | step=2048 | bytes=32768 | MB/s=4.6315 | KB/s=4631.52 | us=7075
+PERF crypto | sha512 | step=4096 | bytes=32768 | MB/s=4.8473 | KB/s=4847.34 | us=6760
+PERF crypto | sha512 | step=8192 | bytes=32768 | MB/s=4.9997 | KB/s=4999.69 | us=6554
+PERF crypto | sha512 | step=16384 | bytes=32768 | MB/s=5.1595 | KB/s=5159.50 | us=6351
+PERF crypto | sha512 | step=32768 | bytes=32768 | MB/s=5.1184 | KB/s=5118.40 | us=6402
+ PASS - sha512 in 0.087 seconds
+===================================================================
+START - sha512_unaligned
+PERF crypto | sha512_unaligned | step=1024 | bytes=32768 | MB/s=3.7198 | KB/s=3719.83 | us=8809
+PERF crypto | sha512_unaligned | step=2048 | bytes=32768 | MB/s=4.6022 | KB/s=4602.25 | us=7120
+PERF crypto | sha512_unaligned | step=4096 | bytes=32768 | MB/s=4.8466 | KB/s=4846.62 | us=6761
+PERF crypto | sha512_unaligned | step=8192 | bytes=32768 | MB/s=4.9648 | KB/s=4964.85 | us=6600
+PERF crypto | sha512_unaligned | step=16384 | bytes=32768 | MB/s=5.1224 | KB/s=5122.40 | us=6397
+PERF crypto | sha512_unaligned | step=32768 | bytes=32768 | MB/s=5.0866 | KB/s=5086.62 | us=6442
+ PASS - sha512_unaligned in 0.092 seconds
+===================================================================
+START - sm3
+PERF crypto | sm3 | step=1024 | bytes=32768 | MB/s=1.7107 | KB/s=1710.68 | us=19155
+PERF crypto | sm3 | step=2048 | bytes=32768 | MB/s=1.8737 | KB/s=1873.74 | us=17488
+PERF crypto | sm3 | step=4096 | bytes=32768 | MB/s=1.8968 | KB/s=1896.85 | us=17275
+PERF crypto | sm3 | step=8192 | bytes=32768 | MB/s=1.9104 | KB/s=1910.45 | us=17152
+PERF crypto | sm3 | step=16384 | bytes=32768 | MB/s=1.9288 | KB/s=1928.78 | us=16989
+PERF crypto | sm3 | step=32768 | bytes=32768 | MB/s=1.9345 | KB/s=1934.47 | us=16939
+ PASS - sm3 in 0.160 seconds
+===================================================================
+START - sm3_unaligned
+PERF crypto | sm3_unaligned | step=1024 | bytes=32768 | MB/s=1.7350 | KB/s=1735.04 | us=18886
+PERF crypto | sm3_unaligned | step=2048 | bytes=32768 | MB/s=1.8700 | KB/s=1870.00 | us=17523
+PERF crypto | sm3_unaligned | step=4096 | bytes=32768 | MB/s=1.8957 | KB/s=1895.75 | us=17285
+PERF crypto | sm3_unaligned | step=8192 | bytes=32768 | MB/s=1.9191 | KB/s=1919.06 | us=17075
+PERF crypto | sm3_unaligned | step=16384 | bytes=32768 | MB/s=1.9245 | KB/s=1924.47 | us=17027
+PERF crypto | sm3_unaligned | step=32768 | bytes=32768 | MB/s=1.9202 | KB/s=1920.19 | us=17065
+ PASS - sm3_unaligned in 0.165 seconds
+===================================================================
+TESTSUITE perf_matrix_hash succeeded
+Running TESTSUITE perf_matrix_rsa
+===================================================================
+START - rsa2048_decrypt
+PERF crypto | rsa2048_decrypt | ops=1 | ops/s=13.03 | us=76726
+ PASS - rsa2048_decrypt in 2.093 seconds
+===================================================================
+START - rsa2048_encrypt
+PERF crypto | rsa2048_encrypt | ops=1 | ops/s=295.33 | us=3386
+ PASS - rsa2048_encrypt in 1.719 seconds
+===================================================================
+START - rsa2048_keygen
+PERF crypto | rsa2048_keygen | ops=1 | ops/s=0.58 | us=1719370
+ PASS - rsa2048_keygen in 1.444 seconds
+===================================================================
+START - rsa2048_sign
+PERF crypto | rsa2048_sign | ops=1 | ops/s=13.10 | us=76315
+ PASS - rsa2048_sign in 2.084 seconds
+===================================================================
+START - rsa2048_verify
+PERF crypto | rsa2048_verify | ops=1 | ops/s=1157.41 | us=864
+ PASS - rsa2048_verify in 1.782 seconds
+===================================================================
+START - rsa3072_decrypt
+E: dmac@40042000: status_intr = 0
+E: dmac@40042000: status_intr = 0
+PERF crypto | rsa3072_decrypt | ops=1 | ops/s=4.42 | us=226140
+ PASS - rsa3072_decrypt in 0.683 seconds
+===================================================================
+START - rsa3072_encrypt
+E: dmac@40042000: status_intr = 0
+PERF crypto | rsa3072_encrypt | ops=1 | ops/s=162.05 | us=6171
+ PASS - rsa3072_encrypt in 6.730 seconds
+===================================================================
+START - rsa3072_keygen
+PERF crypto | rsa3072_keygen | ops=1 | ops/s=0.24 | us=4097597
+ PASS - rsa3072_keygen in 6.177 seconds
+===================================================================
+START - rsa3072_sign
+PERF crypto | rsa3072_sign | ops=1 | ops/s=4.39 | us=227542
+ PASS - rsa3072_sign in 0.676 seconds
+===================================================================
+START - rsa3072_verify
+PERF crypto | rsa3072_verify | ops=1 | ops/s=707.71 | us=1413
+ PASS - rsa3072_verify in 6.934 seconds
+===================================================================
+START - rsa4096_decrypt
+PERF crypto | rsa4096_decrypt | ops=1 | ops/s=1.94 | us=514234
+ PASS - rsa4096_decrypt in 5.730 seconds
+===================================================================
+START - rsa4096_encrypt
+PERF crypto | rsa4096_encrypt | ops=1 | ops/s=121.27 | us=8246
+ PASS - rsa4096_encrypt in 3.188 seconds
+===================================================================
+START - rsa4096_keygen
+PERF crypto | rsa4096_keygen | ops=1 | ops/s=0.07 | us=14729382
+ PASS - rsa4096_keygen in 2.070 seconds
+===================================================================
+START - rsa4096_sign
+PERF crypto | rsa4096_sign | ops=1 | ops/s=1.94 | us=515982
+ PASS - rsa4096_sign in 5.728 seconds
+===================================================================
+START - rsa4096_verify
+PERF crypto | rsa4096_verify | ops=1 | ops/s=458.09 | us=2183
+ PASS - rsa4096_verify in 3.680 seconds
+===================================================================
+TESTSUITE perf_matrix_rsa succeeded
+Running TESTSUITE perf_trng
+===================================================================
+START - trng0_throughput
+PERF trng | trng0_apb | bytes=4096 | MB/s=0.0005 | KB/s=0.50 | us=8242893
+ PASS - trng0_throughput in 1.090 seconds
+===================================================================
+START - trng1_throughput
+PERF trng | trng1_dw | bytes=32768 | MB/s=3.3567 | KB/s=3356.69 | us=9762
+ PASS - trng1_throughput in 0.016 seconds
+===================================================================
+TESTSUITE perf_trng succeeded
+===================================================================
+PROJECT EXECUTION SUCCESSFUL

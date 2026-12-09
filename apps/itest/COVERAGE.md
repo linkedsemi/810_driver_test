@@ -3,7 +3,7 @@
 > **用途**：一张表看清 `810_driver_test/projects/**` 里的测试，哪些进了 itest、哪些没进、
 > 哪些做了压缩/改写。人读入门 + 评审对账用。
 > **版本**：`apps/itest/VERSION`（本表随每次发布更新；数字以构建期 `registration.json` 为准）。
-> **最近更新**：2026-11-27（v1.1.0 迭代）；v1.1.1（2026-11-30）**无覆盖/计数变化**
+> **最近更新**：（v1.1.0 迭代）；v1.1.1**无覆盖/计数变化**
 > （平台耦合修复 + 元数据，见 [docs/releases/2026-11-30/](docs/releases/2026-11-30/)）。
 
 ---
@@ -25,7 +25,7 @@
 
 ## 1. 总览
 
-| 项 | 数值（v1.1.0，2026-11-27 构建定稿） |
+| 项 | 数值（v1.1.0，构建定稿） |
 |---|---|
 | `projects/` 工程数 | 28 |
 | itest 包（cpu1 / cpu2） | 以 `driver_test/packs.cmake` 为准（本轮 `crypto_api` 停用；新增 `sm4_hw`、`mbedtls_hw`(套件名 `hash_hw`) 等） |
@@ -56,7 +56,7 @@
 | 12 | `iopmp_test` | `test_iopmp_probe`（cpu1，manual） | 部分并入 | 寄存器级用例**不并入**（cpu2 启动后 IOPMP 锁定，cpu1 不能再改配置）；保留 cpu2 主动触发越权错误的探针 `iopmp_probe`（manual，会复位 cpu2，不进 run all） |
 | 13 | `mbedtls_test` | `test_mbedtls`（cpu1，OTBN ALT）+ `test_mbedtls_hw`（cpu2，套件 `hash_hw`，7 例）+ `test_sm4_hw`（cpu2，9 例） | 部分并入 | cpu1：hash/cipher/ecc/rsa/pointops/robustness/thread_safety + `ecdsa_alt`（8）；cpu2：`hash_hw`(7，HW SHA) + `sm4_hw`(9，SM4 HW ALT)。**cpu2 cipher 29 例暂缓**（源码/向量保留、编译期关闭；ROM 下限约 76K，prot 376K 放不下，恢复条件见 §5）。ECC/RSA/robustness 不上 cpu2（无硬件 ALT / 需软件 RSA+熵源） |
 | 14 | `mbox_test` | `test_mbox`（cpu1）+ `test_mbox_controller`（cpu2） | 改写并入 | 原工程非 ztest（case-id + 协议），重写为 ztest；本轮 **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；**未删例**） |
-| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**2026-12-01 起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入 |
+| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入 |
 | 16 | `otbn_keygen_test` | — | 不并入 | 无 itest 包（见 §5） |
 | 17 | `otbn_scheme_test` | `test_otbn_scheme`（cpu1） | 全量并入（本轮新增） | 36 例，源文件逐字节一致；ztest 栈 16384→8192 |
 | 18 | `otbn_selftest` | `test_otbn_selftest`（cpu1） | 全量并入 | 13/13（原 31 例中平台未编译的算法模块被裁） |
@@ -73,7 +73,7 @@
 
 ---
 
-## 3. 本轮（2026-11-27）变更（构建定稿）
+## 3. 本轮变更（构建定稿）
 
 ### 新增
 
@@ -91,7 +91,7 @@
 
 | 项 | 原因 |
 |---|---|
-| `crypto_api`（cpu2） | Zephyr crypto 驱动接口，用户 2026-11-27 决定停测；包目录保留、不装配 |
+| `crypto_api`（cpu2） | Zephyr crypto 驱动接口，用户 决定停测；包目录保留、不装配 |
 
 ### 暂缓
 
@@ -110,7 +110,7 @@
 | cpu2 `--no-relax-gp` | `zephyr_link_libraries(-Wl,--no-relax-gp)`（见 [HARDWARE.md](HARDWARE.md) §3.2） |
 | `mbedtls_hw` 套件改名 `hash_hw` | 解与 cpu1 `hash` 的同名 arm 冲突（见 [FRAMEWORK.md](FRAMEWORK.md) 缺陷登记） |
 | **RTC 归属** | cpu2 `test_mbox_controller` 不再打开 `&rtc`；PMU RTC 由 **cpu1 独占**（cpu1 的 `rtc_ls` 与 `mbox` target 同核共用）。原因：cpu2 的 RTC ISR（`alarm_cb=NULL`）会抢清 IRQ16 |
-| **otbn 结构** | **只编本核角色用例**（2026-12-01 起整条不编译，规则见 `ITERATION.md` §2.3）；`otbn_deleg` 组按 PASS 进 run all，无 SKIP；s12 曾因 `otbn_lock` 等待超过看门狗拆为 manual；2026-11-30 起随“有界超时 + 可抢占测试线程”的修复**并回 `otbn_slot`（safe，进 run all）** |
+| **otbn 结构** | **只编本核角色用例**（起整条不编译，规则见 `ITERATION.md` §2.3）；`otbn_deleg` 组按 PASS 进 run all，无 SKIP；s12 曾因 `otbn_lock` 等待超过看门狗拆为 manual；起随“有界超时 + 可抢占测试线程”的修复**并回 `otbn_slot`（safe，进 run all）** |
 | **mbedtls heap 16K** | `MBEDTLS_HEAP_SIZE` 12→16K：RSA4096 `rsa_complete` 峰值 12,920 B，12K 必失败（`-0x4090` = `RSA_BAD_INPUT\|MPI_ALLOC`） |
 | **结果面传输** | `itest_peer.c` 的 `mbox_set_enabled` 只调一次（去 warning 风暴）+ 发送重试 20×1ms→**200×2ms**（修 otbn_deleg 结果回传丢失/INCOMPLETE） |
 | **LOG 缓冲保持 16K** | 8K 未降低丢行（16K 仍约 100 行/轮，根因是重复 warning 风暴，已由结果面修复处理），故回 16K |

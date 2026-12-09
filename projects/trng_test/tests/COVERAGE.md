@@ -1,7 +1,7 @@
 # TRNG 测试覆盖矩阵
 
 - 驱动: `zephyr/drivers/entropy/entropy_ls_trng.c`（DesignWare TRNG，`trng1: dwtrng@40004000`）
-  ＋ `zephyr/drivers/entropy/entropy_ls_apb_trng.c`（APB ring-oscillator TRNG，`trng0: trng@400a2000`；2026-10-26 加入）
+  ＋ `zephyr/drivers/entropy/entropy_ls_apb_trng.c`（APB ring-oscillator TRNG，`trng0: trng@400a2000`；加入）
 - 外部路径: **无**（片内模拟熵源，cpu1 安全域，CLAUDE.md §14 免环境确认）
 - 接口: Zephyr entropy API `entropy_get_entropy(dev, buf, len)` / `entropy_get_entropy_isr`（**len 为 uint16_t**，65536 会截断为 0 → 见 ENTROPY_API_UINT16_LENGTH_OVERFLOW.md）
 - 关键常量: `GEN_BYTES_PER_CMD=16`（128 bit/命令）、`LS_TRNG_POOL_SIZE=128`、
@@ -23,11 +23,11 @@
 | autocorr_8k | 驱动输出统计 | 统计/性质 | 前 8 个 lag 的 \|R(d)\| < 6/√n = 0.02344 | 自相关 i.i.d. σ=1/√n | ⏳ |
 | long_seq_1m | trng_issue_next ADVANCE_STATE + skip_next 分支（85-88 / 105-112 行）**反复 16 次**；ISR pool full → IE 关闭（123-125 行） | 边界长度+中断/时序 | 1 MiB 分 128×8KB 全部 ret==0、无退化块、ones 占比 ∈[44%,56%]；us/bytes 上报 INFO | API 契约 + 二项分布 | ⏳ |
 | concurrent_get | ls_trng_get_entropy 的 `k_mutex_lock(K_FOREVER)` 路径被调用，但断言**不覆盖互斥语义** | 并发 **smoke** | 双线程各 8×512B 均 ret==0，两块数据不相同 | API 契约；**不覆盖 mutex**（见下） | ⏳ |
-| isr_nonblock | ls_trng_get_entropy_isr 非 BUSYWAIT 分支（`169-174` 行，**先取后使能**）；入参校验（`161-163` 行）；ISR 池满自关中断（`123-125` 行） | 中断/时序+异常参数 | NULL/len==0 → -EINVAL；阻塞读 128B 后**池空 + DONE 中断已关** ⇒ 首调返回 ∈[0,64]（同调内重新使能中断）；`k_msleep(20)` 后**二调 == 64** | **驱动真实语义**：按需驱动 + 池满自关中断（有意设计，非缺陷），**池不会自行回填**；旧口径"回填后一次取满 64B"已作废，见 TRIAGE_MISC_2026-09-18.md §4 | ⏳ |
+| isr_nonblock | ls_trng_get_entropy_isr 非 BUSYWAIT 分支（`169-174` 行，**先取后使能**）；入参校验（`161-163` 行）；ISR 池满自关中断（`123-125` 行） | 中断/时序+异常参数 | NULL/len==0 → -EINVAL；阻塞读 128B 后**池空 + DONE 中断已关** ⇒ 首调返回 ∈[0,64]（同调内重新使能中断）；`k_msleep(20)` 后**二调 == 64** | **驱动真实语义**：按需驱动 + 池满自关中断（有意设计，非缺陷），**池不会自行回填**；旧口径"回填后一次取满 64B"已作废，见 TRIAGE_MISC_ .md §4 | ⏳ |
 
-> 状态标记：`✅` = 已验证（2026-08-21 回归）；`⏳` = **P1a 新增，仅编译通过，待 P6 首次实测**。
+> 状态标记：`✅` = 已验证（回归）；`⏳` = **P1a 新增，仅编译通过，待 P6 首次实测**。
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 - 新增 6 项：`block_freq_8k` / `runs_8k` / `autocorr_8k` / `long_seq_1m` / `concurrent_get` / `isr_nonblock`。
 - **统计门限一律用常量展开、不引 libm**（picolibc 下 `sqrt`/`fabs` 的链接依赖不确定）：
@@ -53,9 +53,9 @@
     [65536/2−8·128, 65536/2+8·128] = [30146, 35389]（误报概率 ~1.2e-15）
   - 非退化性质：非全 0 / 非全 F / 两次获取不同块
 - 数值实测（吞吐、ones 占比）经 INFO token 上报（§13.4），报告"实际"列对比。
-- 状态: ✅ = 2026-08-21 回归通过（9/9 PASS）。
+- 状态: ✅ = 回归通过（9/9 PASS）。
 
-## 修订（2026-09-18，测试有效性审计 A 组 P1-3）
+## 修订（测试有效性审计 A 组 P1-3）
 
 - **`basic_16`**：调前 `memset(buf, 0xA5, 16)`，调后断言至少一字节 ≠ 0xA5。
   原版唯一断言是 `ret==0`、`buf[16]` 是未初始化局部数组、一个字节都不校验 ⇒
@@ -79,7 +79,7 @@
 
 ---
 
-## trng0（APB ring-oscillator TRNG，2026-10-26 新增）
+## trng0（APB ring-oscillator TRNG，新增）
 
 - 驱动：`zephyr/drivers/entropy/entropy_ls_apb_trng.c`（`linkedsemi,ls-apb-trng`）。
 - 与 trng1 是**不同硬件模块、不同驱动**：池 64 B（`CONFIG_ENTROPY_LS_APB_TRNG_POOL_SIZE`），

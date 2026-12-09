@@ -10,7 +10,7 @@
  * invalid data.  Register-level toggles are used here so this works before
  * clock_control/reset drivers are up and is independent of CONFIG_*_CLOCK_RESET.
  *
- * Same sequence as projects/perf_test/common_perf/soc_clock_hook.c and the
+ * Same sequence as apps/perf_test/common/soc_clock_hook.c and the
  * itest platform glue.
  */
 #include <soc.h>

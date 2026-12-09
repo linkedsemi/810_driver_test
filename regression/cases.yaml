@@ -3,60 +3,36 @@
 # 只有 `cases:` 之后、以 `- ` 开头的行才是工程；`#` 开头一律忽略
 # （`#` 屏蔽 = 跳过该工程）。
 #
-# ⚠️ 本文件**只路由到工程**。每个工程跑哪些 case 由
-#    `projects/<工程>/tests/cases.yaml` 自己声明（**缺该文件即报错**）。
+# ⚠️ 本文件只路由到工程。每个工程跑哪些 case 由
+#    `projects/<工程>/tests/cases.yaml` 自己声明（缺该文件即报错）。
 # ⚠️ 路径行上不能写行内注释 —— 会被当成路径的一部分（已踩过）。
 #
 # 新增工程四步：① `projects/` 下建工程 ② 写 `tests/run_test.py`
 #              ③ 写 `tests/cases.yaml` 声明 case ④ 在本文件登记工程
-#
-# 失败项的归因（A 驱动 / B 用例 / C 环境 / D 分不清）见 tmp/final/triage.md。
 
 cases:
   - projects\trng_test
   - projects\rtc_ls_test
   - projects\rtc_timer_ls_test
   - projects\otbn_test
-  # OTBN 软件 ECDSA/SM2 scheme 层（pointops + bn_mod），单核 cpu1
   - projects\otbn_scheme_test
-  # mbedtls
   - projects\otbn_selftest
-  # Zephyr crypto 驱动 API（SM4 / hash），与 mbedtls 的 *_alt 栈不同层
   - projects\crypto_api_test
-  # otbn_keygen_test 已合并进 otbn_test（2026-10-26），不再单独登记回归
-  # - projects\otbn_keygen_test
   - projects\mbedtls_test
-
   - projects\i2c
   - projects\i3c_i2c_switch_test
   - projects\i3c_dualcore_test
-  # 2 路 adc，温感数值比较 ±5
   - projects\adc_temper_test
   - projects\dma_test
-  # 内置 flash mbox 代理
   - projects\flash_test
-  # 三个 flash 测试合一；最大 8KB 吞吐率测试
   - projects\spi_spif_test
-  # malloc -> sxy
   - projects\qspi_flash_test
   - projects\mbox_test
-  # sec_iwdg (cpu1)
   - projects\sec_iwdg_cpu1_test
   - projects\app_iwdg_cpu2_test
   - projects\iopmp_test
   - projects\spid_test
   - projects\i2cf_test
-
   - projects\otbn_delegation_test
   - projects\emmc_test
   - projects\pwm_test
-  # 性能吞吐（2os 双核，约 2~3 分钟；只打印速率，不设门限）
-  - projects\perf_test
-
-
-# trng、flash、加解密、dma、mbox性能
-#  trng0
-
-
-  # 屏蔽（2026-09-23，用户裁定）：O-26 PHY 复位无界自旋未修，回归结果为 FAIL(0/0) 无有效数据
-  # - projects\eth_test

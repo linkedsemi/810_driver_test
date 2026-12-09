@@ -8,7 +8,7 @@
   往 `driver_test/cpuN/src/test_<id>/` 加包 + 在 `packs.cmake` 加一行。
 - 不是 `projects/` 的镜像：cpu1 RAM / cpu2 ROM 都很紧，**选择与压缩有硬要求**（见
   [ITERATION.md](ITERATION.md)）。
-- 原 `crypto_test` 已于 **2026-11-18 删除**（源码归档在
+- 原 `crypto_test` 已于 **删除**（源码归档在
   [docs/archive/](docs/archive/)），历史段落中的 `crypto_test` 仅作留痕。
 
 > **文档纪律**：**每个主题只有一份权威文档**（下表「权威性」列）；日期性/过程性记录

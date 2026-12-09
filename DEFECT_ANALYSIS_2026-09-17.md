@@ -1,4 +1,4 @@
-# 810_driver_test 缺陷定位分析（2026-09-17）
+# 810_driver_test 缺陷定位分析
 
 > **本轮范围**：只定位、不修。**未改动任何代码**（`zephyr/` / `modules/` / 任何测试工程均只读）。
 > **执行方式**：由单个 agent 完成全部 5 项分析，未派子 agent。
@@ -86,7 +86,7 @@ wrap period = 2^32/32768 = 131072 ms
   同时更新 `wdt_boundary_test.c:49-54` 的字面量与注释。
   `app_iwdg_cpu2_test` 只覆盖不回绕区 ⇒ **无需改判**。
 - 注意：修后仍存在**语义上限**——请求 **>≈131072000 ms（≈36.4 h）** 会被饱和到 `0xFFFFFFFF`（即 ≈131072 s），这是"饱和到硬件最大值"的**本意行为**，不是缺陷；测试注释应说明这一点。
-  > ⚠️ **2026-09-18 数值更正**：本行原写 `>≈131072 ms`，**把"回绕起点"与"饱和阈值"混为一谈**。二者差 1000 倍：
+  > ⚠️ **数值更正**：本行原写 `>≈131072 ms`，**把"回绕起点"与"饱和阈值"混为一谈**。二者差 1000 倍：
   > - **回绕起点** = `131072 ms`（`2^32 / 32768` = 131072 个 tick ⇒ `ticks` 归零），从此点起换算即失真
   > - **饱和阈值** = `UINT32_MAX / 32.768` ≈ **131072000 ms**（≈36.4 h），到此后才饱和到 `0xFFFFFFFF`
   > 由修复实施方在改判时实测发现并指出。§1.3 的"触发条件 ≥131072 ms"是**回绕起点**，本身无误。
@@ -398,7 +398,7 @@ PHY 不应答 / 未成功复位 / 型号不符 / 总线异常。
 
 ## 7. 新增发现
 
-1. **`eth_test/tests/case_phy_reset/` 已存在但未登记**（`target.overlay` + `test.sh`，时间戳 2026-09-17 20:36–20:37）。它复用 `case_mdio` 源集，只改 overlay（给 `&mdio1` 补 `reset-hold-ms = <10>` / `circuits-set-ms = <30>`）以**打开 `mdio_dwmac_ethphy_reset()` 的脉冲子块**。其 overlay 注释明确写出"该门为真，函数每次上电都执行"——与 `COVERAGE.md:99` 的旧判断（§6.3）直接冲突，是本轮 #3 可达性更正的一手旁证。
+1. **`eth_test/tests/case_phy_reset/` 已存在但未登记**（`target.overlay` + `test.sh`，时间戳 –20:37）。它复用 `case_mdio` 源集，只改 overlay（给 `&mdio1` 补 `reset-hold-ms = <10>` / `circuits-set-ms = <30>`）以**打开 `mdio_dwmac_ethphy_reset()` 的脉冲子块**。其 overlay 注释明确写出"该门为真，函数每次上电都执行"——与 `COVERAGE.md:99` 的旧判断（§6.3）直接冲突，是本轮 #3 可达性更正的一手旁证。
    - 现状：**未登记进 `regression/cases.yaml`**（`eth_test` 整体未注册；`cases.yaml` 仅列 trng/rtc/otbn/i2c/i3c/mbedtls/adc/dma/flash/mbox/wdt/iopmp）。属"已建未启"状态，需后续决定是否纳管。
 
 2. **缺陷 #3 与 #5 的串联放大链**（本轮新提出）：

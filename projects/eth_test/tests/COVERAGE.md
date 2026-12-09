@@ -1,6 +1,6 @@
 # Ethernet（MDIO / PHY / MAC）测试覆盖矩阵
 
-> P3 新建工程（2026-09-17）：按 `SPEC_REFERENCE.md` §6.5.3 模板建档。
+> P3 新建工程：按 `SPEC_REFERENCE.md` §6.5.3 模板建档。
 > **本工程处于「只生成 + 编译通过」阶段，未烧录、未采集、未判定 PASS/FAIL；全部用例状态 = ⏳（待 P6 首次实测）。**
 
 ## 被测对象
@@ -26,7 +26,7 @@
 | `case_arp_icmp` | `-DETH_ARP_ICMP_TEST=y` | `src/eth_arp_icmp_test.c` | 1 | 网线 + PC 同网段 IP + 放行 ICMP | `#` 屏蔽 |
 | `case_udp_echo` | `-DETH_UDP_ECHO_TEST=y` | `src/eth_udp_echo_test.c` | 1 | 网线 + PC 同网段 IP + UDP 回声程序 | `#` 屏蔽 |
 
-> **A 组含 5 项**：其中 `eth_phy_link_state`（弱判据）**已按父会话裁定（2026-09-17）
+> **A 组含 5 项**：其中 `eth_phy_link_state`（弱判据）**已按父会话裁定
 > 从 `case_link` 挪入 A 组** —— 它只读 PHY 状态、不断言 link 必须 up ⇒ 无对端也能确定判定，
 > 能白拿一点覆盖且不影响全量回归稳定性。两个源集共享的 PHY 辅助函数已收敛到
 > `src/eth_phy_common.h`（§6.1.9，static inline，不产生跨单元符号）。
@@ -44,7 +44,7 @@
 | `eth_dev_ready` | `ETH_NET_DEVICE_DT_INST_DEFINE` 产物（`eth_dwmac_linkedsemi.c:133-166`）+ `dwmac_probe` 初始化 + ethernet L2 绑定 | 功能通路 | `device_is_ready(eth1)==true`；`net_if_lookup_by_dev(eth1) != NULL`；`net_if_get_device()==eth1`；`net_if_get_mtu()==1500`；link addr `len==6`；MAC 非全 0/全 0xFF 且首字节组播位 == 0 | Zephyr net_if / ethernet API 契约（`net_if.h:1237/1296`、`ethernet.h:50,116`）+ 驱动 DT 绑定 | ⏳ |
 | `eth_phy_link_state` | `phy_rt_rtl8211f_get_link`（加锁 → 读 `PHYSR(0x1A)` → 解 `LINKSTATUS(bit2)` / `LINKDUPLEX(bit3)` / `LINKSPEED(bit4-5)`；`!is_up` 提前 `goto result` 分支）+ `phy_rt_rtl8211f_read` → `mdio_read` | 功能通路（**弱判据**） | `device_is_ready(eth1_phy)==true`；`phy_get_link_state() == 0`；INFO 上报 `link=up\|down`、`speed_mbps`、`duplex`、`speed_code`；**若** `link==up` **则**速率码 ∈ {10/100/1000 Mbps} × {half, full} | `phy_realtek_rtl8211f.c:186-262` + 802.3 链路语义 | ⏳ |
 
-> `eth_phy_link_state` 原在 `case_link`（套件 `eth_link`）内，**2026-09-17 按父会话裁定挪入 A 组**
+> `eth_phy_link_state` 原在 `case_link`（套件 `eth_link`）内，**按父会话裁定挪入 A 组**
 > —— 它是**弱判据**：不断言链路必须 up，只验证「驱动读链路状态这条路径可用且解码合法」，
 > 对端不存在时同样可确定判定 ⇒ 随 A 组默认启用不影响全量回归稳定性。
 
@@ -77,7 +77,7 @@ MDIO/PHY 仍工作（若脉冲把 PHY 打挂或该分支有缺陷，`device_is_r
 
 > 本 case 只保留**强判据** `eth_link_up`：明确依赖对端（外部路径），失败即真实链路问题
 > （对端网口未激活 / 网线未插好 / 自协商失败），不是时序抖动。
-> 窗口取 **10000 ms**（父会话裁定，2026-09-17，由 5000 ms 上调）：对端网卡处于省电模式
+> 窗口取 **10000 ms**（父会话裁定，由 5000 ms 上调）：对端网卡处于省电模式
 > 或被固定速率时自协商可能超过 5 s，防 flaky 优先。
 
 ## 覆盖矩阵（case_arp_icmp，套件 `eth_arp_icmp`，1 项）
@@ -187,7 +187,7 @@ MDIO/PHY 仍工作（若脉冲把 PHY 打挂或该分支有缺陷，`device_is_r
 > A 组 `case_mdio` / `case_phy_reset`（各 5 项，含 `eth_phy_link_state`）**不需要任何 PC 侧前置**；
 > `case_link` 只需第 1~3 项；`case_arp_icmp` 需 1~5、8；`case_udp_echo` 需 1~4、6、7。
 
-## 驱动审核发现（qsh-driver-review，2026-09-17 记录；两处 P0 已于 2026-09-18 修复）
+## 驱动审核发现（qsh-driver-review，记录；两处 P0 已于 修复）
 
 审核范围：被测三驱动。**Mutex/Semaphore 泄漏扫描全部通过**：
 `mdio_dwmac_transfer`（`k_sem_take :161` → 唯一出口 `done: k_sem_give :191`）、
@@ -196,14 +196,14 @@ MDIO/PHY 仍工作（若脉冲把 PHY 打挂或该分支有缺陷，`device_is_r
 
 | 级别 | 位置 | 问题 | 对本工程判定的影响 |
 |---|---|---|---|
-| **P0（已修 2026-09-18）** | `mdio_dwmac.c:274-276` | `mdio_dwmac_ethphy_reset(dev);` **返回值被丢弃**（§1.5 硬件控制类返回值丢弃）。⚠️ 该调用位于 `:274` 的 `if (dev_config->reset_gpios.port)` 内，**本板该门为真 ⇒ 每次上电必经此路**（见七维扫描入口段行），丢弃返回值的影响是 **100% 生效路径**，不是理论分支 | PHY 复位失败被静默忽略 → 后续 MDIO 读回垃圾值，`mdio_phy_id` 会报成"PHY ID 不符"这种**误导性归因**；P6 失败时须先手工确认 PHY 复位是否成功（`eth_mdio_test.c` 的 `mdio_phy_id` 已写归因顺序注释）。**修复**：接收返回值，非 0 则 `DEV_ERR` + `goto done`（复用既有出口） |
-| **P0（⚠️ 实为「未修」——2026-09-21 复核：声称的修复不在代码树里）** | `phy_realtek_rtl8211f.c:174`（及 `:162`） | `do { read(PHYID1R) } while (reg_val != 0x1C);` **无超时自旋** | PHY 不应答 → POST_KERNEL 永久挂死 → **串口 0 行**（不是可归因 FAIL）；P6 遇到"0 行"须优先怀疑此处，而非烧录/入口。<br>**原记的「修复」**（两处自旋加 `k_timepoint` 超时、`PHY_RT_RTL8211F_RESET_TIMEOUT_MS = 1000`）**经 2026-09-21 复核确认不在工作区、也不在任何提交里**（符号全仓只出现在 4 份文档中，**无任何 `.c/.h` 含它**；`git status` 驱动侧仅 `wdt_iwdg_ls.c` 一处未提交）。疑为未提交改动被 09-21 的 `checkout`/`reset` 冲掉（`OPEN_ITEMS` O-16）。<br>**2026-09-21 首次上板实测**（`case_mdio`，`tmp/ethpc/CONCLUSION.md`）：`$pc` 实测停在 **`:169` 的 PHYID1R 自旋**（`#9 = z_sys_init_run_level(INIT_LEVEL_POST_KERNEL)`，8s/45s 两轮栈一致）；板级 dts 有 `reset-gpios`（`lsqsh_evb_cpu1.dts:274`）⇒ 走 GPIO 分支、`:156-162` 的 BMCR 自旋被跳过，**卡的是后者**。MDIO 实测 `ADDRESS=0x0002060c`（PA=0/RDA=2/GOC=C22读/GB=0 事务已完成）`DATA=0x0000ffff` ⇒ **驱动寻址正确、是 PHY 不应答**。**因果已坐实，修复仍未落地**（见 `OPEN_ITEMS` O-26） |
+| **P0（已修）** | `mdio_dwmac.c:274-276` | `mdio_dwmac_ethphy_reset(dev);` **返回值被丢弃**（§1.5 硬件控制类返回值丢弃）。⚠️ 该调用位于 `:274` 的 `if (dev_config->reset_gpios.port)` 内，**本板该门为真 ⇒ 每次上电必经此路**（见七维扫描入口段行），丢弃返回值的影响是 **100% 生效路径**，不是理论分支 | PHY 复位失败被静默忽略 → 后续 MDIO 读回垃圾值，`mdio_phy_id` 会报成"PHY ID 不符"这种**误导性归因**；P6 失败时须先手工确认 PHY 复位是否成功（`eth_mdio_test.c` 的 `mdio_phy_id` 已写归因顺序注释）。**修复**：接收返回值，非 0 则 `DEV_ERR` + `goto done`（复用既有出口） |
+| **P0（⚠️ 实为「未修」——复核：声称的修复不在代码树里）** | `phy_realtek_rtl8211f.c:174`（及 `:162`） | `do { read(PHYID1R) } while (reg_val != 0x1C);` **无超时自旋** | PHY 不应答 → POST_KERNEL 永久挂死 → **串口 0 行**（不是可归因 FAIL）；P6 遇到"0 行"须优先怀疑此处，而非烧录/入口。<br>**原记的「修复」**（两处自旋加 `k_timepoint` 超时、`PHY_RT_RTL8211F_RESET_TIMEOUT_MS = 1000`）**经 复核确认不在工作区、也不在任何提交里**（符号全仓只出现在 4 份文档中，**无任何 `.c/.h` 含它**；`git status` 驱动侧仅 `wdt_iwdg_ls.c` 一处未提交）。疑为未提交改动被 09-21 的 `checkout`/`reset` 冲掉（`OPEN_ITEMS` O-16）。<br>**首次上板实测**（`case_mdio`，`tmp/ethpc/CONCLUSION.md`）：`$pc` 实测停在 **`:169` 的 PHYID1R 自旋**（`#9 = z_sys_init_run_level(INIT_LEVEL_POST_KERNEL)`，8s/45s 两轮栈一致）；板级 dts 有 `reset-gpios`（`lsqsh_evb_cpu1.dts:274`）⇒ 走 GPIO 分支、`:156-162` 的 BMCR 自旋被跳过，**卡的是后者**。MDIO 实测 `ADDRESS=0x0002060c`（PA=0/RDA=2/GOC=C22读/GB=0 事务已完成）`DATA=0x0000ffff` ⇒ **驱动寻址正确、是 PHY 不应答**。**因果已坐实，修复仍未落地**（见 `OPEN_ITEMS` O-26） |
 | **P1** | `mdio_dwmac.c:200-208` | `mdio_dwmac_read` 未校验 `data != NULL`，读分支直接 `*data =` | 不可测（见跳过项 #4） |
 | **P1** | `eth_dwmac.c:800-832` | 无条件 `SHELL_CMD_ARG_REGISTER` + `shell_error` ⇒ `CONFIG_SHELL=n` 无法链接 | 已由 prj.conf 折中规避（见下方备注） |
 | **P2** | `mdio_dwmac.c:190-197` | 超时后返回 `-EIO`，`ret` 的 `-ETIMEDOUT` 被覆盖（错误码信息丢失） | 失败 reason 无法区分"超时"与"总线错"，仅影响可诊断性 |
 | **P2** | `mdio_dwmac.c:286, 308` | `clock_control_off/on` 返回值未检查 | 无直接影响 |
 
-> 处置（2026-09-18 更新）：P0 两处已在 `zephyr/` 驱动内修复（本轮经父会话授权修改驱动）。
+> 处置（更新）：P0 两处已在 `zephyr/` 驱动内修复（本轮经父会话授权修改驱动）。
 > `case_phy_reset` 是路径冒烟，**修后断言不变** —— 修复只在 PHY 复位失败 / PHY 不应答时改变行为
 > （`mdio_dwmac_init` 返回非 0；自旋返回 `-ETIMEDOUT`），正常路径的 5 项断言与 INFO 上报不受影响。
 

@@ -15,7 +15,7 @@
 `cpuN/src/glue/`。测试包内不允许出现板级细节（地址/引脚/分区名）。
 
 > **当前边界**：`apps/itest/` 下唯一 app = `driver_test`（cpu1 + cpu2）。原 `crypto_test`
-> 已于 2026-11-18 删除，源码归档在
+> 已于 删除，源码归档在
 > [docs/archive/crypto_test-2026-11-18.tar.gz](docs/archive/crypto_test-2026-11-18.tar.gz)。
 
 ---
@@ -94,7 +94,7 @@ prot 的正式归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2
 |---|---|---|---|
 | `test_mbedtls`（cpu1，OTBN ALT） | `projects/mbedtls_test` | cpu1 `mbedtls_otbn` | 6 条硬门控裁剪 + 3 条 SM4 → cpu2 |
 | `test_mbedtls_hw`（cpu2，HW ALT，本轮新增） | `projects/mbedtls_test` | cpu2 mbedtls API 层 | hash/cipher；ECC/RSA 无硬件 ALT，不装 |
-| `test_crypto_api` | `projects/crypto_api_test` | cpu2 `zephyr_crypto_hw` | **本轮移除**（用户 2026-11-27 决定不再测 Zephyr crypto 驱动接口） |
+| `test_crypto_api` | `projects/crypto_api_test` | cpu2 `zephyr_crypto_hw` | **本轮移除**（用户 决定不再测 Zephyr crypto 驱动接口） |
 | `test_otbn_scheme`（cpu1，本轮新增） | `projects/otbn_scheme_test` | — | 源文件逐字节一致；ztest 栈降 8192 |
 | `test_otbn_selftest` | `projects/otbn_selftest` | cpu1 `mbedtls_selftest` | 平台未编译算法模块被裁 |
 | `otbn_deleg` server / client | `projects/otbn_delegation_test` | cpu1 `mbedtls_otbn` / cpu2 `mbedtls_otbn_proxy` | 压力/bench/slot 未迁 |
@@ -173,7 +173,7 @@ prot 的正式归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2
 2. `sh framework/tests/host/group/run.sh` 0 failure。
 3. `emit_manifest.py` 能导出两核 manifest（缺核会报错）。
 4. `make_handoff.py` 产出的 zip/sha256 与 `HANDOFF-MANIFEST.json` 一致。
-5. 文档口径与现值一致（例如 `crypto_api 暂不启用` 是 2026-11-16 历史说法，本轮已移除）。
+5. 文档口径与现值一致（例如 `crypto_api 暂不启用` 是 历史说法，本轮已移除）。
 
 > 逐步操作与验收清单（两核构建、烧录、`itest list/run/summary`）见
 > [framework/docs/PORTING-GUIDE.md](framework/docs/PORTING-GUIDE.md)。

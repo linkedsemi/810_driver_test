@@ -55,7 +55,7 @@ framework/
 - **通道**：`ITEST_CTRL_CHANNEL_INDEX=9`（板级 mbox 子节点占 0..4，5..9 是 driver 侧）；
   **32 字节帧、深度 1 停等协议**。通道号与平台 mbox 子节点顺序必须两核逐字一致，错位是
   **静默串道**。深度保持 1（加深会让对核读到上一组残留帧 → `identity=0`/`collected=0`）。
-- **B1 修复（2026-11-27，已上板）**：`itest_peer_ctrl_init()` 在 `mbox_register_callback`
+- **B1 修复（已上板）**：`itest_peer_ctrl_init()` 在 `mbox_register_callback`
   成功后**必须显式** `mbox_set_enabled(peer_mbox, ctrl_channel_index, true)`（`-EALREADY`
   视为成功，**只调一次**，避免 warning 风暴）。否则 mbox 驱动在 `peer working` 时跳过
   fifo init，深度 1 通道残留满槽 → 下一次 boot 永久 `-ENOSPC`（`hello=-116` /

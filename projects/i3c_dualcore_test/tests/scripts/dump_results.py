@@ -27,7 +27,7 @@ ztest 原生化说明（★ 双核记账口径不同，勿混用）：
     python dump_results.py --case case_pure_i3c_12m5                # 只读当前内存
     python dump_results.py --case case_pure_i3c_12m5 --json         # JSON 输出（回归兜底合并用，CLAUDE.md §12.3）
     python dump_results.py --case case_pure_i3c_12m5 --run 35       # 先烧录跑 35s 再读
-    python dump_results.py --case ... --count 32 --reason-stride 96 # 覆盖默认值
+    python dump_results.py --case ... --count 36 --reason-stride 96 # 覆盖默认值
     python dump_results.py --case ... --raw                         # 打印 gdb 原始输出
 
 --json 输出结构（stdout 仅此对象，信息行走 stderr）:
@@ -112,14 +112,16 @@ _FALLBACK_TEST_NAMES = [
 #   write_read_17, write_read_1, write_read_32, write_stop_read_15,
 #   write_stop_read_16, write_stop_read_17, write_stop_read_1, write_stop_read_32
 # （数字后缀排序在裸下划线之前：write_read_1 链接序在 write_read_15/16/17 之后；
-#   本工程 32 项前缀相同，纯名字典序与链接序一致，仍按地址序为准。）
+#   本工程 36 项前缀相同，纯名字典序与链接序一致，仍按地址序为准。）
 # 增删测试项后必须重新核对链接序并同步本列表与 run_i3c_tests.py 的 TEST_NAMES。
 CTRL_TEST_NAMES = [
     "api_neg_paths", "back_to_back_8x8", "big_256", "ccc_basic",
     "ccc_rapid_8", "daa_discovery", "hot_join", "ibi",
-    "ibi_neg_paths", "nack_bad_addr", "read_32_direct",
+    "ibi_neg_paths", "ibi_stop_no_cb", "multi_msg_short_read",
+    "nack_bad_addr", "normal_stop_cb", "read_32_direct",
     "read_master_abort", "read_underrun_16_32", "read_underrun_8_16",
-    "setaasa", "setdasa", "write_100", "write_8",
+    "read_underrun_stress", "setaasa", "setdasa", "short_read_then_nack",
+    "write_100", "write_8",
     "write_dummy_read_16", "write_dummy_read_len", "write_indexed_read_16",
     "write_read_15", "write_read_16", "write_read_17", "write_read_1",
     "write_read_32", "write_stop_read_15", "write_stop_read_16",
@@ -131,8 +133,13 @@ CTRL_TEST_NAMES = [
 # dispatcher 按 'E' 事件逐项运行并记账。保留协议头解析（单一事实源）。
 TGT_TEST_NAMES = parse_test_names()
 
-# 双核共用 32 项；--count 默认 = CTRL 列表长度
-DEFAULT_COUNT = len(CTRL_TEST_NAMES)
+# ★ 双核槽位数不同：CTRL 按链接序（zt_run_all 只登记实际注册的测试项），
+# TGT 按协议枚举序（tr_init(I3C_TEST_COUNT) 登记全部，含编译期屏蔽项的
+# 空槽 ⇒ 37）。两核必须各按自己的长度读，否则 TGT 末项被截断、内存兜底
+# 缺项。--count 显式指定时仍对两核统一生效（人工覆盖用）。
+CTRL_COUNT = len(CTRL_TEST_NAMES)
+TGT_COUNT = len(TGT_TEST_NAMES)
+DEFAULT_COUNT = max(CTRL_COUNT, TGT_COUNT)
 
 # 公共模块统一符号名（test_results.h）：结果数组 + reason 数组基址
 RESULT_SYM = "test_results"
@@ -205,7 +212,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--case", default="case_pure_i3c_6m25")
     ap.add_argument("--run", type=float, default=None, help="先两遍烧录并运行 N 秒再 dump")
-    ap.add_argument("--count", type=int, default=DEFAULT_COUNT)
+    ap.add_argument("--count", type=int, default=None,
+                    help="显式覆盖两核读取槽位数（默认各按自己的列表长度："
+                         f"CTRL={CTRL_COUNT} / TGT={TGT_COUNT}）")
     ap.add_argument("--reason-stride", type=int, default=96)
     ap.add_argument("--raw", action="store_true")
     ap.add_argument("--json", action="store_true",
@@ -214,6 +223,12 @@ def main():
 
     if not CTRL_TEST_NAMES:
         sys.exit("ERROR: CTRL_TEST_NAMES 未回填（Step 1b nm 实测后填写，见文件头注释）")
+
+    # 每核读取槽位数：默认各按自己的列表长度；--count 显式给定时两核统一。
+    if args.count is not None:
+        counts = {"CTRL": args.count, "TGT": args.count}
+    else:
+        counts = {"CTRL": CTRL_COUNT, "TGT": TGT_COUNT}
 
     for tool in (GDB, NM):
         if shutil.which(tool) is None:
@@ -322,7 +337,7 @@ def main():
         if addrs[_role][2] is not None:
             # 哨兵与结果数组同一 gdb 会话读（少一次连接 = 少一次 DebugServer 残留）
             _ex += ["-ex", f"x/1db 0x{addrs[_role][2]}"]
-        _ex += ["-ex", f"x/{args.count}db 0x{addrs[_role][0]}"]
+        _ex += ["-ex", f"x/{counts[_role]}db 0x{addrs[_role][0]}"]
     out = gdb_session(_ex)
     if args.raw:
         print("\n===== GDB RAW =====")
@@ -333,8 +348,8 @@ def main():
     # 按**读取顺序**位置切分（每核 = [哨兵] + args.count 个槽位）。
     # 注意：不能对同一 out 调两次 parse_x_bytes(out, N)——它总是从头扫，
     # 会把 CTRL 的数组同时当成 TGT 的（2026-09-18 修复的既有错归属 bug）。
-    _n_read = args.count * 2 + sum(1 for _r in ("CTRL", "TGT")
-                                   if addrs[_r][2] is not None)
+    _n_read = counts["CTRL"] + counts["TGT"] + sum(
+        1 for _r in ("CTRL", "TGT") if addrs[_r][2] is not None)
     _all = parse_x_bytes(out, _n_read)
     results, valid_ok = {}, {}
     _pos = 0
@@ -344,8 +359,8 @@ def main():
             _pos += 1
         else:
             valid_ok[role] = False
-        results[role] = _all[_pos:_pos + args.count]
-        _pos += args.count
+        results[role] = _all[_pos:_pos + counts[role]]
+        _pos += counts[role]
 
     # 5. 失败的项读 reason（内存里的失败原因，串口丢了一样能拿到）
     fail_items = []  # [(role, name)]
@@ -418,7 +433,7 @@ def main():
         vals = results[role]
         names = test_names[role]
         print(f"--- {role} ({len(vals)} items) ---")
-        if len(vals) < args.count:
+        if len(vals) < counts[role]:
             print("  (WARNING: 解析不到完整数组，gdb 输出见上)")
             continue
         passed = ran = 0

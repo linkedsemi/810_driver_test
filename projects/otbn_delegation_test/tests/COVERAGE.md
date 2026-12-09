@@ -29,9 +29,9 @@ ECDSA 并把结果回填。被测/依赖源码：
 
 | case | 目的 | 期望 |
 |------|------|------|
-| `case_default` | 功能通路 + 接口用法变体 + 契约负例（d=0 / d≥n / 非曲线点 / 无穷远点 / 跨密钥对，共 5 项）+ 错误域映射（t91） | **PASS**（2026-11-02 复测 24/24，另新增 t91_err_domain 后共 25 项；负例均返回 `MBEDTLS_ERR_ECP_INVALID_KEY` 或 `VERIFY_FAILED`，见 §2 后「契约负例」注） |
-| `case_dead_channel` | 客户端通道被 `mbox_set_enabled(false)` 禁用 ⇒ 代理调用无回应 | PASS（2026-11-02 实测 2/2；t80 在 1s 超时内返回非零） |
-| `case_no_server` | 对端 `..._DELEGATION_SERVER=n`（无 responder）⇒ 代理调用无回应 | PASS（2026-11-02 实测 2/2；t80 在 1s 超时内返回非零） |
+| `case_default` | 功能通路 + 接口用法变体 + 契约负例（d=0 / d≥n / 非曲线点 / 无穷远点 / 跨密钥对，共 5 项）+ 错误域映射（t91） | **PASS**（复测 24/24，另新增 t91_err_domain 后共 25 项；负例均返回 `MBEDTLS_ERR_ECP_INVALID_KEY` 或 `VERIFY_FAILED`，见 §2 后「契约负例」注） |
+| `case_dead_channel` | 客户端通道被 `mbox_set_enabled(false)` 禁用 ⇒ 代理调用无回应 | PASS（实测 2/2；t80 在 1s 超时内返回非零） |
+| `case_no_server` | 对端 `..._DELEGATION_SERVER=n`（无 responder）⇒ 代理调用无回应 | PASS（实测 2/2；t80 在 1s 超时内返回非零） |
 | `case_throughput` | 吞吐率基准：`-DOTBN_DELEG_BENCH=1` 换成 `tests/src/otbn_delegation_bench.c`（**只跑 b01 一项**） | PASS（测量项：数据在 INFO bench 行） |
 | `case_throughput_iso_proxy` | **隔离**吞吐基准（**代理侧**）：同样换 bench 源码，但**只有 cpu2 跑基准（代理路径）**，cpu1 加 `-DOTBN_DELEG_BENCH_HOLD=1` **空转**（只由 boot 期的 delegation 线程应答 cpu2 的 mbox，自己不跑基准）⇒ 消除 `case_throughput` 的跨核争用。配合 `_iso_local` 求代理往返开销 | PASS（cpu2 出 9 组 `INFO bench:`；cpu1 出 `INFO b01_throughput: role=hold`） |
 | `case_throughput_iso_local` | **隔离**吞吐基准（**本地侧 = 直接 ALT 基线**）：**只有 cpu1 跑基准**，其 `DELEG_*` = `mbedtls_ecdsa_*` = 本地 OTBN（`ecdsa_alt.c`）；cpu2 加 `-DOTBN_DELEG_BENCH_HOLD=1` **空转**（通道在、但**不发任何请求**）⇒ cpu1 的 OTBN 只被本地基准独占 | PASS（cpu1 出 9 组 `INFO bench:`；cpu2 出 `INFO b01_throughput: role=hold`） |
@@ -56,14 +56,14 @@ ECDSA 并把结果回填。被测/依赖源码：
 > `med` 之差 ≈ 往返量级（verify 便宜，p256 处 ≈ 4 ms），但**不足以做精细拆分**，
 > 属**待改进的测量设计**。
 >
-> **→ 已按上条落地隔离 case（2026-10-16）**：`case_throughput_iso_proxy`
+> **→ 已按上条落地隔离 case**：`case_throughput_iso_proxy`
 > （cpu2 跑代理、cpu1 空转）、`case_throughput_iso_local`（cpu1 跑本地、cpu2 空转）、
 > `case_throughput_iso_local_hwrng`（同前者但用硬件熵源）。每个 case **只有一核**在碰
 > OTBN，另一核通过 `-DOTBN_DELEG_BENCH_HOLD=1`（bench 源码里 `#if OTBN_DELEG_BENCH_HOLD`
 > 的 hold 分支）只注册一个**同名** `b01_throughput` 占位项（输出 `role=hold`、平凡 PASS），
 > 使双核矩阵同名项齐全。`case_throughput` 保留不动，供"含争用"口径对照。
 >
-> **★ 代理 vs 本地之差不是单一量（2026-10-16 实测）**：`ecdsa_alt.c` 的 `genkey`/`sign`
+> **★ 代理 vs 本地之差不是单一量（实测）**：`ecdsa_alt.c` 的 `genkey`/`sign`
 > 每次从 `f_rng` 取 `curve_size` 字节，**`verify` 不取**（`ecdsa_alt.c` 无 f_rng 调用）。
 > 代理路径的服务端 handler 传的是**硬件熵源** `ecdsa_server_get_random()`
 > （→`entropy_get_entropy`），而 bench 的本地路径传的是**内置 LCG**（免费）。
@@ -79,7 +79,7 @@ ECDSA 并把结果回填。被测/依赖源码：
 > 实测为 ms 量级（≪7.158 s），故单点差值不受回绕影响；数组元素为 `uint32` 周期差，
 > 若单点逼近 7.158 s 会呈大数并被 max 暴露（本批未见）。
 >
-> **★ `case_entropy_iso` 计时口径（2026-10-16）**：只测 `trng0` 的**两条取数 API**，
+> **★ `case_entropy_iso` 计时口径**：只测 `trng0` 的**两条取数 API**，
 > 不改任何驱动代码。`trng0`（`trng@400a2000`）的 compatible 是 `linkedsemi,ls-apb-trng`
 > ⇒ 实际服务它的是 `zephyr/drivers/entropy/entropy_ls_apb_trng.c`（**不是**
 > `entropy_ls_trng.c` —— 那个绑 `trng1: dwtrng` 且 `status="disabled"`）；两条路径
@@ -110,12 +110,12 @@ ECDSA 并把结果回填。被测/依赖源码：
 | t16b_sign_blen_eq_n | sign blen=48(=n, P384) | 边界长度 | rc=0 | 标准契约 | ✅ PASS |
 | t16c_repeat_channel_init | 重复 `*_chanels_init()` 后再 genkey | 状态机 | rc=0 | API 契约 | ✅ PASS |
 | t16d_mbedtls_and_explicit_agree | 同镜像：`mbedtls_ecdsa_genkey`（转发桩）与 `mbedtls_ls_otbn_ecdsa_genkey`（显式）各跑一次 | 状态机 / 接口 | 两者 rc=0；各自 `check_pubkey`=0 | API 契约 | ⏳ 仅 case_explicit_api：客户端待上板（本轮仅编译）；服务端 SKIP |
-| t17_sign_bad_d_zero | sign 传 `d=0` | 异常参数 | **rc≠0（应拒绝）** | 标准契约 | ✅ PASS 双核（2026-11-02 复测：串口 INFO 行（`what=sign_d0, rc=-19584`） = `MBEDTLS_ERR_ECP_INVALID_KEY`） |
-| t19_verify_bad_q_off_curve | verify 传 Q=`Q.X+1`（非曲线点） | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（2026-11-02 复测：串口 INFO 行（`what=verify_q_off, rc=-19968`） = `MBEDTLS_ERR_ECP_VERIFY_FAILED`，无 panic） |
-| t21_verify_wrong_keypair | 用另一密钥对的 Q 验签 | 语义通路 | rc≠0 | 标准契约 | ✅ PASS 双核（2026-11-02 复测：串口 INFO 行（`what=verify_wrongkey, rc=-19968`），无 panic） |
-| t80_proxy_responds_within_timeout | 独立线程发起代理调用 + 超时等待 | 无响应防护 | 3s 内返回（case_default）；否则 FAIL | 契约 | case_default ✅；dead/no_server ✅（2026-11-02：超时内返回非零，不再阻塞） |
-| t88_sign_bad_d_ge_n | sign 传 `d=n` | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（2026-11-02 复测：串口 INFO 行（`what=sign_d_n, rc=-19584`） = `MBEDTLS_ERR_ECP_INVALID_KEY`） |
-| t89_verify_bad_q_infinity | verify 传 Q=无穷远点（Z=0） | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（2026-11-02 复测：串口 INFO 行（`what=verify_q_inf, rc=-19968`），无 panic） |
+| t17_sign_bad_d_zero | sign 传 `d=0` | 异常参数 | **rc≠0（应拒绝）** | 标准契约 | ✅ PASS 双核（复测：串口 INFO 行（`what=sign_d0, rc=-19584`） = `MBEDTLS_ERR_ECP_INVALID_KEY`） |
+| t19_verify_bad_q_off_curve | verify 传 Q=`Q.X+1`（非曲线点） | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（复测：串口 INFO 行（`what=verify_q_off, rc=-19968`） = `MBEDTLS_ERR_ECP_VERIFY_FAILED`，无 panic） |
+| t21_verify_wrong_keypair | 用另一密钥对的 Q 验签 | 语义通路 | rc≠0 | 标准契约 | ✅ PASS 双核（复测：串口 INFO 行（`what=verify_wrongkey, rc=-19968`），无 panic） |
+| t80_proxy_responds_within_timeout | 独立线程发起代理调用 + 超时等待 | 无响应防护 | 3s 内返回（case_default）；否则 FAIL | 契约 | case_default ✅；dead/no_server ✅（超时内返回非零，不再阻塞） |
+| t88_sign_bad_d_ge_n | sign 传 `d=n` | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（复测：串口 INFO 行（`what=sign_d_n, rc=-19584`） = `MBEDTLS_ERR_ECP_INVALID_KEY`） |
+| t89_verify_bad_q_infinity | verify 传 Q=无穷远点（Z=0） | 异常参数 | rc≠0 | 标准契约 | ✅ PASS 双核（复测：串口 INFO 行（`what=verify_q_inf, rc=-19968`），无 panic） |
 | t91_err_domain | 纯函数：`ls_otbn_err_to_mbedtls/from_mbedtls/from_errno/is_custom` 的完整映射 | 契约（错误域） | 驱动码逐个映射；mbedtls 码原样透传；errno→驱动码；BASE 边界 | 标准契约 | 双核 |
 | t90_plain_api_mailbox_bound | 屏蔽客户端 otbn_crypto 通道后，调**普通** `mbedtls_ecdsa_genkey`（case_alt_via_proxy 下它=转发桩） | 无响应防护 / 绑定证明 | 3s 内返回且 rc≠0（转发桩在 `DELEGATE_REPLY_TIMEOUT_MS` 后超时；软件会 rc=0 立即返回） ⇒ 证明普通名确绑到 mbox | 契约 | 仅 `case_alt_via_proxy`：客户端 ✅ / 服务端 SKIP |
 | r01_rsa_modexp_roundtrip_2048 | 代理桩 op 0x41/0x42 → server `mbedtls_ls_otbn_rsa_modexp`（本地 OTBN RSA） | 功能通路（数值往返） | `c=m^e mod n` rc=0；`m'=c^d mod n` rc=0；**`m'==m` 逐字节** | 标准契约（固定 2048 位向量） | 双核（client 代理 / server 本地） |
@@ -142,12 +142,12 @@ ECDSA 并把结果回填。被测/依赖源码：
 | s17_p384_32b_server_rng | 同 s16，但 digest 改为 32B（e=256 bit）；唯一变量是 e 位长 | e 位长隔离 | 20/20 rc=0 且 verify=0 | 标准契约 | 仅 `case_slot`：客户端 ✅ / 服务端 SKIP |
 | s18_sign_slot_ex_status | 客户端 `_ex`：NULL grp / 空槽 / 曲线不符 / 成功（含 NULL status 指针） | 契约（错误域） | 返回码与 plain 一致；司机原因 `*status=0`；成功 0/0；NULL status 不崩 | 标准契约 | 仅 `case_slot`：客户端 ✅ / 服务端 SKIP |
 
-> **契约负例（2026-11-02 复测：双核均按契约拒绝，只报不改）**：无效私钥 `d`（=0 / ≥n）
+> **契约负例（复测：双核均按契约拒绝，只报不改）**：无效私钥 `d`（=0 / ≥n）
 > 返回 `rc=-19584`（`MBEDTLS_ERR_ECP_INVALID_KEY`）；无效公钥（非曲线点 / 无穷远点）、
 > 跨密钥对验签返回 `rc=-19968`（`MBEDTLS_ERR_ECP_VERIFY_FAILED`）。双核均 PASS，
 > 无 `FATAL` / panic / 断言失败。证据：`otbn_delegation_test_case_default/`（原归档未入库）
-> 的 `serial_CTRL.log` / `serial_TGT.log`（5 条 `INFO <item>:` 行 + t17/t19/t21/t88/t89 均 `PASS -`；键名当前带套件前缀，见 INBOX 2026-11-02 G-ZTINFO-KEY-MISMATCH）。
-> **历史背景（2026-11-02 之前，已被本轮回测推翻，仅存档）**：早期 vendor OTBN ECDSA ALT
+> 的 `serial_CTRL.log` / `serial_TGT.log`（5 条 `INFO <item>:` 行 + t17/t19/t21/t88/t89 均 `PASS -`；键名当前带套件前缀，见 INBOX G-ZTINFO-KEY-MISMATCH）。
+> **历史背景（之前，已被本轮回测推翻，仅存档）**：早期 vendor OTBN ECDSA ALT
 > **不做输入校验** —— 无效私钥 `d`（=0 / ≥n）**被接受并返回成功**；无效公钥（非曲线点 /
 > 无穷远点）、跨密钥对验签会**触发内核 panic**（`ZEPHYR FATAL ERROR 4` / `mcause 11 ECALL`）。
 > panic 会**中断该核的 ztest 套件**，故其上其后的项（t21/t80/t88/t89）在多数轮次

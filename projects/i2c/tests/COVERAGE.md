@@ -60,7 +60,7 @@ API 复合形态、异常恢复与波形质量。
 
 1. **repeated START 覆盖是首次**：`write_read_*` / `multi_msg_4` / `burst_rw`
    走 `i2c_write_read` / 多 msg transfer（第 2 段带 `I2C_MSG_RESTART`）。
-   历史 gotcha（2026-10-27，`0x50 + repeated-START 单次 2-msg` 总线超时、
+   历史 gotcha（`0x50 + repeated-START 单次 2-msg` 总线超时、
    拆成独立两笔即 PASS）提示该路径在 0x50 上曾失败；本项目用基线地址 0x58。
    若这几项实测 FAIL，属**真实发现**（驱动 multi-msg / restart 分支），
    不是用例写错，应作为驱动缺陷登记。
@@ -82,7 +82,7 @@ API 复合形态、异常恢复与波形质量。
    （verdict 取累计 `any_fail`）。**处置方向（未改代码）**：移到 `teardown`。
    采集侧 `run_case_dual._has_completion_marker()` 是 CTRL/TGT **两侧 OR** ⇒ TGT 首条标记之后，
    CTRL 某项内 ≥10 s 间隔就会被判 `done` 提前收窗，尾部项成 `missing`
-   （2026-11-13 `case_pure_i2c_100k` 实测：停在 `START - read_32`、14 项 missing；复测跑满 23 项）。
+   （`case_pure_i2c_100k` 实测：停在 `START - read_32`、14 项 missing；复测跑满 23 项）。
    判读见 `KNOWN_ISSUES` #178 / `qsh-test-run` §4.2 第 25 条。
 
 ### case 与环境

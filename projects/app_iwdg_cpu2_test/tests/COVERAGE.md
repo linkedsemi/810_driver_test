@@ -93,9 +93,9 @@ case 变体只体现在 `tests/case_*/controller.conf` + `controller.overlay`（
 
 | 测试项 | 驱动路径(函数+分支) | 维度 | 预期数据 | 预期来源 | 状态 |
 |--------|--------------------|------|----------|----------|------|
-| test_quick_timeout_zero_leaves_device_unready | `iwdt_init` `quick_timeout_ms == 0` → LOG_ERR + return -EINVAL（`wdt_iwdg_ls.c:175-179`） | 异常参数 | ①`device_is_ready(app_iwdg) == false`；②**正控**（2026-09-18 补）：节点 `okay` + `CONFIG_WATCHDOG=y` + DT `quick-enable` 存在且 `quick-timeout-ms == 0`；③`dev->state->initialized == true`（init 确已调用，`init.c:311-326` 无条件置位）；④`dev->state->init_res == EINVAL(22)` —— `iwdt_init` 只有 `-ENODEV`/时钟使能错误/`-EINVAL` 三条返回路径，正值 errno 等于 EINVAL **唯一**指向 quick 参数拒绝分支 | 驱动源码 `:175-179` + `:152-169` × overlay `quick-timeout-ms = <0>` + `init.c:311-326`（init_res 正值 errno 语义） | ✅ 待实测 |
+| test_quick_timeout_zero_leaves_device_unready | `iwdt_init` `quick_timeout_ms == 0` → LOG_ERR + return -EINVAL（`wdt_iwdg_ls.c:175-179`） | 异常参数 | ①`device_is_ready(app_iwdg) == false`；②**正控**（补）：节点 `okay` + `CONFIG_WATCHDOG=y` + DT `quick-enable` 存在且 `quick-timeout-ms == 0`；③`dev->state->initialized == true`（init 确已调用，`init.c:311-326` 无条件置位）；④`dev->state->init_res == EINVAL(22)` —— `iwdt_init` 只有 `-ENODEV`/时钟使能错误/`-EINVAL` 三条返回路径，正值 errno 等于 EINVAL **唯一**指向 quick 参数拒绝分支 | 驱动源码 `:175-179` + `:152-169` × overlay `quick-timeout-ms = <0>` + `init.c:311-326`（init_res 正值 errno 语义） | ✅ 待实测 |
 
-> **为什么补正控（F5 波，2026-09-18）**：原实现唯一断言是
+> **为什么补正控（F5 波）**：原实现唯一断言是
 > `zassert_false(device_is_ready(dev))` —— 设备未就绪的**任何**原因
 > （节点 disabled / 驱动未编入 / 无关 init 失败 / overlay 没生效 / 根本没跑到）
 > 都会让它 PASS，属"不能证伪的空壳"。现按 **前置条件 → init 已执行 →
@@ -160,8 +160,8 @@ Phase 1，Phase 2 只负责让状态回到可跑 Phase 0。
 
 | 项 | 判据类型 | 未覆盖原因 | 需要什么才能做 |
 |----|---------|-----------|---------------|
-| ~~`iwdt_calculate_load` 饱和分支（`ticks > UINT32_MAX`）~~ | ~~**源码可证不可达**（非实测）~~ → **2026-09-18 已修：可达且已覆盖** | 2026-09-18 驱动加 `(uint64_t)` 提升（`wdt_iwdg_ls.c:43-51`），饱和判据**可达**：超限即钳到 `0xFFFFFFFF`。**该分支已由 cpu1 侧 `sec_iwdg_cpu1_test/case_boundary` 的 `test_load_ticks_saturation_boundary` / `test_load_ticks_uint32_max_timeout` 覆盖**（详见 `sec_iwdg_cpu1_test/tests/COVERAGE.md` §2.2）；本案（cpu2 / app_iwdg）不重复立项 —— 见 §3.2 评估 | 无（已闭环） |
-| 回绕区间（`window.max` ≥ 131072 ms）的确定性预期 | **已由驱动修复消除歧义**（2026-09-18） | 修后语义按 64 位算式是否越 `UINT32_MAX` 分段：`< 131072000 ms` 为精确值，`>= 131072000 ms` 钳到 `0xFFFFFFFF`。⚠ 旧表述"驱动意图与实现不符 / 回绕起点 131072 ms"**已作废** —— 131072 ms 与 **131072000 ms** 差 1000 倍（饱和阈值，≈36.4 h；`DEFECT_ANALYSIS_2026-09-17.md §1.6` 已就地更正）。本案 cpu2 侧仍只在未饱和区间写断言，饱和区间由 `sec_iwdg_cpu1_test` 覆盖 | 无（已闭环） |
+| ~~`iwdt_calculate_load` 饱和分支（`ticks > UINT32_MAX`）~~ | ~~**源码可证不可达**（非实测）~~ → **已修：可达且已覆盖** | 驱动加 `(uint64_t)` 提升（`wdt_iwdg_ls.c:43-51`），饱和判据**可达**：超限即钳到 `0xFFFFFFFF`。**该分支已由 cpu1 侧 `sec_iwdg_cpu1_test/case_boundary` 的 `test_load_ticks_saturation_boundary` / `test_load_ticks_uint32_max_timeout` 覆盖**（详见 `sec_iwdg_cpu1_test/tests/COVERAGE.md` §2.2）；本案（cpu2 / app_iwdg）不重复立项 —— 见 §3.2 评估 | 无（已闭环） |
+| 回绕区间（`window.max` ≥ 131072 ms）的确定性预期 | **已由驱动修复消除歧义** | 修后语义按 64 位算式是否越 `UINT32_MAX` 分段：`< 131072000 ms` 为精确值，`>= 131072000 ms` 钳到 `0xFFFFFFFF`。⚠ 旧表述"驱动意图与实现不符 / 回绕起点 131072 ms"**已作废** —— 131072 ms 与 **131072000 ms** 差 1000 倍（饱和阈值，≈36.4 h；`DEFECT_ANALYSIS_2026-09-17.md §1.6` 已就地更正）。本案 cpu2 侧仍只在未饱和区间写断言，饱和区间由 `sec_iwdg_cpu1_test` 覆盖 | 无（已闭环） |
 | `iwdt_ls_isr` 回调实际被调用 | **平台不可确定性判定**（未实测） | 驱动 `setup` 恒置 `IWDT_RST_EN=1`（`:90`），超时必走复位而非仅中断；回调是否在 HART 复位前被调用属硬件行为，无判据可写（写死断言 = 假断言） | P6 实机 + GDB 断点/示波器观测 |
 | `IWDT_CNT` 计数方向与 `feed` 的重装载语义 | **寄存器语义未确认** | `reg_iwdgv2_type.h` 只有 `IWDT_CNT` 字段无行为说明；数据手册未在手。按 §1.9h「边界常量必须有实测/源码出处」，不凭猜写断言（如"feed 后 CNT 回到 LOAD"可能方向相反） | 数据手册，或 P6 实机写-回读实测确立语义 |
 | 非 app_iwdg 实例（`sec_iwdg` / `pmu_iwdg`）的本驱动路径 | **范围划分** | 同驱动的另两实例在 cpu1 域，已由 `sec_iwdg_cpu1_test` 覆盖（单核 1os）；本案存在理由只是 app_iwdg 只能从 cpu2 测 | 无（不重复造） |
@@ -172,10 +172,10 @@ Phase 1，Phase 2 只负责让状态回到可跑 Phase 0。
 
 | 发现 | 位置 | 影响 |
 |---|---|---|
-| ~~驱动 `iwdt_calculate_load` 的 `timeout_ms * frequency` 是**两个 `uint32_t` 相乘**（32 位先回绕），使饱和判据 `ticks > UINT32_MAX` 成为**死分支**~~ → **2026-09-18 已修** | `zephyr/drivers/watchdog/wdt_iwdg_ls.c:43-51`（现为 `(uint64_t)timeout_ms * frequency / 1000`，饱和判据可达） | `OPEN_ITEMS.md` **O-15** 与 `KNOWN_ISSUES.md` **#74** 均已更新为**已修**；`sec_iwdg_cpu1_test/case_boundary` 的 3 项换算已同步改判为 64 位语义 |
-| `sec_iwdg_cpu1_test/case_boundary` 3 项换算预期的**终态** | `projects/sec_iwdg_cpu1_test/cpu1_sec_iwdg_test/src/wdt_boundary_test.c:50-55`、`:371-435` | **2026-09-18 终态**：驱动修复为 64 位乘法后改判为 `131071999→4294967263`、`131072000→0xFFFFFFFF`、`0xFFFFFFFF→0xFFFFFFFF`，现为**预期 PASS 且语义正确**。历史：2026-09-17 曾按 32 位回绕值（`4294934 / 0 / 4294934`）改判过一次 —— 那次只与**当时的实现**一致（PASS ≠ 驱动正确），驱动修复后**已作废** |
+| ~~驱动 `iwdt_calculate_load` 的 `timeout_ms * frequency` 是**两个 `uint32_t` 相乘**（32 位先回绕），使饱和判据 `ticks > UINT32_MAX` 成为**死分支**~~ → **已修** | `zephyr/drivers/watchdog/wdt_iwdg_ls.c:43-51`（现为 `(uint64_t)timeout_ms * frequency / 1000`，饱和判据可达） | `OPEN_ITEMS.md` **O-15** 与 `KNOWN_ISSUES.md` **#74** 均已更新为**已修**；`sec_iwdg_cpu1_test/case_boundary` 的 3 项换算已同步改判为 64 位语义 |
+| `sec_iwdg_cpu1_test/case_boundary` 3 项换算预期的**终态** | `projects/sec_iwdg_cpu1_test/cpu1_sec_iwdg_test/src/wdt_boundary_test.c:50-55`、`:371-435` | **终态**：驱动修复为 64 位乘法后改判为 `131071999→4294967263`、`131072000→0xFFFFFFFF`、`0xFFFFFFFF→0xFFFFFFFF`，现为**预期 PASS 且语义正确**。历史：曾按 32 位回绕值（`4294934 / 0 / 4294934`）改判过一次 —— 那次只与**当时的实现**一致（PASS ≠ 驱动正确），驱动修复后**已作废** |
 
-### 3.2 饱和分支可测性评估（2026-09-18，**结论：无需在 cpu2 侧补项**）
+### 3.2 饱和分支可测性评估（**结论：无需在 cpu2 侧补项**）
 
 > 驱动修复后，`iwdt_calculate_load` 的饱和分支由"死代码"变为**可测**。任务要求评估
 > 是否在 `app_iwdg_cpu2_test` 补 1~2 项。结论与理由：

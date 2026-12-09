@@ -2,7 +2,7 @@
 
 > §7 状态记录文档。定位闭环后拆分为独立 BUG 总结。
 
-## 测试项状态表（final，2026-08-28 21:22，case_default @ lsqsh_evb@2os/cpu1，串口全量采集）
+## 测试项状态表（final，case_default @ lsqsh_evb@2os/cpu1，串口全量采集）
 
 > 修复进展四连：基线 18/25（run18 内存兜底 / rerun1 免烧 / singlepass1
 > 单遍逐项一致）→ BUG-3 修复 23/25 → BUG-5 测试修复 24/25 →
@@ -54,12 +54,12 @@
   `0x44×24||0×8` 得 `af85336b597afc…2fd25393…12cac4d`（块 2 起分叉，
   与"vec2 enc 首个 32B 比对即败"吻合）。
 - **修复**：pt32[2] 补上第 4 行 8 个 0x44（与样本 main.c 对齐）。
-- **验证（2026-08-28 21:22 回归）**：api_aes_kat 转 PASS，otbn_test
+- **验证（回归）**：api_aes_kat 转 PASS，otbn_test
   **25/25 全 PASS**（全部 token 采集，无内存兜底）。
 - 教训：向量从样本手工移植后要逐数组核对长度（部分初始化零填充不报错，
   与 BUG-1 同为"样本向量行写错/漏抄"类问题）。
 
-## BUG-3：RSA 运算后 SHA256 结果出错（★ 已闭环：驱动层修复 + 上板验证 2026-08-28）
+## BUG-3：RSA 运算后 SHA256 结果出错（★ 已闭环：驱动层修复 + 上板验证）
 
 - 现象：api_rsa2048_kat 的 `kat_sign_cmp mismatch`——RSA encrypt+decrypt
   （OTBN MODEXP 固件）之后紧接着算的 SHA256("hello rsa otbn test") 结果错误：
@@ -82,7 +82,7 @@
   UNUSED）；`otbn_hash.c`/`otbn_ecc.c` 删除各自静态缓存（`s_last_firmware_id`
   /`cur_curve`），改为查共享状态；`rsa_alt.c` 在 modexp/keygen 固件写 IMEM
   成功后 confirm。
-- **验证（2026-08-28 20:37 回归）**：mix 4 项（sha256_keygen_seq /
+- **验证（回归）**：mix 4 项（sha256_keygen_seq /
   stream_keygen / keygen_sha256_keygen / sign_sha256_stream）+ api_rsa2048_kat
   **全部转 PASS**，`0x6a` ILLEGAL_INSN 特征消失，otbn_test 18/25 → 23/25。
   详细总结见 `BUG3_IMEM_FIRMWARE_STATE.md`。
@@ -110,7 +110,7 @@
   随后 api_ecdsa_p384 的 START 再未出现，直到 600s 窗口耗尽。
 - **run18 反转**：p256_kat 仍 FAIL（r mismatch 稳定复现），但其后
   p384/sm2/perf **全部 PASS**——p384 挂死在 run18 新编排下不复现。
-- **2026-08-28 排查链**：① BUG-3 修复后仍 FAIL → 排除缓存混用；
+- **排查链**：① BUG-3 修复后仍 FAIL → 排除缓存混用；
   ② PC 端 Python ecdsa 复核黄金向量（d/Q/k/hash→r/s）**全部正确**；
   ③ 根因实锤 = **测试移植丢失定 k 语义**：样本 `ls_mbedtls_get_fixed`
   = `memcpy(buf, fix_trng_output, size)`（即准备好的 k_buf），移植时
@@ -119,12 +119,12 @@
 - **修复**：新增 `otbn_rnd_buf(ctx, buf, size)`（从 ctx buffer 读 k），
   KAT 改传 k_buf 作 p_rng；其余自洽 sign+verify 场景（p384/sm2/perf）
   维持 otbn_get_fixed 不变。
-- **验证（2026-08-28 回归）**：api_ecdsa_p256_kat **转 PASS**，
+- **验证（回归）**：api_ecdsa_p256_kat **转 PASS**，
   otbn_test 24/25。**顺带证明 OTBN P-256 固件定 k 签名与 PC（Python
   ecdsa）逐位一致**。p384 挂死自 run18 起未再复现（旧编排 BUG-3 污染
   链连带，已随 BUG-3 修复消除），临时编排可还原。
 
-## 快速验证路径（2026-08-28 实测固化，otbn_test/otbn_selftest 两工程通用）
+## 快速验证路径（实测固化，otbn_test/otbn_selftest 两工程通用）
 
 | 路径 | 耗时 | 用途 |
 |---|---|---|
@@ -136,7 +136,7 @@
 三个提速/流程改造的坑已沉淀 CLAUDE.md §10.23（写包 41x）/§10.24（会话内
 二次 load 挂死 → 单遍烧录）。selftest 套件全程 8s（30/30 PASS）。
 
-## otbn_selftest 上板结果（selftest_run1，2026-08-28，首次上板）
+## otbn_selftest 上板结果（selftest_run1，首次上板）
 
 - 30/30 PASS，`OTBN_SELFTEST:DONE:PASS`，全程 13s（load 5s + 套件 8s）。
 - st_entropy NOT_RUN：熵源自检未编入本配置（与 samples 配置一致），非失败。

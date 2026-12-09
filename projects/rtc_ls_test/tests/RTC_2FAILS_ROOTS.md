@@ -1,11 +1,11 @@
-# RTC 驱动 2 项 FAIL 根因总结（2026-08-21 回归）
+# RTC 驱动 2 项 FAIL 根因总结（回归）
 
 回归：rtc_test 7/9 PASS，2 FAIL。**均为驱动层问题，非测试代码问题**（测试断言符合
 Zephyr RTC API 契约，未改动）。
 
 ## 1. set_get_roundtrip FAIL — set_time 载入延迟（ms 级）
 
-- 现象：set 2026-08-21 12:34:56 后立即 get_time 读回复位值 1/1/1 01:01:05
+- 现象：set 后立即 get_time 读回复位值 1/1/1 01:01:05
   （reason: `mday 1 != 21; ...; set->get delta -45292s`）。
 - 证据链（GDB 断点追踪 + 手动寄存器实验）：
   - GDB halt 手动序列（EN=0 → 写 TIME/CAL → TGGL=1 → EN=1）**立即载入**；

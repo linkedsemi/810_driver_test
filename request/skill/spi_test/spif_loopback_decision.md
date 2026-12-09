@@ -1,24 +1,24 @@
 # spi_loopback 用例归属决定（暂不迁移）
 
-> **2026-10-29 更新**：`spif_test` 的回环用例已按方案 A 落地并上板通过
+> **更新**：`spif_test` 的回环用例已按方案 A 落地并上板通过
 > （`spif1` master + `spif3` filter → `flash3_0`，`loopback_filter_*` 四组合 /
 > `loopback_jedec` / `loopback_read_addr`，`case_default` 24/24 PASS）。实现与证据见
 > [`spif_loopback_result.md`](spif_loopback_result.md)。
-> 下文保留 2026-10-27 的原始决定作为历史。
+> 下文保留 的原始决定作为历史。
 
-- **日期**：2026-10-27
-- **状态**：**已删除并归档（2026-10-27）**；原 8 项不再运行，设计见附录。
+- **日期**：
+- **状态**：**已删除并归档**；原 8 项不再运行，设计见附录。
 - **相关工程**：`projects/spi_test`、`projects/spif_test`
 
 ## 决定
 
 用户认为 `spi_test` 的 `spi_loopback`（尤其 `link_probe`）**放到 spif 上更合适**；
-本轮**已删除回环用例**（2026-10-27），设计归档到本文件附录；`spi_test` 现为
+本轮**已删除回环用例**，设计归档到本文件附录；`spi_test` 现为
 **18 项 `spi` + 10 项 `spi_flash`**。
 
 ## 背景
 
-- 2026-10-27 单独跑 `spi_test`（1os，RAM）：
+- 单独跑 `spi_test`（1os，RAM）：
   - 套件 `spi` 18 项全 PASS；
   - 套件 `spi_loopback` 的 `link_probe` FAIL：
     `master_ret=0, slave_ret=-119, timed_out=1, mrx0=ff, srx0=00`；
@@ -45,9 +45,9 @@
 
 ---
 
-## 附录：原 spi_test COVERAGE 回环设计（2026-10-27 归档）
+## 附录：原 spi_test COVERAGE 回环设计（归档）
 
-## 回环可行性结论（P4.6 Step-0 验证，2026-09-17）
+## 回环可行性结论（P4.6 Step-0 验证）
 
 > 用户裁定原文："**SPI 和 SPIF 应该是已经跳线回环了，好像是 SPI1 和 SPI3**""**两路 SPI 相互接了**"。
 > 本节记录**为什么采信**、**采信到什么程度**、以及**哪些部分仍未确认**。铁律："不要把'用户说跳了线'当既成事实"。
@@ -74,7 +74,7 @@
 | 判据 | `spi1`（LS-SPI） | `spi3`（DW SPI） |
 |---|---|---|
 | 从模式代码路径 | 有 —— `spi_ls_data_exchange_slave()`（`spi_ls.c:207-236`）、`MSTR=SLAVE` 写入（`:89-91`） | 有 —— `spi_dw.c` 的 `spi_dw_is_slave()`（`:233-237`）分支 |
-| 硬件 NSS/片选**输入**复用宏 | **有**：`SPI1_NSS_FUNC1_IDX19_PINMUX_PA(XX)`（`lsqsh-pinctrl_func_1.h:29`）、`..._IDX20_PINMUX_PC/PI`（`:92,278`） | ~~没有~~ **有（C1 更正，2026-09-18）**：`SPI3_CSN0_FUNC2_PG13_PINMUX` / `SPI3_CSN1_FUNC2_PG12_PINMUX`（全树 grep `SPI3_` 即得）。<br>⚠️ 本节原写「spi3 没有任何 NSS 复用宏」是**错误结论**（当时 grep 范围/关键字漏了 `CSN`），据此推出的方向认定需降权 |
+| 硬件 NSS/片选**输入**复用宏 | **有**：`SPI1_NSS_FUNC1_IDX19_PINMUX_PA(XX)`（`lsqsh-pinctrl_func_1.h:29`）、`..._IDX20_PINMUX_PC/PI`（`:92,278`） | ~~没有~~ **有（C1 更正）**：`SPI3_CSN0_FUNC2_PG13_PINMUX` / `SPI3_CSN1_FUNC2_PG12_PINMUX`（全树 grep `SPI3_` 即得）。<br>⚠️ 本节原写「spi3 没有任何 NSS 复用宏」是**错误结论**（当时 grep 范围/关键字漏了 `CSN`），据此推出的方向认定需降权 |
 | HAL 侧从设备 NSS 初始化 | 声明存在（`soc/rv32/qsh/include/ls_soc_pinmux.h`） | 声明存在但**函数体被整段注释**（`soc/rv32/qsh/ls_soc_gpio.c` 的 `pinmux_spi3_slave_nss_init` 区） |
 | 驱动侧从模式门槛 | 无额外门槛（`spi_ls.c:118-121` 的频率判据不区分主从） | **DT 属性 `serial-target` 必须为真**，否则 `-ENOTSUP`（`spi_dw.c:407-411`）；而该属性描述的是**硬件固定角色**——驱动从不写 master/slave 位（`spi_dw_init` 只做 reset/clock/pinctrl/IRQ） |
 | 全树实际用法 | 从模式**从未被启用过**（上轮因无主控时钟跳过） | `serial-target` 在全树 `.dts/.dtsi/.overlay` 中**出现 0 次**（仅注释）；所有用例（`spif_test` P4.7、`pfr_tpm` 的 `spi_master_communication` / `spi_filter` / `spi_monitor_*`）都把 spi3/spi4 当 **master** 用 |
@@ -83,7 +83,7 @@
 
 ### 4. 电气安全约束（已在实现中落实）
 
-1. **CS 只由主机一侧驱动**（C1 修复，2026-09-18；原「两侧都不接」已作废）。
+1. **CS 只由主机一侧驱动**（C1 修复，；原「两侧都不接」已作废）。
    主机 `spi3`：`lb_cfg_m.cs.gpio` = 板级 `&spi3 cs-gpios` 第 0 项（**GPIOG 13** = `SPI3_CSN0` 焊盘）⇒ `spi_dw.c:793-794` 传输前拉低 / `:1026-1030` 传输后放开。
    从机 `spi1`：`cs.gpio.port == NULL` ⇒ `spi_cs_is_gpio()` 为假 ⇒ `spi_ls.c:330-332` **不会**驱动 CS GPIO；片选改由**硬件 NSS 输入脚 PA03** 承担（overlay 的 `spi1_nss_pa03`，`input-enable` + `bias-pull-up`）。
    依据（vendor 自己的从设备例程，不是推测）：`modules/hal/linkedsemi/examples/peripheral/spi_i2s/spi_it_slave/main.c:71-79` **逐个 pin 显式初始化**且**必须含 NSS**（`pinmux_spi2_slave_nss_init(SPI_CS_PIN)`），其 `spi_slave_nss_io_cfg()` = 上拉 + **输入** ⇒ 从机不推 NSS，与主机 CS 无对推。
@@ -108,7 +108,7 @@
 
 ---
 
-## 回环用例（套件 `spi_loopback`，8 项，2026-09-17 新增）
+## 回环用例（套件 `spi_loopback`，8 项，新增）
 
 - **外部条件：`外部: SPI1↔SPI3 跳线`** —— 四线直连（SCK↔SCK / MOSI↔MOSI / MISO↔MISO / CS↔CS），**C1 后逐 pin 对应明确为**：
   | 信号 | spi1（slave, `spi_ls.c`） | spi3（master, `spi_dw.c`） |
@@ -151,9 +151,9 @@
 | LDMA / DMA 通路 | **不适用** | `linkedsemi,ls-spi` 绑定（`zephyr/dts/bindings/spi/linkedsemi,ls-spi.yaml`）**无 `dmas` 属性**，`spi_ls.c` 全文无 DMA 代码 |
 
 
-## 附录：原 P4.6 生成说明 / C1 修复说明（2026-10-27 归档）
+## 附录：原 P4.6 生成说明 / C1 修复说明（归档）
 
-## P4.6 生成说明（2026-09-17，只生成 + 编译通过，未烧录）
+## P4.6 生成说明（只生成 + 编译通过，未烧录）
 
 - 新增 **8 项**，套件 `spi_loopback`（与原有 `spi` 套件分离，**原有 18 项零改动**）。
 - 编译通过：`west build -p auto -d <build/target> -b lsqsh_evb@1os/lsqsh/cpu1` rc=0。
@@ -168,7 +168,7 @@
   `CONFIG_SPI_SLAVE=y`）、`CMakeLists.txt`（+`src/spi_loopback.c`）、
   `tests/scripts/dump_results.py`（TEST_NAMES 18→26）。
 
-## C1 修复说明（2026-09-18，只改码 + 编译通过，未烧录）
+## C1 修复说明（只改码 + 编译通过，未烧录）
 
 > 触发：上一轮回归 `spi_test_case_default` 中 `link_probe` FAIL，
 > `master_ret = -116 (-ETIMEDOUT)` / `slave_ret = 0` / `state = 0`，

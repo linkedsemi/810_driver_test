@@ -1,6 +1,6 @@
 # write_delay_read_16：从机"写段 data → 读段欠载"可用准备窗口实测
 
-- 日期：2026-08-27
+- 日期：
 - 场景：I3C 双核对连（I3C5↔I3C6），SCL 12.5MHz（case_pure_i3c_12m5）
 - 需求：write+data+restart+read，2 种时钟源（25M / 50M）下，从机收到写段
   data 后有多少时间可以用来"根据 data 决定回读数据并预填"——即 P1
@@ -64,7 +64,7 @@
   准备时间（远超此前已知的"restart 后 ~3µs prefill 窗口"），软件在
   write_received_cb 内做完计算再 FLUSHTB+预填完全来得及。
 
-## 常态化门限（2026-08-27 新增）
+## 常态化门限（新增）
 
 - 该测试项已纳入**常态化监控**：窗口值超出 case 配置区间 → FAIL
   （防驱动/配置改动导致从机准备时间退化或时序基线异常）。
@@ -75,14 +75,14 @@
 - 经验：`west build -p auto` 不检测 case 目录 conf 文件变化（§10.9），
   改 controller.conf 后需删 build/controller 全量重建。
 - 窗口值上报 INFO: critical_delay_ns（报告"实际"列取用）。
-- ⚠️ **读数值口径（2026-10-27）**：`critical_delay_ns` 是"**最后一个读满 16B 的档** × 50 ns"
+- ⚠️ **读数值口径**：`critical_delay_ns` 是"**最后一个读满 16B 的档** × 50 ns"
   （循环里每次读满就覆盖 `g_wdr16_critical_step`），**不是**窗口下沿；只有欠载集中在临界档之后的
   连续尾段时二者等价。欠载散布整段时该值会贴近扫描上限、与 `first_short_step` 相距几百档
   （合并集实测：256 档中欠载 183/186、首短 1/2、末读满 253/255）⇒ **先数欠载档分布再归因**，
   跨轮 1~2 档差属噪声。判据与 7 个独立集基线的对照见 `debug-knowledge` zephyr 域
   `scan-critical-value-is-max-fold-not-boundary.md`。
 
-## WDR_LEN：写段内容决定读长度（FIFO 深度临界 17/32/64，2026-08-27）
+## WDR_LEN：写段内容决定读长度（FIFO 深度临界 17/32/64）
 
 对 WDR16 的扩展（协议 CMD_INDEXED_READ_DELAY_LEN 'Z'）：写段 4 字节
 `{ 'Z', idx, delay_step, len }`，target 收完 len 字节（写段最后字节）后
@@ -96,7 +96,7 @@ FIFO 深 16，len>16 由 TXSEND 中断 read_processed_cb 续发。len==0 约定 
 2. **len64↔len32 互比**（8 档容差）：续发量 3 倍差距下临界档差 ≤3 档
    （常态实测）；len64 需 3 次续发（TXSEND → read_processed_cb），单次
    续发 ISR 抖动在 len64 上统计性累积——临界档偶发提前 ≤7 档（=350ns，
-   2026-08-27 连跑实测 6-7 档）→ 8 档吸收该抖动；续发路径真退化（跟
+ 连跑实测 6-7 档）→ 8 档吸收该抖动；续发路径真退化（跟
    不上 T-bit 间隔）时临界档缩小几十档，不被 8 档掩盖。len17（1 字节
    续发）波动 120-146 档（ISR 抖动放大）仅 INFO 上报不判定。
 

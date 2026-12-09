@@ -24,13 +24,13 @@
 
 | 测试项 | 驱动路径(函数+分支) | 维度 | 预期数据 | 预期来源 | 状态 |
 |--------|--------------------|------|----------|----------|------|
-| ecb | `sm4_linkedsemi_ecb_encrypt` / `_decrypt` + `sm4_linkedsemi_key_expansion` | 功能通路 | 64B 密文 == `sm4_ecb_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-ecb` 复核（key 原样 `FFEEDDCC...1100`，2026-11-03 驱动改为标准序后重算） | ✅ 2026-11-03 PASS（kat=1, roundtrip=1） |
-| cbc | `sm4_linkedsemi_cbc_encrypt` / `_decrypt`（`mem_xor_128` 链接） | 功能通路 | 64B 密文 == `sm4_cbc_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-cbc`，IV=00..0F | ✅ 2026-11-03 PASS（kat=1, roundtrip=1） |
-| ctr | `sm4_linkedsemi_ctr_crypt`（`inc_ctr` 16B 计数器路径） | 功能通路 | 64B 密文 == `sm4_ctr_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-ctr`，nonce 00..0B + counter 0 | ✅ 2026-11-03 PASS（kat=1, roundtrip=1） |
-| ccm | `sm4_linkedsemi_ccm_encrypt` / `_decrypt`（`ccm_cbc_mac` + `ccm_ctr_mode`，tag 校验分支） | 功能通路 | 64B 密文 == `sm4_ccm_ct`；16B tag == `sm4_ccm_tag`；用该 tag 解密回环 == 明文 | RFC 3610 参考实现（块函数 = OpenSSL SM4-ECB） | ✅ 2026-11-03 PASS（kat=1, tag=1, roundtrip=1） |
-| gcm | `sm4_linkedsemi_gcm_encrypt` / `_decrypt`（`ghash` / `gmult`，tag 比较分支 `memcmp(t_prime, tag)`） | 功能通路 | 64B 密文 == `sm4_gcm_ct`；16B tag == `sm4_gcm_tag`；用该 tag 解密回环 == 明文 | pyca/cryptography（`algorithms.SM4` + `modes.GCM`） | ✅ 2026-11-03 PASS（kat=1, tag=1, roundtrip=1） |
+| ecb | `sm4_linkedsemi_ecb_encrypt` / `_decrypt` + `sm4_linkedsemi_key_expansion` | 功能通路 | 64B 密文 == `sm4_ecb_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-ecb` 复核（key 原样 `FFEEDDCC...1100`，驱动改为标准序后重算） | ✅ PASS（kat=1, roundtrip=1） |
+| cbc | `sm4_linkedsemi_cbc_encrypt` / `_decrypt`（`mem_xor_128` 链接） | 功能通路 | 64B 密文 == `sm4_cbc_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-cbc`，IV=00..0F | ✅ PASS（kat=1, roundtrip=1） |
+| ctr | `sm4_linkedsemi_ctr_crypt`（`inc_ctr` 16B 计数器路径） | 功能通路 | 64B 密文 == `sm4_ctr_ct`；解密回环 == 明文 | OpenSSL 3.2 `enc -sm4-ctr`，nonce 00..0B + counter 0 | ✅ PASS（kat=1, roundtrip=1） |
+| ccm | `sm4_linkedsemi_ccm_encrypt` / `_decrypt`（`ccm_cbc_mac` + `ccm_ctr_mode`，tag 校验分支） | 功能通路 | 64B 密文 == `sm4_ccm_ct`；16B tag == `sm4_ccm_tag`；用该 tag 解密回环 == 明文 | RFC 3610 参考实现（块函数 = OpenSSL SM4-ECB） | ✅ PASS（kat=1, tag=1, roundtrip=1） |
+| gcm | `sm4_linkedsemi_gcm_encrypt` / `_decrypt`（`ghash` / `gmult`，tag 比较分支 `memcmp(t_prime, tag)`） | 功能通路 | 64B 密文 == `sm4_gcm_ct`；16B tag == `sm4_gcm_tag`；用该 tag 解密回环 == 明文 | pyca/cryptography（`algorithms.SM4` + `modes.GCM`） | ✅ PASS（kat=1, tag=1, roundtrip=1） |
 
-### 2026-10-29 补充：`sm4_ext` 扩展覆盖（17 项）
+### 补充：`sm4_ext` 扩展覆盖（17 项）
 
 > 动机：原 5 项只覆盖「64 B / nonce 12 / AAD 8 / tag 16」单点，补长度边界、
 > AAD 三态、tag/nonce 矩阵、CTR 计数器位宽、**认证失败**与**标准 key 语义**。
@@ -38,15 +38,15 @@
 
 | 测试项 | 驱动路径 / 维度 | 预期数据 | 状态 |
 |---|---|---|---|
-| `sm4_stdkey_ecb` | `key_expansion()` + ECB；国标 key/pt | 密文 == `681EDF34D206965E86B3E94F536E4246` | ✅ 2026-11-03 PASS（ct=681edf34…；驱动 key 序已修） |
+| `sm4_stdkey_ecb` | `key_expansion()` + ECB；国标 key/pt | 密文 == `681EDF34D206965E86B3E94F536E4246` | ✅ PASS（ct=681edf34…；驱动 key 序已修） |
 | `sm4_gcm_tag_tamper` | GCM 解密 tag 比较分支 | 正对照 ret=0；篡改 tag 后 ret≠0 | ✅（control=0, bad=-14） |
 | `sm4_gcm_aad_tamper` | GHASH 的 A 段 | 同上 | ✅（control=0, bad=-14） |
 | `sm4_ccm_tag_tamper` | CCM 解密 `memcmp(b, tag)` | 同上 | ✅（control=0, bad=-1） |
 | `sm4_ccm_aad_tamper` | `ccm_cbc_mac` 的 AAD 段 | 同上 | ✅（control=0, bad=-1） |
-| `sm4_gcm_tagfail_output_cleared` | GCM 解密 tag 失败后 `out_buf` 内容（GCTR 先写明文、`memcmp` 后返回 `-EBADMSG`） | 正对照 ret=0；篡改 tag 后 ret≠0 **且 out_buf 全 0**（哨兵预填，区分"未写"与"写了明文"） | ❌ 2026-11-18 FAIL（缺陷坐实）：`bad_ret=-77, out_len=64, all_zero=0, leaked_plain=1, untouched=0` —— out_buf 与明文逐字节一致 |
+| `sm4_gcm_tagfail_output_cleared` | GCM 解密 tag 失败后 `out_buf` 内容（GCTR 先写明文、`memcmp` 后返回 `-EBADMSG`） | 正对照 ret=0；篡改 tag 后 ret≠0 **且 out_buf 全 0**（哨兵预填，区分"未写"与"写了明文"） | ❌ FAIL（缺陷坐实）：`bad_ret=-77, out_len=64, all_zero=0, leaked_plain=1, untouched=0` —— out_buf 与明文逐字节一致 |
 | `sm4_ctr_len_sweep` | `ctr_crypt` 整块 + 余块分支 | 10 档长度全部往返、`out_len == in_len` | ✅ 0/1/15/16/17/31/33/255/256/4081 |
 | `sm4_ecb_len_sweep` | `ecb_encrypt/decrypt` 多块循环 | 16/32/4080 往返 | ✅ |
-| `sm4_ecb_zero_len` | 零长度 no-op 路径 | `ret == 0`、`out_len == 0` | ✅ 2026-11-03 PASS（ret=0, out_len=0；驱动已改为零长度 no-op） |
+| `sm4_ecb_zero_len` | 零长度 no-op 路径 | `ret == 0`、`out_len == 0` | ✅ PASS（ret=0, out_len=0；驱动已改为零长度 no-op） |
 | `sm4_gcm_aad_none` / `_large` | GHASH 的 `a_size==0` / 多块 | 往返成功 | ✅ 0 B / 64 B |
 | `sm4_ccm_aad_none` / `_large` / `_unaligned` | `ccm_cbc_mac` AAD 分支 | 往返成功 | ✅ 0 / 64 / 13 B |
 | `sm4_ccm_taglen_sweep` | `tag_len` 4/8/12/16 | 往返成功 | ✅ |
@@ -61,24 +61,24 @@
 
 | 测试项 | 驱动路径(函数+分支) | 维度 | 预期数据 | 预期来源 | 状态 |
 |--------|--------------------|------|----------|----------|------|
-| sha224_kat | `sha256_linkedsemi_sha`（`SHA_CALC_SHA224` 分支，短报文单次 final） | 功能通路 | digest == `h_sha224_abc` | Python hashlib sha224("abc") | ✅ 2026-11-03 PASS |
-| sha256_kat | `sha256_linkedsemi_sha`（SHA256 默认分支） | 功能通路 | digest == `h_sha256_abc` | Python hashlib sha256("abc") | ✅ 2026-11-03 PASS |
-| sm3_kat | `sha256_linkedsemi_sha`（`SHA_CALC_SM3` 分支） | 功能通路 | digest == `h_sm3_abc` | OpenSSL 3.2 `dgst -sm3` | ✅ 2026-11-03 PASS |
-| sha224_split | `sha256_linkedsemi_sha` 多次 `hash_update`（`sha_block_start` 跨块续算） | 功能通路 | 13+20+23 分段 digest == `h_sha224_m448` | Python hashlib sha224(FIPS 448-bit 报文) | ✅ 2026-11-03 PASS |
-| sha256_split | 同上（SHA256 分支） | 功能通路 | 分段 digest == `h_sha256_m448` | Python hashlib sha256(同报文) | ✅ 2026-11-03 PASS |
-| sm3_split | 同上（SM3 分支） | 功能通路 | 分段 digest == `h_sm3_m448` | OpenSSL 3.2 `dgst -sm3` | ✅ 2026-11-03 PASS |
-| sha256_pad_boundary | `sha256_linkedsemi_sha` 填充分支（`0x80` + 补零 + 64bit 长度），长度 0/55/56/64 | 边界长度 | 四个 digest 分别 == `h_sha256_pad_{0,55,56,64}` | Python hashlib，内容 = byte(i) | ✅ 2026-11-03 PASS |
-| sha384_kat | `sha512_linkedsemi_sha_align` → `sha512_linkedsemi_sha`（SHA384 模式） | 功能通路 | digest == `h_sha384_abc` | Python hashlib sha384("abc") | ✅ 2026-11-03 PASS |
-| sha512_kat | 同上（SHA512 模式） | 功能通路 | digest == `h_sha512_abc` | Python hashlib sha512("abc") | ✅ 2026-11-03 PASS |
-| sha384_split | `sha512_linkedsemi_sha` 缓冲拼接分支（`buffer_idx`） | 功能通路 | 32+48+32 分段 digest == `h_sha384_m896` | Python hashlib sha384(FIPS 896-bit 报文) | ✅ 2026-11-03 PASS |
-| sha512_split | 同上（SHA512 模式） | 功能通路 | 分段 digest == `h_sha512_m896` | Python hashlib sha512(同报文) | ✅ 2026-11-03 PASS |
-| sha512_pad_boundary | `sha512_linkedsemi_sha` 填充分支（128B 块），长度 0/111/112/128 | 边界长度 | 四个 digest 分别 == `h_sha512_pad_{0,111,112,128}` | Python hashlib，内容 = byte(i) | ✅ 2026-11-03 PASS |
+| sha224_kat | `sha256_linkedsemi_sha`（`SHA_CALC_SHA224` 分支，短报文单次 final） | 功能通路 | digest == `h_sha224_abc` | Python hashlib sha224("abc") | ✅ PASS |
+| sha256_kat | `sha256_linkedsemi_sha`（SHA256 默认分支） | 功能通路 | digest == `h_sha256_abc` | Python hashlib sha256("abc") | ✅ PASS |
+| sm3_kat | `sha256_linkedsemi_sha`（`SHA_CALC_SM3` 分支） | 功能通路 | digest == `h_sm3_abc` | OpenSSL 3.2 `dgst -sm3` | ✅ PASS |
+| sha224_split | `sha256_linkedsemi_sha` 多次 `hash_update`（`sha_block_start` 跨块续算） | 功能通路 | 13+20+23 分段 digest == `h_sha224_m448` | Python hashlib sha224(FIPS 448-bit 报文) | ✅ PASS |
+| sha256_split | 同上（SHA256 分支） | 功能通路 | 分段 digest == `h_sha256_m448` | Python hashlib sha256(同报文) | ✅ PASS |
+| sm3_split | 同上（SM3 分支） | 功能通路 | 分段 digest == `h_sm3_m448` | OpenSSL 3.2 `dgst -sm3` | ✅ PASS |
+| sha256_pad_boundary | `sha256_linkedsemi_sha` 填充分支（`0x80` + 补零 + 64bit 长度），长度 0/55/56/64 | 边界长度 | 四个 digest 分别 == `h_sha256_pad_{0,55,56,64}` | Python hashlib，内容 = byte(i) | ✅ PASS |
+| sha384_kat | `sha512_linkedsemi_sha_align` → `sha512_linkedsemi_sha`（SHA384 模式） | 功能通路 | digest == `h_sha384_abc` | Python hashlib sha384("abc") | ✅ PASS |
+| sha512_kat | 同上（SHA512 模式） | 功能通路 | digest == `h_sha512_abc` | Python hashlib sha512("abc") | ✅ PASS |
+| sha384_split | `sha512_linkedsemi_sha` 缓冲拼接分支（`buffer_idx`） | 功能通路 | 32+48+32 分段 digest == `h_sha384_m896` | Python hashlib sha384(FIPS 896-bit 报文) | ✅ PASS |
+| sha512_split | 同上（SHA512 模式） | 功能通路 | 分段 digest == `h_sha512_m896` | Python hashlib sha512(同报文) | ✅ PASS |
+| sha512_pad_boundary | `sha512_linkedsemi_sha` 填充分支（128B 块），长度 0/111/112/128 | 边界长度 | 四个 digest 分别 == `h_sha512_pad_{0,111,112,128}` | Python hashlib，内容 = byte(i) | ✅ PASS |
 
 > 状态标记：`⏳` = 仅生成 + 编译通过，待首次实测；`✅` = 已实测 PASS。
 
 ## case_default — 错误返回（负例）
 
-> 判据来源 = **本驱动的实际契约**（2026-10-29 实机复核后改判，见 KNOWN_ISSUES #157）：
+> 判据来源 = **本驱动的实际契约**（实机复核后改判，见 KNOWN_ISSUES #157）：
 >   - session 级不支持（flags / algo / mode / keylen）→ `-ENOTSUP`。驱动
 >     `begin_session` 在这四条路径上一律返回 `-ENOTSUP`（sm4 5 处、sha256 2 处、
 >     sha512 2 处）。语义上也更贴切：这些参数的**枚举值本身合法**，只是驱动不支持，
@@ -88,7 +88,7 @@
 >     若驱动将来统一成 `-EINVAL`，本组期望值需同步改回。
 >   - 参数越界（CCM 的 NULL / 长度 / tag_len）→ `-EINVAL`，与该驱动的 pkt 级路径一致。
 >
-> ✅ **2026-10-29 实测 28/28 PASS**（`crypto_api_test_case_default/`；原归档未入库）：
+> ✅ **实测 28/28 PASS**（`crypto_api_test_case_default/`；原归档未入库）：
 > 7 项 session 级负路径实测 `ret=-134`，且每条都命中驱动自己的 `LOG_ERR("Unsupported …")`
 > 分支（非空跑）。
 >
@@ -98,16 +98,16 @@
 | 测试项 | 驱动路径(函数+分支) | 维度 | 预期数据 | 预期来源 | 状态 |
 |--------|--------------------|------|----------|----------|------|
 | sm4_caps | `sm4_linkedsemi_query_caps` + `device_is_ready` | 功能通路 | caps 含 RAW_KEY / SYNC_OPS / SEPARATE_IO_BUFS；设备 ready | 驱动 `SM4_LINKEDSEMI_CIPHER_CAPS` + 样例 `validate_hw_compatibility` | ⏳ |
-| sm4_bad_algo | `cipher_begin_session` 的 `algo != SM4` 检查 | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（`crypto_linkedsemi_sm4.c` 返回 -ENOTSUP，裁定见 #157） | ✅ 2026-10-29 PASS（ret=-134） |
-| sm4_bad_keylen | `cipher_begin_session` 的 `keylen != 16` 检查 | 异常参数 | `ret == -ENOTSUP` | 原判据（O-55 方案②：session 级"不支持"用 -ENOTSUP）；驱动 2026-11-03 临时改为 -EINVAL，**待驱动侧对齐** | ✅ 2026-11-03 PASS（ret=-134；驱动已对齐 -ENOTSUP） |
-| sm4_bad_flags | `cipher_begin_session` 的 `ctx->flags & ~CAPS` 检查（传 ASYNC） | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ 2026-10-29 PASS（ret=-134） |
-| sm4_bad_mode | `cipher_begin_session` 的 mode switch `default` | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ 2026-10-29 PASS（ret=-134） |
-| sm4_ccm_params | `sm4_linkedsemi_ccm_encrypt` 的入参检查（7 条） | 异常参数 | 正对照 `ret==0`；out_buf NULL / in_buf NULL / ad NULL / **out_buf_max 不足** / tag_len 3 / 5 / 18 全部 `ret == -EINVAL` | 原判据 + 生态惯例（smartbond/stm32/tc_shim/mtls_shim 入参检查均 -EINVAL）；驱动 2026-11-03 把缓冲不足改成 -EMSGSIZE，**待驱动侧对齐** | ✅ 2026-11-03 PASS（small_out=-22；驱动已对齐 -EINVAL） |
-| hash_caps_sha256 | `sha256_linkedsemi_query_caps` + ready | 功能通路 | caps 含 **RAW_KEY**（wrapper 断言要求，见 #158）/ SYNC_OPS / SEPARATE_IO_BUFS | 驱动 `SHA256_LINKEDSEMI_HASH_CAPS` | ✅ 2026-10-29 PASS（caps=0x32） |
-| hash_bad_algo_sha256 | `sha256_linkedsemi_cipher_begin_session` 的 switch `default`（SHA384/SHA512） | 异常参数 | 两者均 `ret == -ENOTSUP` | 驱动实际契约（`crypto_linkedsemi_sha256.c` 返回 -ENOTSUP，见 #157） | ✅ 2026-10-29 PASS（-134/-134） |
-| hash_caps_sha512 | `sha512_linkedsemi_query_caps` + ready | 功能通路 | caps 含 **RAW_KEY**（wrapper 断言要求，见 #158）/ SYNC_OPS / SEPARATE_IO_BUFS | 驱动 `SHA512_LINKEDSEMI_HASH_CAPS` | ✅ 2026-10-29 PASS（caps=0x32） |
-| hash_bad_algo_sha512 | `sha512_linkedsemi_cipher_begin_session` 的 switch `default`（SHA224/SHA256/SM3） | 异常参数 | 三者均 `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ 2026-10-29 PASS（-134×3） |
-| hash_bad_flags | `sha256_linkedsemi_cipher_begin_session` 的 `flags & ~CAPS` 检查（传 ASYNC） | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ 2026-10-29 PASS（ret=-134） |
+| sm4_bad_algo | `cipher_begin_session` 的 `algo != SM4` 检查 | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（`crypto_linkedsemi_sm4.c` 返回 -ENOTSUP，裁定见 #157） | ✅ PASS（ret=-134） |
+| sm4_bad_keylen | `cipher_begin_session` 的 `keylen != 16` 检查 | 异常参数 | `ret == -ENOTSUP` | 原判据（O-55 方案②：session 级"不支持"用 -ENOTSUP）；驱动 临时改为 -EINVAL，**待驱动侧对齐** | ✅ PASS（ret=-134；驱动已对齐 -ENOTSUP） |
+| sm4_bad_flags | `cipher_begin_session` 的 `ctx->flags & ~CAPS` 检查（传 ASYNC） | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ PASS（ret=-134） |
+| sm4_bad_mode | `cipher_begin_session` 的 mode switch `default` | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ PASS（ret=-134） |
+| sm4_ccm_params | `sm4_linkedsemi_ccm_encrypt` 的入参检查（7 条） | 异常参数 | 正对照 `ret==0`；out_buf NULL / in_buf NULL / ad NULL / **out_buf_max 不足** / tag_len 3 / 5 / 18 全部 `ret == -EINVAL` | 原判据 + 生态惯例（smartbond/stm32/tc_shim/mtls_shim 入参检查均 -EINVAL）；驱动 把缓冲不足改成 -EMSGSIZE，**待驱动侧对齐** | ✅ PASS（small_out=-22；驱动已对齐 -EINVAL） |
+| hash_caps_sha256 | `sha256_linkedsemi_query_caps` + ready | 功能通路 | caps 含 **RAW_KEY**（wrapper 断言要求，见 #158）/ SYNC_OPS / SEPARATE_IO_BUFS | 驱动 `SHA256_LINKEDSEMI_HASH_CAPS` | ✅ PASS（caps=0x32） |
+| hash_bad_algo_sha256 | `sha256_linkedsemi_cipher_begin_session` 的 switch `default`（SHA384/SHA512） | 异常参数 | 两者均 `ret == -ENOTSUP` | 驱动实际契约（`crypto_linkedsemi_sha256.c` 返回 -ENOTSUP，见 #157） | ✅ PASS（-134/-134） |
+| hash_caps_sha512 | `sha512_linkedsemi_query_caps` + ready | 功能通路 | caps 含 **RAW_KEY**（wrapper 断言要求，见 #158）/ SYNC_OPS / SEPARATE_IO_BUFS | 驱动 `SHA512_LINKEDSEMI_HASH_CAPS` | ✅ PASS（caps=0x32） |
+| hash_bad_algo_sha512 | `sha512_linkedsemi_cipher_begin_session` 的 switch `default`（SHA224/SHA256/SM3） | 异常参数 | 三者均 `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ PASS（-134×3） |
+| hash_bad_flags | `sha256_linkedsemi_cipher_begin_session` 的 `flags & ~CAPS` 检查（传 ASYNC） | 异常参数 | `ret == -ENOTSUP` | 驱动实际契约（同上） | ✅ PASS（ret=-134） |
 
 **本组未覆盖的负例（驱动缺口，未写成会打崩固件的用例）**：
 
@@ -120,12 +120,12 @@
 
 ## 已知观察项（不作为本工程的 PASS/FAIL 断言）
 
-1. **SM4 key 字节序（2026-11-03 已由驱动更新修正，待本轮回测确认）**
+1. **SM4 key 字节序（已由驱动更新修正，待本轮回测确认）**
    - 旧驱动：`sm4_linkedsemi_key_expansion()` 先 `sys_memcpy_swap()` 再写 KEY 寄存器
-     ⇒ 实际 key 是调用方缓冲的**字节逆序**。2026-10-29 新增的 `sm4_stdkey_ecb`
+     ⇒ 实际 key 是调用方缓冲的**字节逆序**。新增的 `sm4_stdkey_ecb`
      （国标 GB/T 32907 向量）因此实测 FAIL：`6724718B2ED9579E…` vs 国标
      `681EDF34D206965E…` —— 该缺陷已由用例暴露。
-   - 2026-11-03 驱动更新：去掉 `sys_memcpy_swap`，改为与 HAL 一致的 `memcpy`
+   - 驱动更新：去掉 `sys_memcpy_swap`，改为与 HAL 一致的 `memcpy`
      （等价 `u8tou32`）⇒ key 按调用方字节序**原样**使用，与 mbedtls `sm4_alt`
      同一约定。
    - 本工程据此把原 5 项向量换成 **as-is key** 版本（OpenSSL / pyca / RFC3610

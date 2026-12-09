@@ -43,7 +43,7 @@
   1. 在 WindTerm 中关闭该 COM24 会话（不要杀进程，除非用户确认）；
   2. 再按 [`../04_guides/serial.md`](../04_guides/serial.md) 采集；
   3. 或让 WindTerm 自己开启会话日志，从日志取启动文本。
-- 本轮结果：用户手动关闭 WindTerm 的 COM24 会话后，2026-10-27 16:03 采集成功，抓到 `*** Booting Zephyr OS ...` + `Hello World! lsqsh_evb@2os/lsqsh/cpu1`（`05_verification/raw/uart_COM24_hello.log`）。
+- 本轮结果：用户手动关闭 WindTerm 的 COM24 会话后，采集成功，抓到 `*** Booting Zephyr OS ...` + `Hello World! lsqsh_evb@2os/lsqsh/cpu1`（`05_verification/raw/uart_COM24_hello.log`）。
 - 禁止：不要用脚本强杀 WindTerm 或 DS 来抢串口。
 
 ## 8. pyserial 枚举不到 CKLink（COM29）

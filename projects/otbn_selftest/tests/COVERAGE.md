@@ -40,7 +40,7 @@
 > 预期数据全部内嵌于 mbedtls 库的 self_test 实现（编译进固件），本工程不另存向量文件。
 > OTBN 适配接口的独立 KAT 与 RSA/SHA 混用复现见兄弟工程 `projects/otbn_test/`。
 
-## 修订（2026-09-18，测试有效性审计 A 组 P1-1 / P1-2）
+## 修订（测试有效性审计 A 组 P1-1 / P1-2）
 
 ### st_calloc —— snprintf 子检查恢复判别力（P1-1）
 - **原状**：`platform_sanity_check()` 里的 `run_test_snprintf()`（6 组确定性参考向量，

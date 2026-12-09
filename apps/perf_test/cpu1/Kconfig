@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# perf_test cpu1 application options.
+#
+# The 0915 throughput matrix runs one engine per case and compiles the other
+# engine's suites out entirely (no runtime dispatch, no software fallback):
+#   PERF_MATRIX_HW   -> hash (HW ALT) + AES/SM4 hardware suites
+#   PERF_MATRIX_OTBN -> hash (OTBN ALT) + ECDSA/SM2 + RSA (OTBN ALT)
+# Neither set -> legacy 2os case_default suites.
+
+# An application-provided Kconfig becomes the root menu; it must pull in
+# the Zephyr symbol tree explicitly.
+source "Kconfig.zephyr"
+
+config PERF_MATRIX_HW
+	bool "perf matrix: hardware engine suite"
+	help
+	  Compile the hardware hash and AES/SM4 throughput matrix.  OTBN test
+	  sources are not built.
+
+config PERF_MATRIX_OTBN
+	bool "perf matrix: OTBN engine suite"
+	help
+	  Compile the OTBN hash, ECDSA/SM2 and RSA throughput matrix.  AES/SM4
+	  hardware test sources are not built.
+
+config PERF_MATRIX_BUF_KB
+	int "perf matrix payload size (KB)"
+	default 256
+	range 32 256
+	help
+	  Payload for the 0915 hash step curve and cipher one-shot tests.
+	  cpu2's data RAM is only 376 KB, so case_default lowers this to 128.
+
+config PERF_BOOT_CPU2_LATE
+	bool "boot cpu2 from flash in test_main"
+	help
+	  Call boot_cpu2() after driver init (itest-style) instead of the SoC's
+	  early CONFIG_BOOT_CPU2 hook.  Used by case_default (cpu1 XIP + cpu2 RAM).
+
+config PERF_FLASH_LOCAL
+	bool "cpu1-local flash1 throughput suite"
+	help
+	  Measure flash1 (qspi1) read/write/erase directly on cpu1, in addition
+	  to the cpu2 flash-delegation (proxy) suite.  Uses the upper rwfs
+	  window so both suites can run in the same boot.

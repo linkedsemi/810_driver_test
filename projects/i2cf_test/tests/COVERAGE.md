@@ -11,7 +11,7 @@
 
 ---
 
-## 1. 拓扑推导（2026-09-17，证据 = 生效 DT + 驱动源码）
+## 1. 拓扑推导（证据 = 生效 DT + 驱动源码）
 
 > **权威证据来源**：已编译的 `tests/case_default/build/target/zephyr/zephyr.dts`
 > （即 `dtc` 处理完所有 overlay 后的**最终**设备树）。本工程 overlay 对 `i2cf4`
@@ -107,7 +107,7 @@ DT 事实**不冲突**；同时它们也**无法由仓库证实或证伪**。
 | `filter_blocks_nonwhitelist` | 下游从设备（"被拦"必须与"无器件"可区分 ⇒ 需要 ACK 源做对照） |
 | `filter_passthrough_whitelist` | 下游从设备（需要可读回的已知数据） |
 
-> **用户裁定（2026-09-17）**：*"I2CF 测试中，如果已经两个 I2C 回环，这个已经不重要了，
+> **用户裁定**：*"I2CF 测试中，如果已经两个 I2C 回环，这个已经不重要了，
 > 可以不测，或者你可以尝试 scan 一遍所有地址"*、*"如果还行不通就先搁置，收尾我再单独看"*。
 >
 > 据此的处置：
@@ -143,20 +143,20 @@ DT 事实**不冲突**；同时它们也**无法由仓库证实或证伪**。
 | en_clears_table | `linkedsemi_i2c_filter_en()`（`:224-254`）`clr_tbl` 分支（`:242-249`）：16 通道 × 8 字清零 | 功能通路 | 16 通道填非零后 `_en(_,_,_,true)` → 全部 16×8 字回读为 0 | 驱动源码 | ⏳ |
 | filter_set_bits | `_en()` 的 `smbf_set_t` 负逻辑映射（`:231-236`）：`BLOCK_DISABLE = filter_en?0:1`、`FILTER_DISABLE = wlist_en?0:1` | 功能通路 | 4 种入参组合的 `SMBUS_FILTER_SET` 位回读符合负逻辑表；`MASTER_WRITE_MODE` 恒 0 | 驱动源码三元表达式 | ⏳ |
 | scl_hold_time_roundtrip | `config_scl_hold_time()`（`:52-67`）读改写 `SMBF_CONTROL0_REG.SCL_HOLD_TIME` | 功能通路 | `0x0000/0x0001/0x00ff/0xffff/0x1234` 均原样回读（16 位字段） | 寄存器字段位宽（`reg_i2c_filter.h:61-68`） | ⏳ |
-| switch_master_filter | `switch_to_master()`（`:263-276`，`i2c_ls_pinctrl(master=i2c4, DEFAULT)`）与 `switch_to_filter()`（`:278-290`，`pinctrl_apply_state(i2cf4 pcfg)`）；判据读 **`SYSC_APP_AWO->IO_FUNC[f][p]` 复用位**（写路径 `ls_soc_gpio.c:831`） | 功能通路 | 两组切换及重复同向切换均返回 0；**且 PE02（`i2c4.SCL` 与 `i2cf4.SCLO` 的共同物理 pad）的复用档位互斥翻转**：cold_reset 后属 i2cf4(func2)；`switch_to_master` 后属 i2c4(func1) 且 func2 清；`switch_to_filter` 后反过来；重复同向切换幂等 | 驱动源码 + pinctrl 写路径（`pinctrl_lsqsh.c:13-105` → `ls_soc_gpio.c:951-981`/`:831`）+ DT `i2c4`/`i2cf4` 的 `pinctrl-0`。**2026-09-18 F1 波改判**：原实现只断两个恒返回 0 的 API 返回值（不可能 FAIL） | ⏳ |
-| callback_register | `register_callback()`（`:69-80`）：纯指针落地，恒 `0` | 功能通路 | **读回 `dev->data` 的 `cb` / `user_data` 字段**（按驱动 `struct linkedsemi_i2c_filter_data`（`i2c_filter.c:44-48`）同布局复刻视图）：注册后 `cb == 注册的函数指针`、`user_data == 注册的指针`；覆盖注册 NULL 后两者归零；4 实例各自落地 | 驱动源码（字段赋值）+ 白盒布局视图。**2026-09-18 F1 波改判**：原实现只断恒 0 的返回值 | ⏳ |
+| switch_master_filter | `switch_to_master()`（`:263-276`，`i2c_ls_pinctrl(master=i2c4, DEFAULT)`）与 `switch_to_filter()`（`:278-290`，`pinctrl_apply_state(i2cf4 pcfg)`）；判据读 **`SYSC_APP_AWO->IO_FUNC[f][p]` 复用位**（写路径 `ls_soc_gpio.c:831`） | 功能通路 | 两组切换及重复同向切换均返回 0；**且 PE02（`i2c4.SCL` 与 `i2cf4.SCLO` 的共同物理 pad）的复用档位互斥翻转**：cold_reset 后属 i2cf4(func2)；`switch_to_master` 后属 i2c4(func1) 且 func2 清；`switch_to_filter` 后反过来；重复同向切换幂等 | 驱动源码 + pinctrl 写路径（`pinctrl_lsqsh.c:13-105` → `ls_soc_gpio.c:951-981`/`:831`）+ DT `i2c4`/`i2cf4` 的 `pinctrl-0`。** F1 波改判**：原实现只断两个恒返回 0 的 API 返回值（不可能 FAIL） | ⏳ |
+| callback_register | `register_callback()`（`:69-80`）：纯指针落地，恒 `0` | 功能通路 | **读回 `dev->data` 的 `cb` / `user_data` 字段**（按驱动 `struct linkedsemi_i2c_filter_data`（`i2c_filter.c:44-48`）同布局复刻视图）：注册后 `cb == 注册的函数指针`、`user_data == 注册的指针`；覆盖注册 NULL 后两者归零；4 实例各自落地 | 驱动源码（字段赋值）+ 白盒布局视图。** F1 波改判**：原实现只断恒 0 的返回值 | ⏳ |
 | concurrent_fill | `dev_data->lock`（`k_mutex_lock(&dev_data->lock, K_FOREVER)`，`:150/:206/:119/:238` 等）对 `SMBF_ADDRESS_INDEX` 选择序列的保护 | 并发 | 双线程各管 8 通道 × 4 轮 fill+dump，全部 addr/bitmap 一致（无 INDEX 串扰） | 驱动 mutex 契约 + 读写序列 | ⏳ |
 | isr_addr_beyond_whitelist | ISR 路径：`linkedsemi_i2c_filter_isr()`（`:82-105`）读 `INTR_STT`（`:89`）→ 写 `INTR_CLR`（`:90`）→ `ADDRESS_BEYOND_WHITELIST` 分支（`:93-95`）→ `dev_data->cb()`（`:102-104`）。触发源 = 空白名单（16 通道全关）仍 `_en(true,true,false)` | 中断/时序 | 上游 master 访问未授权地址 → ① 回调被调用（`isr_count>=1`）② `SMBF_NONWHITELIST` 锁存**非零**违规信息 ③ 主机侧返回负值。**零外部器件** | 驱动源码 ISR 分支 + `外部:` 上游跳线（见 §3） | ⏳ |
-| filter_blocks_nonwhitelist | 白名单**非空但只授权另一地址**：`fill_bitmap(dev, 0, authorized, 全 1)`（`:134-188`）+ `_en(true,true,false)`；未授权地址的拦截语义 | 功能通路+异常参数 | 上游访问 `slave`（白名单只授权 `authorized`）→ 负值；**单变量对照**：**只把 `slave` 也授权进白名单、其余全不动**再读一次 → 0。**需下游从设备；扫不到则 SKIP**。★ 2026-09-23 改判：原判据"filter off 后同址 → 0"**不可满足、已废**（该期望只是寄存器位映射推出的③级推断、从未被独立验证）。⚠ **因果注意**：曾据一个判别实验断言"关滤波器 ≠ 直通"，**该判据已撤回**（实验两条读数无判别力）—— 真正原因是**该断言位置紧接一次被拒事务之后、本就多半不可测**（KNOWN_ISSUES #112 / #116） | 驱动源码（`SMBF_ADDRESS_ENABLE` 位 + 该地址命令位图共同决定放行） | ⏳ |
+| filter_blocks_nonwhitelist | 白名单**非空但只授权另一地址**：`fill_bitmap(dev, 0, authorized, 全 1)`（`:134-188`）+ `_en(true,true,false)`；未授权地址的拦截语义 | 功能通路+异常参数 | 上游访问 `slave`（白名单只授权 `authorized`）→ 负值；**单变量对照**：**只把 `slave` 也授权进白名单、其余全不动**再读一次 → 0。**需下游从设备；扫不到则 SKIP**。改判：原判据"filter off 后同址 → 0"**不可满足、已废**（该期望只是寄存器位映射推出的③级推断、从未被独立验证）。⚠ **因果注意**：曾据一个判别实验断言"关滤波器 ≠ 直通"，**该判据已撤回**（实验两条读数无判别力）—— 真正原因是**该断言位置紧接一次被拒事务之后、本就多半不可测**（KNOWN_ISSUES #112 / #116） | 驱动源码（`SMBF_ADDRESS_ENABLE` 位 + 该地址命令位图共同决定放行） | ⏳ |
 | filter_passthrough_whitelist | 放行方向：授权从设备地址 + 全命令码后，上游 master 的 `i2c_burst_read` | 功能通路 | 上游经滤波器读回 == 预先经旁路写入的 pattern（逐字节 `zassert_mem_equal`）；偏移 `0x00..0x07` 备份/恢复。**需下游从设备；扫不到则 SKIP** | 外部器件 + 透传通路。破坏性受控 | ⏳ |
 | master_eeprom_rw | `i2cf_i2c_dev()`（`:256-261`）+ `switch_to_master()`（`:263-276`）→ Zephyr `i2c_burst_read/write` → `switch_to_filter()` | 功能通路 | 从设备写入 pattern 后回读逐字节相等；偏移 `0x00..0x0f` 备份/恢复。**需下游从设备（旁路通路）；扫不到则 SKIP** | 外部器件（读写契约） | ⏳ |
-| slave_addr_scan | 旁路通路（`switch_to_master()` `:263-276` → `i2c4` 直驱 O 侧）+ 逐地址 `i2c_read` 探测 | 功能通路 | ⚠ **观测项，无判别力**（2026-09-18 F1 波如实标注）：唯一真判据 = 旁路 master 就绪；应答清单经 `ZT_INFO` 上报供人工判读。结果完全由**外部接线/器件是否在位**决定，平台内无对照量；**零应答又是用户裁定的合法结果** ⇒ 不存在"驱动正确必过 / 典型失效必不过"的判据。原两条断言（"范围 `0x08..0x77` 内" + "无重复"）**恒真**（`found[]` 由循环变量 `addr` 赋入且每地址只探一次），本轮已删除 | `外部:` 下游总线。**不因无器件失败**。⚠ 改名需同步 `tests/run_test.py:70` 与 `tests/scripts/dump_results.py:61` 的 `TEST_NAMES`（那两个文件本轮**不在写域**，另一 agent 在重写）⇒ 故**保留原名**，仅此处与源码注释标注无判别力 | ⏳ |
-| enum_matrix | 白名单判定路径：`SMBF_ADDRESS_ENABLE` 位 + ISR `ADDRESS_BEYOND_WHITELIST` 分支（`i2c_filter.c:93-95`）+ `switch_to_master/filter`（`:263-290`）。9 格 = 白名单内/外 × 有/无器件 × 滤波开/关，每格跑读、写两方向 | 功能通路 + 异常参数 | 9 格 × 读/写 各自 ret / ISR 增量合计 / `SMBF_NONWHITELIST` 锁存：C1(内/有)0,0,0 · **C2(内/无)-5,0,无** · C3(外/有)-5,3,锁 0x3300 · C4(外/无)-5,3,锁 0x2a00 · C5/C6/C7(off)-5,0,无 · C8(旁路/有)0,0,0+真数据 · C9(旁路/无)-5,0,无。核心：**上报只由白名单内外决定**（C2↔C4 对照），与读写方向/器件应答无关 | `RESULT_enum_matrix.md`（原归档未入库） 实测（22 轮零方差）；地址 `0x33`=片内 target（有器件）、`0x2A`=实测无器件（`slave_addr_scan` 应答清单 `33 50`） | ✅ 2026-10-15 上板 19/19 PASS |
-| scan_burst_drain | 白名单空 + filter on 下逐址扫描（`SMBF_ADDRESS_ENABLE` 全 0 ⇒ 每址越界）+ ISR 计数（`i2c_filter.c:93-95`）。三种事务类型：1 字节写 / 0 长度 quick command / 读 | 功能通路 + 中断时序 | 每类型 `isr == probed`（112 址各一次上报）；`elapsed_ms < 3000`（实测 ≈16 ms）。★ 真正的 `i2cdetect`/Zephyr `i2c scan` 用 **0 长度 quick command**（`i2c_shell.c` `msgs[0].len=0U`）；旧注释误称 1 字节写，已更正。⚠️ BEGIN→END 到达差（日志驱逐跨度）随后端变化 ⇒ 只作 `ZT_INFO` 观测、不写断言 | 驱动源码 ISR 分支 + 本工程实测（`case_quick_scan/metrics.json`（原归档未入库）：三类型均 ≈16 ms、isr==probed） | ✅ 2026-10-15 上板 19/19 PASS |
+| slave_addr_scan | 旁路通路（`switch_to_master()` `:263-276` → `i2c4` 直驱 O 侧）+ 逐地址 `i2c_read` 探测 | 功能通路 | ⚠ **观测项，无判别力**（F1 波如实标注）：唯一真判据 = 旁路 master 就绪；应答清单经 `ZT_INFO` 上报供人工判读。结果完全由**外部接线/器件是否在位**决定，平台内无对照量；**零应答又是用户裁定的合法结果** ⇒ 不存在"驱动正确必过 / 典型失效必不过"的判据。原两条断言（"范围 `0x08..0x77` 内" + "无重复"）**恒真**（`found[]` 由循环变量 `addr` 赋入且每地址只探一次），本轮已删除 | `外部:` 下游总线。**不因无器件失败**。⚠ 改名需同步 `tests/run_test.py:70` 与 `tests/scripts/dump_results.py:61` 的 `TEST_NAMES`（那两个文件本轮**不在写域**，另一 agent 在重写）⇒ 故**保留原名**，仅此处与源码注释标注无判别力 | ⏳ |
+| enum_matrix | 白名单判定路径：`SMBF_ADDRESS_ENABLE` 位 + ISR `ADDRESS_BEYOND_WHITELIST` 分支（`i2c_filter.c:93-95`）+ `switch_to_master/filter`（`:263-290`）。9 格 = 白名单内/外 × 有/无器件 × 滤波开/关，每格跑读、写两方向 | 功能通路 + 异常参数 | 9 格 × 读/写 各自 ret / ISR 增量合计 / `SMBF_NONWHITELIST` 锁存：C1(内/有)0,0,0 · **C2(内/无)-5,0,无** · C3(外/有)-5,3,锁 0x3300 · C4(外/无)-5,3,锁 0x2a00 · C5/C6/C7(off)-5,0,无 · C8(旁路/有)0,0,0+真数据 · C9(旁路/无)-5,0,无。核心：**上报只由白名单内外决定**（C2↔C4 对照），与读写方向/器件应答无关 | `RESULT_enum_matrix.md`（原归档未入库） 实测（22 轮零方差）；地址 `0x33`=片内 target（有器件）、`0x2A`=实测无器件（`slave_addr_scan` 应答清单 `33 50`） | ✅ 上板 19/19 PASS |
+| scan_burst_drain | 白名单空 + filter on 下逐址扫描（`SMBF_ADDRESS_ENABLE` 全 0 ⇒ 每址越界）+ ISR 计数（`i2c_filter.c:93-95`）。三种事务类型：1 字节写 / 0 长度 quick command / 读 | 功能通路 + 中断时序 | 每类型 `isr == probed`（112 址各一次上报）；`elapsed_ms < 3000`（实测 ≈16 ms）。★ 真正的 `i2cdetect`/Zephyr `i2c scan` 用 **0 长度 quick command**（`i2c_shell.c` `msgs[0].len=0U`）；旧注释误称 1 字节写，已更正。⚠️ BEGIN→END 到达差（日志驱逐跨度）随后端变化 ⇒ 只作 `ZT_INFO` 观测、不写断言 | 驱动源码 ISR 分支 + 本工程实测（`case_quick_scan/metrics.json`（原归档未入库）：三类型均 ≈16 ms、isr==probed） | ✅ 上板 19/19 PASS |
 
 > 状态标记：`⏳` = **仅编译通过，待 P6 首次实测**；`✅` = 已上板实测通过。
 >
-> 注：`enum_matrix` / `scan_burst_drain` 两项 2026-10-15 首次上板实测通过（原报告未入库）。
+> 注：`enum_matrix` / `scan_burst_drain` 两项 首次上板实测通过（原报告未入库）。
 >
 > **P6 运维提示**：`isr_addr_beyond_whitelist` / `filter_blocks_nonwhitelist` 会**实触发**
 > `linkedsemi_i2c_filter_isr()`，驱动自身在 ISR 内打 `DEV_ERR`（`:94`/`:97`）。
@@ -177,7 +177,7 @@ DT 事实**不冲突**；同时它们也**无法由仓库证实或证伪**。
 - 三项行为层用例的失败信息均带**实际读回字节 / 实际 ret / 目标地址**，用于区分
   "地址或器件不符"与"滤波器/接线问题"；`isr_addr_beyond_whitelist` 与
   `filter_blocks_nonwhitelist` 内置对照（前者用滤波器锁存信息，后者用"**只改白名单授权**（单变量）后同址应成功"；
-  ★ 2026-09-23：原"关 filter 后同址应成功"**不可满足、已废**、勿再用 —— 注意因果：**不是**"关滤波器 ≠ 直通"（该判据已撤回），而是**断言落在被拒事务紧邻位置不可测**；见 KNOWN_ISSUES #112 / #116）。
+：原"关 filter 后同址应成功"**不可满足、已废**、勿再用 —— 注意因果：**不是**"关滤波器 ≠ 直通"（该判据已撤回），而是**断言落在被拒事务紧邻位置不可测**；见 KNOWN_ISSUES #112 / #116）。
 - 无外部黄金向量文件（见 `expected/README.md`）。
 
 ---
@@ -236,7 +236,7 @@ DT 事实**不冲突**；同时它们也**无法由仓库证实或证伪**。
 
 | # | 位置 | 问题 | 后果 |
 |---|---|---|---|
-| 1 | `i2c_filter.c:271` / `:285` | `switch_to_master` 丢弃 `i2c_ls_pinctrl()` 返回值；`switch_to_filter` 丢弃 `pinctrl_apply_state()` 返回值 | 引脚切换失败仍报 `0`（"切换成功"被静默谎报）。**驱动仍未修**（本轮不改驱动）；但 `switch_master_filter` 已改为**直接读 `IO_FUNC` 复用位**（2026-09-18 F1 波），故"引脚没真的切过去"现在**能被发现**（返回值本身仍不可信） |
+| 1 | `i2c_filter.c:271` / `:285` | `switch_to_master` 丢弃 `i2c_ls_pinctrl()` 返回值；`switch_to_filter` 丢弃 `pinctrl_apply_state()` 返回值 | 引脚切换失败仍报 `0`（"切换成功"被静默谎报）。**驱动仍未修**（本轮不改驱动）；但 `switch_master_filter` 已改为**直接读 `IO_FUNC` 复用位**（F1 波），故"引脚没真的切过去"现在**能被发现**（返回值本身仍不可信） |
 | 2 | `i2c_filter.c:94` / `:97` | ISR 内 `DEV_ERR`（打日志） | 违反 SPEC_REFERENCE §6.1.2；`CONFIG_LOG_MODE_IMMEDIATE` 下会阻塞。本工程用 deferred 模式规避 |
 | 3 | `i2c_filter.c:69-80` | `register_callback` 忽略 `callback_idx` | 多回调注册会互相覆盖 |
 | 4 | `i2c_filter.c:102-104` | 回调在**中断上下文**被调用，无任何约束说明 | 回调若调用阻塞/加锁 API 即构成 ISR 违规 |
@@ -244,9 +244,9 @@ DT 事实**不冲突**；同时它们也**无法由仓库证实或证伪**。
 
 ---
 
-## 8. 生成说明（2026-09-17，只生成 + 编译通过，未烧录）
+## 8. 生成说明（只生成 + 编译通过，未烧录）
 
-> **2026-10-15 增补**：新增两个正式回归 case —— `case_enum_matrix`（`i2cf::enum_matrix`，
+> **增补**：新增两个正式回归 case —— `case_enum_matrix`（`i2cf::enum_matrix`，
 > `CONFIG_I2CF_ENUM_MATRIX`）与 `case_scan_burst`（`i2cf::scan_burst_drain`，
 > `CONFIG_I2CF_SCAN_BURST`）。两者各含 **18 项公共项 + 1 项本 case 专属项**（两开关默认 `n`，
 > `case_default` 不编入相关源）。均登记进 `tests/cases.yaml` 与 `run_test.py`

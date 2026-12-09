@@ -7,7 +7,7 @@
 
 | 测试项 | 驱动路径 | 维度 | 预期数据 | 预期来源 | 状态 |
 |--------|----------|------|----------|----------|------|
-| set_get_roundtrip | rtc_ls_set_time + rtc_ls_get_time | 功能通路 | 设 2026-08-21 12:34:56 → 回读年月日周相等、秒差∈[0,5] | API 往返 | ☐ |
+| set_get_roundtrip | rtc_ls_set_time + rtc_ls_get_time | 功能通路 | 设 → 回读年月日周相等、秒差∈[0,5] | API 往返 | ☐ |
 | time_advances | rtc_ls_get_time 两次采样 | 时序 | sleep 2.1s 秒差∈[1,4] | RTC 计数 | ☐ |
 | invalid_set_args | is_valid_time | 异常参数 | sec=99 / mday=32 / 2-29 平年 → -EINVAL | API 契约 | ☐ |
 | alarm_set_get | alarm_set/get_time | 功能通路 | 设闹钟 → 回读逐字段相等 | API 往返 | ☐ |
@@ -18,14 +18,14 @@
 | calibration_null_arg | get_calibration(NULL) | 异常参数 | → -EINVAL | 指针检查 | ☐ |
 | calendar_rollover | set_time + 硬件进位 | 日历 | 2026 全年月末 23:59:57→次日 00:00:00；2028 闰年 2/28→2/29→3/1 | 公历边界 | ☐ |
 | **invalid_set_args_ext** | `is_valid_time()` 剩余拒绝分支（min>59 / hour>23 / mon>11 / wday>6 / mday<1 / 30 天月份取 31） | 异常参数 | 逐项 → `-EINVAL`；同基准合法值反向确认 == 0 | API 契约 | ⏳ |
-| **leap_year_dates** | `is_leap_year()` 三分支（4 整除 / 400 整除 / 100 整除非 400）+ `is_valid_time()` 2 月天数分支 | 边界长度 | 2028-02-29 / 2000-02-29 == 0 且 2028 回读 `128/1/29`；2100-02-29 / 2027-02-29 → `-EINVAL` | 公历规则（Gregorian） | ⏳ |
+| **leap_year_dates** | `is_leap_year()` 三分支（4 整除 / 400 整除 / 100 整除非 400）+ `is_valid_time()` 2 月天数分支 | 边界长度 | 00-02-29 == 0 且 2028 回读 `128/1/29`；2100-02-29 / → `-EINVAL` | 公历规则（Gregorian） | ⏳ |
 | **alarm_supported_fields** | `rtc_ls_alarm_get_supported_fields()`（**此前零覆盖**）+ `rtc_ls_alarm_set_callback()` 注册/注销 | 功能通路 | 返回 mask == 年月日时分秒 6 位；`set_callback(cb/NULL)` == 0 | 驱动源码 `rtc_ls.c:289-303` | ⏳ |
 | **update_callback_notsup** | `rtc_ls_update_set_callback()` 桩（`#if CONFIG_RTC_UPDATE`，**此前该分支未编入**） | 异常参数 | → `-ENOTSUP` | 驱动源码 `rtc_ls.c:307-312` | ⏳ |
 | **drift_measure** | `rtc_ls_get_time()` 秒计数 vs `k_uptime_get()` 参考 | 统计/性质 | 10s 内 `drift_ms ∈ ±1000`，实测值 INFO 上报 | 晶振 ppm 级偏差（宽松门限） | ⏳ |
 
 > 状态：`☐` = 既有项（历史记录未回填勾选）；`⏳` = **P1a 新增，仅编译通过，待 P6 首次实测**。
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 新增 5 项，追加在 `enum rtc_test_id` **尾部**（既有 10 项槽位索引与 token 名不变）。
 
@@ -50,7 +50,7 @@
 - 全项约需 **90–120s**（calendar_rollover 24 子用例 × 3.1s）；回归默认 timeout=150s。
 - Harness: `tests/run_test.py`（RTC_TEST token + `dump_results.py` 内存兜底）。
 
-## 修订（2026-09-18，测试有效性审计 A 组 P0-4）
+## 修订（测试有效性审计 A 组 P0-4）
 
 ### `calibration_negative` —— 从"只看 ret==0"改为"断言硬件寄存器黄金值"
 - **原状**：只断言 `ret==0`，而驱动负值路径

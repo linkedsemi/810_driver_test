@@ -21,7 +21,7 @@ board `lsqsh_evb@1os/lsqsh/cpu1`，入口 `0x10000000`（`SINGLE_BOARD` /
 | case_default | 默认 | `dma` | 功能通路 ×2 + 通道生命周期 ×1 + 参数校验 ×1 + LLI 链 ×1 + 多通道并发 ×1 + **dmac2 实例 ×1** = 7 |
 | case_destructive | `-DDMA_DESTRUCTIVE=1` | `dma_destructive` | 参数校验 ×3 + 边界传输 ×2 + 自拷贝 ×1 + **LLI pool 耗尽 ×1 + 传输中止 ×1 + suspend/resume 守卫 ×1** = 9 |
 
-> **P1a（2026-09-17）新增**：`dma` +3 项、`dma_destructive` +3 项（详见文末「P1a 新增项说明」）。
+> **P1a新增**：`dma` +3 项、`dma_destructive` +3 项（详见文末「P1a 新增项说明」）。
 > `app.overlay` 同时追加 `&dmac2 { status = "okay"; };`（`dmac2@40042000`，与 dmac1 同
 > compatible / 同 8 通道）——这是**唯一新增的 overlay 配置项**，供 dmac2 用例使用；
 > 两 case 共用该 overlay，故 case_destructive 也会初始化 dmac2（多一个闲置控制器实例，不影响其用例）。
@@ -77,7 +77,7 @@ board 与加载入口同源（validate §1.9f / KNOWN_ISSUES #57）。
 
 | 缺口 | 原因 | 影响 |
 |---|---|---|
-| **ERR 中断路径**（`dw_dma_isr` `status_err` 分支、`dma_errcallback`、错误路径 `state` 复位） | **实测不可达（两轮排除）**。①未解码地址：6 地址（`0x12000000`/`0x20000000`/`0x30000000`/`0x50000000`/`0x80000000`/`0xC0000000`）× 读/写 = 12 次注入全部 `DMA_STATUS_COMPLETE`；②**IOPMP 错误源**（2026-09-17 补测）：IOPMP3（`0x40001800`，守 DMAC1/ETH1/EMMC1）拒绝规则**确实生效**（被拒页的写实测未落地），但 DMA 仍报 `status=1`"完成"、`err_cb` 恒 0、`DW_RAW_ERR` 恒 `0x0`——即使拒绝整个 1MB SRAM（含描述符池）；③非法传输配置（非对齐 / 尺寸非整倍数 / burst 失配 / 打外设区）亦无 ERR。⇒ 该 SoC 互联对被拒/未解码访问**一律回 OKAY**，DW DMAC 无可感知错误事件；DW DMAC 无软件置位 ERR 的寄存器（`MASK_ERR`/`CLEAR_ERR` 只能屏蔽/清除）。详见 `notes/DMA_DW_ERR_PATH_INJECTION_ATTEMPT.md` | ERR 分支未实测。其 `state = DW_DMA_IDLE` 依赖"错误后硬件自行清 ChEn"；该假设**未直接实测**，但已用**代理实验**佐证：正常 TFR 完成后读 `DW_DMA_CHAN_EN`（`0x400413A0`）= **0x0**，即硬件在传输结束时自行禁用通道（`dma_stop()` 随即走 `!dw_dma_is_enabled()` 早退返回 0）。错误路径据此显式补 `dw_write(DW_DMA_CHAN_EN, DW_CHAN_MASK(channel))`，使硬件状态与软件状态机强制一致——依据是**代理实测 + 不变量论证，非 ERR 路径直接实测** |
+| **ERR 中断路径**（`dw_dma_isr` `status_err` 分支、`dma_errcallback`、错误路径 `state` 复位） | **实测不可达（两轮排除）**。①未解码地址：6 地址（`0x12000000`/`0x20000000`/`0x30000000`/`0x50000000`/`0x80000000`/`0xC0000000`）× 读/写 = 12 次注入全部 `DMA_STATUS_COMPLETE`；②**IOPMP 错误源**（补测）：IOPMP3（`0x40001800`，守 DMAC1/ETH1/EMMC1）拒绝规则**确实生效**（被拒页的写实测未落地），但 DMA 仍报 `status=1`"完成"、`err_cb` 恒 0、`DW_RAW_ERR` 恒 `0x0`——即使拒绝整个 1MB SRAM（含描述符池）；③非法传输配置（非对齐 / 尺寸非整倍数 / burst 失配 / 打外设区）亦无 ERR。⇒ 该 SoC 互联对被拒/未解码访问**一律回 OKAY**，DW DMAC 无可感知错误事件；DW DMAC 无软件置位 ERR 的寄存器（`MASK_ERR`/`CLEAR_ERR` 只能屏蔽/清除）。详见 `notes/DMA_DW_ERR_PATH_INJECTION_ATTEMPT.md` | ERR 分支未实测。其 `state = DW_DMA_IDLE` 依赖"错误后硬件自行清 ChEn"；该假设**未直接实测**，但已用**代理实验**佐证：正常 TFR 完成后读 `DW_DMA_CHAN_EN`（`0x400413A0`）= **0x0**，即硬件在传输结束时自行禁用通道（`dma_stop()` 随即走 `!dw_dma_is_enabled()` 早退返回 0）。错误路径据此显式补 `dw_write(DW_DMA_CHAN_EN, DW_CHAN_MASK(channel))`，使硬件状态与软件状态机强制一致——依据是**代理实测 + 不变量论证，非 ERR 路径直接实测** |
 | 外设握手方向（M2P/P2M） | 本工程只覆盖 M2M；M2P/P2M 需要真实外设 consumer（SPI3/4 未使能） | 未覆盖（**SG 多块已由 test_dma_lli_chain / test_dma_lli_pool_exhaust 覆盖**） |
 | `dw_dma_suspend` / `dw_dma_resume` 的**成功路径**（ACTIVE→SUSPENDED→ACTIVE） | 需在传输**在途**时命中 suspend；2047B M2M 传输仅 ~µs 级，无法确定性地"在途"命中（会 flaky）→ 只覆盖可确定的状态守卫分支 | 成功路径未覆盖（守卫分支已由 test_dma_suspend_resume_guards 覆盖） |
 | `dmac2` 之外的其余 DW 实例 | 本板只有 dmac1/dmac2 两个实例 | 已全覆 |
@@ -88,7 +88,7 @@ board 与加载入口同源（validate §1.9f / KNOWN_ISSUES #57）。
 - **ERR 路径注入尝试（IOPMP 触发器）实测记录**：`tests/notes/DMA_DW_ERR_PATH_INJECTION_ATTEMPT.md`
 - 驱动源码：`zephyr/drivers/dma/dma_dw_common.{c,h}`
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 新增 6 项（`dma` 套件 +3、`dma_destructive` 套件 +3），全部**追加**，既有 10 项一行未改。
 
@@ -105,7 +105,7 @@ board 与加载入口同源（validate §1.9f / KNOWN_ISSUES #57）。
     无法做出**确定性**判定（会 flaky），只覆盖状态守卫分支。
   - ERR 中断路径 —— 承既有结论（本 SoC 互联对被拒/未解码访问一律回 OKAY，实测不可注入），**不重复挖**。
 
-## 修订（2026-09-18，测试有效性审计 A 组 P1-4）
+## 修订（测试有效性审计 A 组 P1-4）
 
 四项"不可归因"断言的收口；每项均给出"驱动正确时必过 / 典型失效时必不过"的依据。
 

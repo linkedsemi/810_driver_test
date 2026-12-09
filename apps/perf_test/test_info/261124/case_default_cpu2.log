@@ -1,0 +1,283 @@
+I: Device dmac@40041000 initialized
+I: Device dmac@40042000 initialized
+I: init flash2@0
+I: flash2@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash2@0: flash present, jedec id 20 40 20 (attempt 1)
+I: flash2@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash2@0: 64 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: qspi2@40040000: reference JEDEC ID 20 40 20 @ 10000000 Hz (SPI 1-1-1 calibration)
+I: qspi2@40040000: timing calibration success: combo 5 (cap_neg=1 cap_dly=2) window=[1,8) @ 50000000 Hz
+I: qspi2@40040000: hw config: spi=50000000 Hz cap_neg=1 cap_dly=2 (calib_combo=0x05)
+*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-1005-ged2172409507 ***
+[CPU2 PERF_PEER] hardware crypto + DMA + flash suites started
+ZT_BOOT CTRL
+Running TESTSUITE perf_dma
+===================================================================
+START - mem2mem
+PERF dma | mem2mem | bytes=1024 | MB/s=24.9756 | KB/s=24975.61 | us=41
+PERF dma | mem2mem | bytes=4096 | MB/s=26.2564 | KB/s=26256.41 | us=156
+PERF dma | mem2mem | bytes=16384 | MB/s=26.0063 | KB/s=26006.35 | us=630
+ PASS - mem2mem in 0.020 seconds
+===================================================================
+TESTSUITE perf_dma succeeded
+Running TESTSUITE perf_flash
+===================================================================
+START - flash1_erase
+PERF flash | qspi1_erase | bytes=4096 | MB/s=0.2272 | KB/s=227.21 | us=18027
+ PASS - flash1_erase in 0.025 seconds
+===================================================================
+START - flash1_read
+PERF flash | qspi1_read | bytes=4096 | MB/s=15.7538 | KB/s=15753.85 | us=260
+ PASS - flash1_read in 0.007 seconds
+===================================================================
+START - flash1_write
+PERF flash | qspi1_write | bytes=4096 | MB/s=0.1641 | KB/s=164.15 | us=24953
+ PASS - flash1_write in 0.050 seconds
+===================================================================
+START - flash2_erase
+PERF flash | qspi2_erase | bytes=4096 | MB/s=0.3105 | KB/s=310.49 | us=13192
+ PASS - flash2_erase in 0.020 seconds
+===================================================================
+START - flash2_read
+PERF flash | qspi2_read | bytes=4096 | MB/s=21.1134 | KB/s=21113.40 | us=194
+ PASS - flash2_read in 0.007 seconds
+===================================================================
+START - flash2_write
+PERF flash | qspi2_write | bytes=4096 | MB/s=1.2065 | KB/s=1206.48 | us=3395
+ PASS - flash2_write in 0.013 seconds
+===================================================================
+TESTSUITE perf_flash succeeded
+Running TESTSUITE perf_flash_qspi1
+===================================================================
+START - flash1_erase_sector
+PERF flash | flash1_erase_sector | bytes=4096 | MB/s=0.2286 | KB/s=228.57 | us=17920
+ PASS - flash1_erase_sector in 0.026 seconds
+===================================================================
+START - flash1_read_sweep
+PERF flash | flash1_read_sweep | bytes=1 | MB/s=0.0105 | KB/s=10.53 | us=95
+PERF flash | flash1_read_sweep | bytes=256 | MB/s=2.4151 | KB/s=2415.09 | us=106
+PERF flash | flash1_read_sweep | bytes=1024 | MB/s=7.6418 | KB/s=7641.79 | us=134
+PERF flash | flash1_read_sweep | bytes=4096 | MB/s=23.4057 | KB/s=23405.71 | us=175
+ PASS - flash1_read_sweep in 3.788 seconds
+===================================================================
+START - flash1_read_unaligned_sweep
+PERF flash | flash1_read_unaligned_sweep | bytes=1 | MB/s=0.0105 | KB/s=10.53 | us=95
+PERF flash | flash1_read_unaligned_sweep | bytes=256 | MB/s=2.3704 | KB/s=2370.37 | us=108
+PERF flash | flash1_read_unaligned_sweep | bytes=1024 | MB/s=8.2581 | KB/s=8258.06 | us=124
+PERF flash | flash1_read_unaligned_sweep | bytes=4096 | MB/s=7.9844 | KB/s=7984.41 | us=513
+ PASS - flash1_read_unaligned_sweep in 3.911 seconds
+===================================================================
+START - flash1_write_page
+PERF flash | flash1_write_page | bytes=4096 | MB/s=0.1333 | KB/s=133.26 | us=30736
+ PASS - flash1_write_page in 0.067 seconds
+===================================================================
+START - flash1_write_unaligned_page
+PERF flash | flash1_write_unaligned_page | bytes=4096 | MB/s=0.0366 | KB/s=36.64 | us=111778
+ PASS - flash1_write_unaligned_page in 0.139 seconds
+===================================================================
+TESTSUITE perf_flash_qspi1 succeeded
+Running TESTSUITE perf_flash_qspi2
+===================================================================
+START - flash2_erase_sector
+PERF flash | flash2_erase_sector | bytes=4096 | MB/s=2.4237 | KB/s=2423.67 | us=1690
+ PASS - flash2_erase_sector in 0.010 seconds
+===================================================================
+START - flash2_read_aligned_sweep
+PERF flash | flash2_read_aligned_sweep | bytes=1 | MB/s=0.0417 | KB/s=41.67 | us=24
+PERF flash | flash2_read_aligned_sweep | bytes=256 | MB/s=7.7576 | KB/s=7757.58 | us=33
+PERF flash | flash2_read_aligned_sweep | bytes=1024 | MB/s=15.7538 | KB/s=15753.85 | us=65
+PERF flash | flash2_read_aligned_sweep | bytes=4096 | MB/s=21.4450 | KB/s=21445.03 | us=191
+ PASS - flash2_read_aligned_sweep in 6.719 seconds
+===================================================================
+START - flash2_read_unaligned_sweep
+PERF flash | flash2_read_unaligned_sweep | bytes=1 | MB/s=0.0417 | KB/s=41.67 | us=24
+PERF flash | flash2_read_unaligned_sweep | bytes=256 | MB/s=7.7576 | KB/s=7757.58 | us=33
+PERF flash | flash2_read_unaligned_sweep | bytes=1024 | MB/s=15.7538 | KB/s=15753.85 | us=65
+PERF flash | flash2_read_unaligned_sweep | bytes=4096 | MB/s=21.3333 | KB/s=21333.33 | us=192
+ PASS - flash2_read_unaligned_sweep in 6.755 seconds
+===================================================================
+START - flash2_write_aligned_page
+PERF flash | flash2_write_aligned_page | bytes=4096 | MB/s=1.2557 | KB/s=1255.67 | us=3262
+ PASS - flash2_write_aligned_page in 0.053 seconds
+===================================================================
+START - flash2_write_unaligned_page
+PERF flash | flash2_write_unaligned_page | bytes=4096 | MB/s=1.2526 | KB/s=1252.60 | us=3270
+ PASS - flash2_write_unaligned_page in 0.053 seconds
+===================================================================
+TESTSUITE perf_flash_qspi2 succeeded
+Running TESTSUITE perf_flash_spi
+===================================================================
+I: init flash4@0
+I: flash4@0: wait flash present (timeout 900 ms, retry 50 ms)
+I: flash4@0: flash present, jedec id 20 40 19 (attempt 1)
+I: flash4@0: SFDP v 1.6 AP ff with 3 PH
+I: PH0: ff00 rev 1.6: 16 DW @ 30
+I: flash4@0: 32 MiBy flash
+I: PH1: ff20 rev 1.0: 4 DW @ d0
+I: reference JEDEC ID 20 40 19 @ 10000000 Hz (SPI 1-1-1 calibration)
+I: spi_timing_calibration: calibration success delay=2 window=[0,5) bitmap=0x1f @ 50000000 Hz
+START - spif_erase_sector
+PERF flash | spif_erase_sector | bytes=4096 | MB/s=0.0818 | KB/s=81.80 | us=50076
+ PASS - spif_erase_sector in 0.058 seconds
+===================================================================
+START - spif_read_aligned_sweep
+E: DMA RX timeout
+E: spi_nor_op_exec, op: ebh, ret = -116
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/projects/perf_test/cpu2_perf_peer/src/perf_flash_spi.c:90: perf_flash_spi_spif_read_aligned_sweep: (ret is non-zero)
+SPI NOR aligned read sweep failed: -116
+ FAIL - spif_read_aligned_sweep in 3.668 seconds
+===================================================================
+START - spif_read_unaligned_sweep
+E: DMA RX timeout
+E: spi_nor_op_exec, op: ebh, ret = -116
+
+    Assertion failed at WEST_TOPDIR/810_driver_test/projects/perf_test/cpu2_perf_peer/src/perf_flash_spi.c:99: perf_flash_spi_spif_read_unaligned_sweep: (ret is non-zero)
+SPI NOR unaligned read sweep failed: -116
+ FAIL - spif_read_unaligned_sweep in 3.668 seconds
+===================================================================
+START - spif_write_aligned_page
+PERF flash | spif_write_aligned_page | bytes=4096 | MB/s=0.8640 | KB/s=863.95 | us=4741
+ PASS - spif_write_aligned_page in 0.815 seconds
+===================================================================
+START - spif_write_unaligned_page
+PERF flash | spif_write_unaligned_page | bytes=4096 | MB/s=0.8638 | KB/s=863.77 | us=4742
+ PASS - spif_write_unaligned_page in 0.815 seconds
+===================================================================
+TESTSUITE perf_flash_spi failed.
+Running TESTSUITE perf_matrix_cipher
+===================================================================
+START - aes128_cbc
+PERF crypto | aes128_cbc | bytes=131072 | MB/s=13.8437 | KB/s=13843.68 | us=9468
+ PASS - aes128_cbc in 0.056 seconds
+===================================================================
+START - aes128_cbc_dec
+PERF crypto | aes128_cbc_dec | bytes=131072 | MB/s=10.8414 | KB/s=10841.36 | us=12090
+ PASS - aes128_cbc_dec in 0.070 seconds
+===================================================================
+START - aes128_cfb128
+PERF crypto | aes128_cfb128 | bytes=131072 | MB/s=10.5076 | KB/s=10507.62 | us=12474
+ PASS - aes128_cfb128 in 0.072 seconds
+===================================================================
+START - aes128_cfb128_dec
+PERF crypto | aes128_cfb128_dec | bytes=131072 | MB/s=11.2412 | KB/s=11241.17 | us=11660
+ PASS - aes128_cfb128_dec in 0.068 seconds
+===================================================================
+START - aes128_cfb8
+PERF crypto | aes128_cfb8 | bytes=131072 | MB/s=0.6683 | KB/s=668.32 | us=196121
+ PASS - aes128_cfb8 in 0.990 seconds
+===================================================================
+START - aes128_cfb8_dec
+PERF crypto | aes128_cfb8_dec | bytes=131072 | MB/s=0.6717 | KB/s=671.73 | us=195127
+ PASS - aes128_cfb8_dec in 0.985 seconds
+===================================================================
+START - aes128_ctr
+PERF crypto | aes128_ctr | bytes=131072 | MB/s=16.7761 | KB/s=16776.14 | us=7813
+ PASS - aes128_ctr in 0.048 seconds
+===================================================================
+START - aes128_ecb
+PERF crypto | aes128_ecb | bytes=131072 | MB/s=8.8550 | KB/s=8855.02 | us=14802
+ PASS - aes128_ecb in 0.083 seconds
+===================================================================
+START - aes128_ecb_dec
+PERF crypto | aes128_ecb_dec | bytes=131072 | MB/s=7.5821 | KB/s=7582.11 | us=17287
+ PASS - aes128_ecb_dec in 0.096 seconds
+===================================================================
+START - aes128_ofb
+PERF crypto | aes128_ofb | bytes=131072 | MB/s=11.3738 | KB/s=11373.83 | us=11524
+ PASS - aes128_ofb in 0.067 seconds
+===================================================================
+START - aes128_xts
+PERF crypto | aes128_xts | bytes=131072 | MB/s=9.6739 | KB/s=9673.92 | us=13549
+ PASS - aes128_xts in 0.077 seconds
+===================================================================
+START - aes128_xts_dec
+PERF crypto | aes128_xts_dec | bytes=131072 | MB/s=8.2352 | KB/s=8235.23 | us=15916
+ PASS - aes128_xts_dec in 0.089 seconds
+===================================================================
+START - aes256_cbc
+PERF crypto | aes256_cbc | bytes=131072 | MB/s=11.4624 | KB/s=11462.35 | us=11435
+ PASS - aes256_cbc in 0.066 seconds
+===================================================================
+START - aes256_cbc_dec
+PERF crypto | aes256_cbc_dec | bytes=131072 | MB/s=7.4220 | KB/s=7421.97 | us=17660
+ PASS - aes256_cbc_dec in 0.097 seconds
+===================================================================
+START - aes256_cfb128
+PERF crypto | aes256_cfb128 | bytes=131072 | MB/s=8.7434 | KB/s=8743.38 | us=14991
+ PASS - aes256_cfb128 in 0.084 seconds
+===================================================================
+START - aes256_cfb128_dec
+PERF crypto | aes256_cfb128_dec | bytes=131072 | MB/s=8.9304 | KB/s=8930.44 | us=14677
+ PASS - aes256_cfb128_dec in 0.083 seconds
+===================================================================
+START - aes256_cfb8
+PERF crypto | aes256_cfb8 | bytes=131072 | MB/s=0.5464 | KB/s=546.39 | us=239888
+ PASS - aes256_cfb8 in 1.208 seconds
+===================================================================
+START - aes256_cfb8_dec
+PERF crypto | aes256_cfb8_dec | bytes=131072 | MB/s=0.5484 | KB/s=548.38 | us=239017
+ PASS - aes256_cfb8_dec in 1.204 seconds
+===================================================================
+START - aes256_ctr
+PERF crypto | aes256_ctr | bytes=131072 | MB/s=13.4034 | KB/s=13403.42 | us=9779
+ PASS - aes256_ctr in 0.058 seconds
+===================================================================
+START - aes256_ecb
+PERF crypto | aes256_ecb | bytes=131072 | MB/s=7.4300 | KB/s=7429.96 | us=17641
+ PASS - aes256_ecb in 0.097 seconds
+===================================================================
+START - aes256_ecb_dec
+PERF crypto | aes256_ecb_dec | bytes=131072 | MB/s=5.5232 | KB/s=5523.24 | us=23731
+ PASS - aes256_ecb_dec in 0.128 seconds
+===================================================================
+START - aes256_ofb
+PERF crypto | aes256_ofb | bytes=131072 | MB/s=9.1422 | KB/s=9142.22 | us=14337
+ PASS - aes256_ofb in 0.080 seconds
+===================================================================
+START - aes256_xts
+PERF crypto | aes256_xts | bytes=131072 | MB/s=8.2440 | KB/s=8244.04 | us=15899
+ PASS - aes256_xts in 0.088 seconds
+===================================================================
+START - aes256_xts_dec
+PERF crypto | aes256_xts_dec | bytes=131072 | MB/s=5.9603 | KB/s=5960.26 | us=21991
+ PASS - aes256_xts_dec in 0.119 seconds
+===================================================================
+START - sm4_ctr
+PERF crypto | sm4_ctr | bytes=131072 | MB/s=20.8315 | KB/s=20831.53 | us=6292
+ PASS - sm4_ctr in 0.040 seconds
+===================================================================
+START - sm4_ctr_dec
+PERF crypto | sm4_ctr_dec | bytes=131072 | MB/s=20.8315 | KB/s=20831.53 | us=6292
+ PASS - sm4_ctr_dec in 0.040 seconds
+===================================================================
+START - sm4_ecb
+PERF crypto | sm4_ecb | bytes=131072 | MB/s=44.0134 | KB/s=44013.43 | us=2978
+ PASS - sm4_ecb in 0.024 seconds
+===================================================================
+START - sm4_ecb_dec
+PERF crypto | sm4_ecb_dec | bytes=131072 | MB/s=44.0134 | KB/s=44013.43 | us=2978
+ PASS - sm4_ecb_dec in 0.024 seconds
+===================================================================
+START - sm4_gcm_dec
+PERF crypto | sm4_gcm_dec | bytes=131072 | MB/s=6.7598 | KB/s=6759.77 | us=19390
+ PASS - sm4_gcm_dec in 0.106 seconds
+===================================================================
+START - sm4_gcm_enc
+PERF crypto | sm4_gcm_enc | bytes=131072 | MB/s=6.7591 | KB/s=6759.08 | us=19392
+ PASS - sm4_gcm_enc in 0.106 seconds
+===================================================================
+TESTSUITE perf_matrix_cipher succeeded
+Running TESTSUITE perf_matrix_hash
+===================================================================
+START - sha256
+E: dmac@40042000: channel 7 must be inactive to reconfigure, currently 3
+E: dmac@40042000: channel 7 not ready ena 0x0 status 0x3
+E: dmac@40042000: channel 7 must be inactive to reconfigure, currently 3
+E: dmac@40042000: channel 7 not ready ena 0x0 status 0x3
+E: dmac@40042000: channel 7 must be inactive to reconfigure, currently 3
+E: dmac@40042000: channel 7 not ready ena 0x0 status 0x3
+E: dmac@40042000: channel 7 must be inactive to reconfigure, currently 3
+E: dmac@40042000: channel 7 not ready ena 0x0 status 0x3

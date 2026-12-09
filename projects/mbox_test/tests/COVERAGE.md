@@ -7,7 +7,7 @@
 >   `lsqsh_evb_cpu1.dts:65-69`）；RTC 为片内外设。工程级接线登记见
 >   `810_driver_test/README.md`「外设接线记录」。
 
-## 0. 判定口径（2026-09-18 F3 修复后）
+## 0. 判定口径（F3 修复后）
 
 判据 = **两核各自 `PROJECT EXECUTION SUCCESSFUL`** 且 **无 FAILED**，且
 **全部行为项 PASS**。逐项细节见 §7。
@@ -176,7 +176,7 @@ width**，与实际发送长度无关；`width` 同时是 `general_fifo_put_size
 | 双核无"两遍烧录 prime 轮" | 工程原状（本轮**有意保留**） | mbox 走 gdb load（target elf + controller bin），非 flash 固化；且本工程刻意保留"只看标记、不看窗口"的判定哲学。prime 轮属 I-cache 冲刷措施，本轮不引入（见 §7.3） |
 | `mbox_test_protocol.h` 的 `MBOX_BIG_CRC_CHUNKS` 注释曾写"86 片" | 本轮已更正为 79 | 实际 = ceil(4096 / 52) = 79；注释与 COVERAGE §3.1 一致 |
 
-## 7. 判定门槛细则（2026-09-18 F3 修复）
+## 7. 判定门槛细则（F3 修复）
 
 ### 7.1 boot 门（§10.30）
 

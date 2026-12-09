@@ -41,7 +41,7 @@ ECB/CBC/CFB/OFB/CTR 全部通过。
 
 ## 验证
 
-2026-08-28 21:22 回归：`api_aes_kat` 转 PASS，otbn_test **25/25 全 PASS**
+ 回归：`api_aes_kat` 转 PASS，otbn_test **25/25 全 PASS**
 （全部 token 采集，无内存兜底），报告归档
 `reports/2026-08-28/otbn_test_report.{md,json}`。
 

@@ -78,35 +78,35 @@ L2  处理   common/process.py       run() / process_archive() / read_archive()
 | L0 归档格式 `common/serial_archive.py` | 可离线证 | 往返契约 `read(write(x)) == x` | §6.4.9 ① |
 | **L1 采集**：`common/acquire.py`（命令序列 / 参数 / 等待时长 / 自愈 / 两遍烧录） | **必须全量上板** | 静态等价比对先做离线筛查（E1/E1b + 负对照 E3），再抽样 A/B 上板 | §6.4.10 末表 + A2 自证 |
 | `AcquireSpec` 字段**值**（端口 / 超时 / banner / src_dir） | 抽样可证 | 字面量集合离线比对 | §6.4.10 末表 |
-| **mem 兜底**（`dump_mem` / `memory_backfill`） | **必须上板**（或先扩 L0 契约） | 内存 payload 未归档 ⇒ 离线恒 `None`；**批量路径已不调用**（2026-09-22 用户裁定：批量稳定优先、只认 token；仅 `dbg_run.py` / 人工用，§6.4.10） | §6.4.8 边界 1 / §6.4.9 ① |
+| **mem 兜底**（`dump_mem` / `memory_backfill`） | **必须上板**（或先扩 L0 契约） | 内存 payload 未归档 ⇒ 离线恒 `None`；**批量路径已不调用**（用户裁定：批量稳定优先、只认 token；仅 `dbg_run.py` / 人工用，§6.4.10） | §6.4.8 边界 1 / §6.4.9 ① |
 | **固件 `.c/.h`**（含 token / RLOG 出口） | **必须全量重跑** | 输出会变 | §6.4.9 ①⑦ |
 | 环境预检 / 擦除 / DebugServer | 必须上板 | — | §6.4.9 ① |
 
 **确定性断言（可被上表推翻）**：只要改动不落到「L1 采集段 / mem 兜底 / 固件」三者之一，
 就不需要上板（§6.4.9 ⑦）。一键离线复跑：`bash tmp/a1/verify_all.sh`（A1 —— ⚠️ 自述与实测不符，见下注）、`tmp/a2/`（A2）。
 
-> ℹ️ **`tmp/a2/` 不是"一键离线"入口（2026-09-24 核实）**：该目录**没有单一入口脚本**（无 `verify_all` /
-> `run_all` 之类）。**纯离线四件套已于 2026-09-24 迁入 `scripts/`** —— `equiv.py`（静态等价）/
+> ℹ️ **`tmp/a2/` 不是"一键离线"入口（核实）**：该目录**没有单一入口脚本**（无 `verify_all` /
+> `run_all` 之类）。**纯离线四件套已于 迁入 `scripts/`** —— `equiv.py`（静态等价）/
 > `l1survey.py`（现状盘点）/ `dump.py` / `normgroup.py`（+ 快照 `scripts/equiv_before/`），须**逐个点名**运行；
 > **未迁的 `tmp/a2/hw_cmp.py` 自述"抽样上板"**。**勿把 `tmp/a2/` 当作离线一键复跑。**
 
-> ⚠️ **"自述"两个方向都别信（2026-09-24）**：`tmp/a2/hw_cmp.py` 自述"抽样上板"，但**脚本体零硬件调用**
+> ⚠️ **"自述"两个方向都别信**：`tmp/a2/hw_cmp.py` 自述"抽样上板"，但**脚本体零硬件调用**
 > （只读两个目录）⇒ 自述**夸大**；`tmp/a1/harness.py` / `verify_all.sh` 自述"离线不碰板子"却**会落到
 > 真硬件入口** ⇒ 自述**缩小**。**判据看代码与实测，不看文件头自述。**
 
-> ⚠️ **以下 `tmp/` 脚本**不要搬运、也不要 `import`（2026-09-24 核实）：
+> ⚠️ **以下 `tmp/` 脚本**不要搬运、也不要 `import`（核实）：
 > **`tmp/a2/patch_equiv{1..4}.py` 无 `__main__` 守卫** —— 顶层**直接**调 `common/acquire.py` 与
 > `equiv.py` 的 `write_text`，路径是 cwd 相对 ⇒ **运行、甚至只是被误 `import`，就会改写公共源码**
 > （同类：`insert_spec.py` / `apply_shells.py`，一次性 + 破坏性）。**碰硬件（一票否决、勿复跑）**：
 > `tmp/a1/{verify_all.sh, abrun.py, harness.py, coverage.py}`；**依赖被否模块**：`tmp/a1/synthgen.py`
 > （`import harness`）。
 
-> ⚠️ **`tmp/a1/verify_all.sh` 的"离线复跑"自述与实测不符（2026-09-24）** —— 其 **`after` 子树会走到
+> ⚠️ **`tmp/a1/verify_all.sh` 的"离线复跑"自述与实测不符** —— 其 **`after` 子树会走到
 > 真硬件入口**（PORTS_DICT 族工程触发 `DebugServer 前置检查` / `CAPTURE FAILED`，路径是通的）；且其
 > 第 7 步输入 `reports/2026-09-20-4` **已不可得** ⇒ **勿据其自述在无人看管时运行**。该三件套属**未迁**
 > 的 `tmp/` 线束；详见 `SPEC_REFERENCE` §6.4.9 ⑥ 注 · `reports/2026-09-24-1/scripts-promotion-2026-09-24.md` §2.1/§4.2。
 
-> ⚠️ **"离线重放"本身也有已知洞（2026-09-24）**：隔离网漏收 `ensure_debugserver_alive` ⇒ **PORTS_DICT
+> ⚠️ **"离线重放"本身也有已知洞**：隔离网漏收 `ensure_debugserver_alive` ⇒ **PORTS_DICT
 > 族 11 个工程**重放**可能真探 1025 / 重启 DebugServer**；**自检 PASS ≠ 无洞**。见 `OPEN_ITEMS` **O-40**。
 
 **抽样面选取**（确实要抽样时）：按"被改动触及的公共代码路径"选，不按工程选；7 判定家族各 ≥1、
@@ -182,10 +182,10 @@ L2  处理   common/process.py       run() / process_archive() / read_archive()
 
 | ID | 缺口 | 状态 |
 |---|---|---|
-| G-1 | `common/expect_check.py` 与 COVERAGE.md 的 ```expect``` 块格式**在 SPEC 中无章节**；`SPEC_REFERENCE.md` §6.4.9 仍写「G-C 独立预期真源 ❌ 未做」（该缺口事后已由 expect_check 落地） | ✅ **已补**（2026-09-21）：新增 `SPEC_REFERENCE.md` **§6.5.6**（文法 / op 表 / 三档标签 / 两条纪律 / 用法 / 判定标记）；§6.4.9 ⑤ G-C 改「已落地」并保留缺口量化 |
-| G-2 | skill 未覆盖分层/重放/独立预期（`qsh-test-gen` / `qsh-test-run` / `qsh-test-compare` / `skill-orchestrator` 均未提 `acquire.py` / `process.py` / `replay.py` / `l2_spec`） | ✅ **已补**（2026-09-21）：`qsh-test-gen` §1.1/§1.6 分层指针 + run_test.py 薄壳；`qsh-test-compare` §4 / `qsh-test-validate` §1.10w / `skill-orchestrator` §2 各补指针 |
-| G-3 | `KNOWN_ISSUES.md` 编号冲突：#38/#39/#40 各出现两次（模板缺陷 vs 脚本问题），#22 缺失 | ⏳ **方案已出、待裁定**（2026-09-21，勿直接改号）：见下 |
-| G-4 | 24 份 `COVERAGE.md` 的「独立预期」段头仍只指向 `common/expect_check.py` 文件头，未指向新规范 `SPEC_REFERENCE.md §6.5.6`（两处都描述文法 ⇒ 有漂移风险） | ✅ **已补**（2026-09-21）：24/24 段头各加一行指针指向 §6.5.6（只加指针，段内未动） |
+| G-1 | `common/expect_check.py` 与 COVERAGE.md 的 ```expect``` 块格式**在 SPEC 中无章节**；`SPEC_REFERENCE.md` §6.4.9 仍写「G-C 独立预期真源 ❌ 未做」（该缺口事后已由 expect_check 落地） | ✅ **已补**：新增 `SPEC_REFERENCE.md` **§6.5.6**（文法 / op 表 / 三档标签 / 两条纪律 / 用法 / 判定标记）；§6.4.9 ⑤ G-C 改「已落地」并保留缺口量化 |
+| G-2 | skill 未覆盖分层/重放/独立预期（`qsh-test-gen` / `qsh-test-run` / `qsh-test-compare` / `skill-orchestrator` 均未提 `acquire.py` / `process.py` / `replay.py` / `l2_spec`） | ✅ **已补**：`qsh-test-gen` §1.1/§1.6 分层指针 + run_test.py 薄壳；`qsh-test-compare` §4 / `qsh-test-validate` §1.10w / `skill-orchestrator` §2 各补指针 |
+| G-3 | `KNOWN_ISSUES.md` 编号冲突：#38/#39/#40 各出现两次（模板缺陷 vs 脚本问题），#22 缺失 | ⏳ **方案已出、待裁定**（勿直接改号）：见下 |
+| G-4 | 24 份 `COVERAGE.md` 的「独立预期」段头仍只指向 `common/expect_check.py` 文件头，未指向新规范 `SPEC_REFERENCE.md §6.5.6`（两处都描述文法 ⇒ 有漂移风险） | ✅ **已补**：24/24 段头各加一行指针指向 §6.5.6（只加指针，段内未动） |
 
 **G-3 映射（待父会话裁定）**：两个 #38/#39/#40 分属两组，**改号只动少引用的一组**（最小改动 = 续编 #104 起，历史号不变）：
 
@@ -198,7 +198,7 @@ L2  处理   common/process.py       run() / process_archive() / read_archive()
 | #39 | 环境与并发（L469） | DebugServer/CKLink 被残留 GDB 占用 | 无 ⇒ 建议改 **#105** |
 | #40 | 环境与并发（L474） | 串口被残留 Python 占用 | 1 处（`KNOWN_ISSUES.md:346`）⇒ 建议改 **#106** |
 
-### 框架级残留（F 系列，2026-09-21 登记 → **同日全部收口**）
+### 框架级残留（F 系列，登记 → **同日全部收口**）
 
 > E-2（每 case 前置 DS 存活检查）落地时**顺带发现**的框架缺口。
 > 编号用 F- 前缀（避开 G-3 待裁定的 `#104+` 号段）。

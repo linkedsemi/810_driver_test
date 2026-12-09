@@ -1,6 +1,6 @@
 # I3C CCC 偶发 -EIO 根因：num_xfer 未初始化（栈垃圾计数器）
 
-> 定位闭环日期：2026-08-24。涉及文件：`zephyr/drivers/i3c/i3c_linkedsemi.c`（ls_i3c_do_ccc）。
+> 定位闭环日期：。涉及文件：`zephyr/drivers/i3c/i3c_linkedsemi.c`（ls_i3c_do_ccc）。
 
 ## 现象
 

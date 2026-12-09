@@ -46,7 +46,7 @@ listen : 172.24.48.1:1025 pids=[16216]
 tcp    : OK (connected)
 ```
 
-- `python3 scripts/ds_status.py --probe`（原始输出见 `raw/ds_probe.txt`，2026-10-27 16:08 复跑）：
+- `python3 scripts/ds_status.py --probe`（原始输出见 `raw/ds_probe.txt`，复跑）：
 
 ```text
 gdb    : OK
@@ -84,7 +84,7 @@ arch_cpu_idle ()
 | COM16/COM5/COM23 + cpu2 load | 全部 0 字节 |
 | **COM24 采集 + cpu1 load（用户关闭 WindTerm 后）** | **PASS**：抓到 Zephyr 启动日志，见 `raw/uart_COM24_hello.log` |
 
-成功抓取的日志（2026-10-27 16:03，`raw/uart_COM24_hello.log`）：
+成功抓取的日志（`raw/uart_COM24_hello.log`）：
 
 ```text
 *** Booting Zephyr OS build openbmc-zephyr-v0.1.0-886-gda8f191b0031 ***
@@ -123,7 +123,7 @@ COM16    VID:PID=04D8:00DD  USB Serial Port (COM16)
 2. cpu2 console 的 uart4/uart5 冲突需按硬件接线确认。
 3. 是否把 WSL2 宿主差异沉淀为 `qsh-debug/ref-host-wsl2.md`（本轮未改 skill 库）。
 
-## 7. 2026-10-29 SPIF 回环上板验证
+## 7. SPIF 回环上板验证
 
 用户授权继续后，本轮按既有 WSL 流程直接拉起 DS（未杀/未重启旧进程），
 完成 `projects/spif_test` 的 1os 构建、RAM load 与 COM24 采集：

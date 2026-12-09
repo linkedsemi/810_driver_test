@@ -13,8 +13,8 @@
 | c_year_bounds | year 69/70/199/200 | 边界 | EINVAL/0/0/EINVAL | calendar_valid | ☐ |
 | c_month_bounds | mon -1/12/0/11 | 边界 | EINVAL×2 + 0×2 | calendar_valid | ☐ |
 | d_day_bounds_30day | Apr 30/31/0 | 边界 | 0/EINVAL/EINVAL | 月长 | ☐ |
-| d_day_bounds_feb_nonleap | 2023-02-28/29 | 边界 | 0/EINVAL | 非闰 | ☐ |
-| d_day_bounds_feb_leap | 2024-02-29/30 | 边界 | 0/EINVAL | 闰年 | ☐ |
+| d_day_bounds_feb_nonleap | | 边界 | 0/EINVAL | 非闰 | ☐ |
+| d_day_bounds_feb_leap | | 边界 | 0/EINVAL | 闰年 | ☐ |
 | e_hms_bounds | 23:59:59 / 24 / 60 / 60 | 边界 | 0 + EINVAL×3 | HMS | ☐ |
 | e_wday_bounds | -1/6/-2/7 | 边界 | 0×2 + EINVAL×2 | wday | ☐ |
 | e_yday_bounds | -1/365/366(闰)/364/365(平)/-2 | 边界 | 见断言 | yday | ☐ |

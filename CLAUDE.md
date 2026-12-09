@@ -103,6 +103,7 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | PASS/FAIL 相反 | ANSI 重绘前缀 | `re.search()` 不锚点 |
 | 逐项 MISSING | verbose 输出关了 | `CONFIG_ZTEST_VERBOSE_OUTPUT=y` |
 | **合并 set 里 peer 组全塌**：`i3c_*` 0/35、pinmux `peer refused I2C mode`、`peer otbn` `rc=-28`、`fifo full, channel: 9` | ① 会话中做过**恢复性复位**（`--erase-only --reset-and-run` / GDB reset）⇒ cpu2 不消费 mbox；② 本 boot 的 `itest peer otbn` 没返回过 `rc=0`（`mode_thread` 被占）；③ 跑过 `iopmp`（固件要求它独占 boot） | 三条都**重烧两 bin** 再跑（单纯复位不够）；`iopmp` 排最后一组（KNOWN_ISSUES #137 · `qsh-test-run` §4.2/§5） |
+| **代理/委派操作（如 flash1 erase）延迟 11~18 s** | ztest 线程默认**协作式 -1 不可抢占**，与 system workqueue 同为 -1；长 CPU 侧计算（OTBN keygen/safegcd）不让出 ⇒ 委派 work 被饿死 | 吞吐/代理类测试设 `CONFIG_ZTEST_THREAD_PRIORITY=5`（可抢占）；可用 cpu1 空闲的 flash-only 用例对照（≈17.8 ms） |
 
 完整清单：[`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)
 

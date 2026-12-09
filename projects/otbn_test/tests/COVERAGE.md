@@ -47,7 +47,7 @@
 | mix_sm3_stream_keygen | sm3 流式跨 keygen | 中断/时序 | digest == KAT | GM/T 0004 | ⬜ |
 | mix_ecdsa_sha256_stream | ECDSA 固件与 hash 固件切换 | 中断/时序 | genkey/sign/verify==0 且 digest == KAT | FIPS 180-4 + API 契约 | ⬜ |
 
-## Phase 4：RSA keygen（合并自 `projects/otbn_keygen_test`，2026-10-26）
+## Phase 4：RSA keygen（合并自 `projects/otbn_keygen_test`）
 
 测试体仍在 `projects/otbn_keygen_test/cpu1_otbn_keygen_test/src/`（原位引用，
 避免与 `integrated/sets/itest_crypto_otbn` 分叉），本工程把它编入同一个镜像。
@@ -68,7 +68,7 @@
 - 不含硬件 SHA 的 DMA 路径测试（`SHA224_SHA256_SM3_LINKEDSEMI_HARDWARE_ALT` 与
   OTBN SHA ALT 互斥，本工程全走 OTBN；DMA 路径属另一配置轴）。
 
-## 修订（2026-09-18，测试有效性审计 A 组 P0-1）
+## 修订（测试有效性审计 A 组 P0-1）
 
 ### `api_sm4_kat` 的 CTR 子路径 —— 停止吞错（`otbn_api_test.c`）
 - **原状**：`sm4_ctr_test()` 的六处错误分支（`setkey`/`setiv`/`ctr_crypto` ×2 段）

@@ -46,6 +46,7 @@ enum tgt_parse_state {
 	TGT_PARSE_INDEXED_READ_DELAY,	/* CMD_INDEXED_READ_DELAY 后等 索引+延时 2 字节 */
 	TGT_PARSE_INDEXED_READ_DELAY_LEN,	/* CMD_INDEXED_READ_DELAY_LEN 后等
 						 * 索引+延时+长度 3 字节 */
+	TGT_PARSE_STOP_PROBE,	/* CMD_STOP_PROBE 后等子命令字节（0=read 1=arm） */
 };
 
 enum tgt_event_type {
@@ -132,6 +133,25 @@ static volatile size_t write_len_expected;
 static volatile bool ibi_raised;
 static volatile bool hj_raised;
 
+/* stop_cb 隔离探针（驱动 STOP 分支：IBI/HJ 终态 STOP 不上抛 stop_cb，
+ * 普通私有传输 STOP 照常上抛）。semantics:
+ *   - armed：期望"下一笔 STOP"结算探针；
+ *   - seen：该 STOP 是否真的经 stop_cb 上报。
+ * IBI 发起前沿（raise_ibi）武装；slave_stop_cb 见到 armed 即记 seen 并清
+ * armed。read 子命令（CMD_STOP_PROBE,0）把 seen 回填给 controller 后清空。
+ * 只记账不打印，避免 ISR 里打日志破坏总线时序（§4.2）。 */
+static volatile bool stop_probe_armed;
+static volatile bool stop_probe_seen;
+/* read 子命令回填的探针值（0/1），供本核 validate 断言。read 子命令在
+ * 回填前已消费 seen，故需要单独留档。 */
+static volatile uint8_t stop_probe_last_read;
+/* 探针读的 TX 数据源：**不得**写 tgt_tx_buf[0]——那是 pattern 首字节
+ * （0x00），后续 read/write_read 项都按它校验；写入会永久污染 pattern。
+ * stop_probe_prefill 置位时 target_prefill_tx 改从本单字节缓冲预填，
+ * stop_cb 完成预填后清零。 */
+static volatile uint8_t stop_probe_tx_byte;
+static volatile bool stop_probe_prefill;
+
 /* IBI 负路径自检结果（CMD_RUN_TGT_NEG 触发，validate 时判定） */
 static volatile int neg_ret_long_payload;
 static volatile int neg_ret_hj_davalid;
@@ -180,8 +200,10 @@ static void target_prefill_tx(void)
 		return;
 	}
 
-	/* 索引读：从 tx_offset 偏移开始预填；普通读：从 0 开始 */
-	const uint8_t *buf = tgt_tx_buf + tx_offset;
+	/* 索引读：从 tx_offset 偏移开始预填；普通读：从 0 开始。
+	 * stop_cb 隔离探针读：从专用单字节缓冲预填（不污染 tgt_tx_buf pattern）。 */
+	const uint8_t *buf = stop_probe_prefill ? (const uint8_t *)&stop_probe_tx_byte
+					       : (tgt_tx_buf + tx_offset);
 	int pre = i3c_target_tx_write(i3c_tgt_dev, (uint8_t *)buf, tx_len, 0);
 	if (pre > 0) {
 		tx_idx = (uint16_t)pre;
@@ -340,6 +362,12 @@ static void reset_test_state(uint8_t id)
 	write_len_expected = 0;
 	ibi_raised = false;
 	hj_raised = false;
+	stop_probe_armed = false;
+	stop_probe_seen = false;
+	/* 哨兵 0xFF：read 子命令未执行时不会被误判成 0（IBI 期望值）。
+	 * read handler 只会写入 0/1。 */
+	stop_probe_last_read = 0xFF;
+	stop_probe_prefill = false;
 	neg_ret_long_payload = 0;
 	neg_ret_hj_davalid = 0;
 	neg_ret_ibidis = 0;
@@ -386,6 +414,10 @@ static void reset_all_target_state(void)
 	write_len_expected = 0;
 	ibi_raised = false;
 	hj_raised = false;
+	stop_probe_armed = false;
+	stop_probe_seen = false;
+	stop_probe_last_read = 0xFF;
+	stop_probe_prefill = false;
 	tgt_failed = false;
 	tgt_fail_reason[0] = '\0';
 
@@ -400,6 +432,15 @@ static void raise_ibi(void)
 		.payload = payload,
 		.payload_len = sizeof(payload),
 	};
+
+	/* 武装 stop_cb 隔离探针：IBI 终态 STOP 不应上抛 stop_cb，普通传输才应。
+	 * raise_ibi 在 dispatcher 里运行，而触发它的 CMD_TRIGGER_IBI 写自身也有
+	 * 一个普通 STOP（会正常上抛 stop_cb）。若在 dispatcher 抢到该 STOP ISR
+	 * 之前就武装，会把触发写的 STOP 误记成 seen。短暂等待让该 STOP 先落地。 */
+	k_sleep(K_MSEC(1));
+	stop_probe_armed = true;
+	stop_probe_seen = false;
+
 	int ret = i3c_ibi_raise(i3c_tgt_dev, &request);
 	if (ret != 0) {
 		LOG_ERR("IBI raise failed: %d", ret);
@@ -616,6 +657,10 @@ static int slave_write_received_cb(struct i3c_target_config *config, uint8_t val
 			delay_read_idx = 0;
 			delay_read_seen = true;
 			delay_len_seen = true;
+			break;
+		case CMD_STOP_PROBE:
+			/* stop_cb 隔离探针：等子命令字节（0=read 1=arm-normal） */
+			parse_state = TGT_PARSE_STOP_PROBE;
 			break;
 		case CMD_AASA_PROBE:
 			/* SETAASA/SETDASA 探针：controller 已在新地址（静态地址或
@@ -856,6 +901,31 @@ static int slave_write_received_cb(struct i3c_target_config *config, uint8_t val
 		parse_state = TGT_PARSE_IDLE;
 		break;
 
+	case TGT_PARSE_STOP_PROBE:
+		if (val == 0) {
+			/* read：把上次探针观察到的 stop_cb 触发情况回填 1 字节。
+			 * 本子命令已消费 seen ⇒ 立即清 armed/seen，使本笔写自己的
+			 * STOP 不再计入探针（read 子命令本身不应触发记账）。 */
+			stop_probe_last_read = stop_probe_seen ? 1U : 0U;
+			/* 用专用单字节缓冲回填，**不写 tgt_tx_buf[0]**；
+			 * stop_cb 的预填从该缓冲取数。 */
+			stop_probe_tx_byte = stop_probe_last_read;
+			stop_probe_prefill = true;
+			stop_probe_seen = false;
+			stop_probe_armed = false;
+			tx_len = 1;
+			last_read_len = 1;
+		} else {
+			/* arm-normal：武装探针，让本笔写自己的 STOP（普通私有
+			 * 传输）触发 stop_cb 并把 seen 置 1——正是被测行为。
+			 * armed 必须在本次写的 STOP 之前置位（即在 RXPEND 的
+			 * write_received_cb 里），这就是本分支。 */
+			stop_probe_armed = true;
+			stop_probe_seen = false;
+		}
+		parse_state = TGT_PARSE_IDLE;
+		break;
+
 	case TGT_PARSE_WRITE_LEN:
 		write_len_expected = (val == 0) ? 256 : val;	/* 0 => 256 */
 		write_len = 0;
@@ -933,6 +1003,13 @@ static int slave_stop_cb(struct i3c_target_config *config)
 {
 	ARG_UNUSED(config);
 
+	/* STOP 隔离探针：若本笔 STOP 前已武装（IBI 发起路径 / 普通写 arm 子命令），
+	 * 记账"该 STOP 经 stop_cb 上报"，ISR 内只写内存不打印（§4.2）。 */
+	if (stop_probe_armed) {
+		stop_probe_seen = true;
+		stop_probe_armed = false;
+	}
+
 	rx_idx = 0;
 	read_req_cnt = 0;
 	read_proc_cnt = 0;
@@ -948,7 +1025,22 @@ static int slave_stop_cb(struct i3c_target_config *config)
 	 * 预填用当前 tx_len；下一笔写匹配由 write_requested_cb 重新 prefill。
 	 * 注：STOP 分支（驱动）此时已 FLUSHTB 清空 TX FIFO，此处 prefill 即
 	 * 从 buf[0] 起装干净前缀（write+stop+read 场景读段前的最后一次填充）。 */
+	if (stop_probe_prefill) {
+		/* 探针读：STOP 分支的 FLUSHTB 与本次 prefill 可能竞争（同
+		 * indexed-read 的实测竞态）。先等 TXCOUNT 归零再写，确保探针字节
+		 * 不被异步清空抹掉——否则读回落到默认 0，ibi_stop_no_cb 会假 PASS。 */
+		I3C_TypeDef *b = (I3C_TypeDef *)DT_REG_ADDR(DT_NODELABEL(i3c6));
+		uint32_t w = 0U;
+
+		while (((b->SDATACTRL & I3C_SDATACTRL_TXCOUNT_MASK) != 0U) &&
+		       (w < 10000U)) {
+			w++;
+		}
+	}
 	target_prefill_tx();
+	/* 探针读专用数据源只服务本笔 STOP 后的一次预填，用完即清，避免
+	 * 污染后续普通读。 */
+	stop_probe_prefill = false;
 	return 0;
 }
 
@@ -1016,7 +1108,7 @@ static void dispatcher_entry(void *p1, void *p2, void *p3)
 		case TGT_EVT_TEST_END:
 			current_test_id = evt.test_id;
 			ctrl_result = evt.ctrl_result;
-			/* 按项运行同名 ztest 套件：35 项各注册一个单测试套件
+			/* 按项运行同名 ztest 套件：36 项各注册一个单测试套件
 			 * （套件名 == 测试项名 == i3c_test_names[] 字符串），
 			 * 运行期按名称查表（z_ztest_run_test_suite → strcmp）。
 			 * target 无 zt_run_all（test_main 不返回，§4.1），
@@ -1068,7 +1160,7 @@ void target_dispatcher_run(void)
 
 /* ========== Target ztest suites ==========
  *
- * 35 个单测试套件：套件名 == 测试项名（i3c_test_names[] 的字符串值，
+ * 36 个单测试套件：套件名 == 测试项名（i3c_test_names[] 的字符串值，
  * strcmp 查表依赖，必须逐字符一致），dispatcher 按 'E' 携带的 test_id
  * 运行期调 z_ztest_run_test_suite() 运行对应套件。
  * 无 setup/before/after/teardown：target 校验全部基于 dispatcher 事件
@@ -1112,6 +1204,8 @@ ZTEST_SUITE(multi_msg_short_read, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(short_read_then_nack, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(setaasa, NULL, NULL, NULL, NULL, NULL);
 ZTEST_SUITE(setdasa, NULL, NULL, NULL, NULL, NULL);
+ZTEST_SUITE(ibi_stop_no_cb, NULL, NULL, NULL, NULL, NULL);
+ZTEST_SUITE(normal_stop_cb, NULL, NULL, NULL, NULL, NULL);
 
 static void validate_daa_discovery(void)
 {
@@ -1538,6 +1632,30 @@ static void validate_setdasa(void)
 	validate_aasa_common(I3C_SETDASA_NEW_ADDR);
 }
 
+static void validate_ibi_stop_no_cb(void)
+{
+	/* IBI 终态 STOP 不得经 stop_cb 上报：探针 read 值必须为 0。
+	 * 驱动正确时必过（STOP 分支 ibi_done=true ⇒ 跳过 stop_cb）；
+	 * 典型失效时必不过（旧行为把 IBI STOP 上抛 → seen=1）。
+	 * read 子命令在回填前已消费 seen，故用 stop_probe_last_read 留档。 */
+	/* 正向证据：IBI 必须在 target 侧以 ACK 终态完成（raise_ibi 返回 0），
+	 * 否则"未见 stop_cb"可能只是 IBI 根本没走终态 STOP 路径。 */
+	TGT_EXPECT(ibi_raised, "IBI raise did not complete (no ACK)");
+	/* 哨兵 0xFF：read 子命令未执行时不能把"默认值"当成 0 假 PASS。 */
+	TGT_EXPECT(stop_probe_last_read == 0U,
+		   "IBI STOP reached target stop_cb (probe=%u, expected 0)",
+		   (unsigned)stop_probe_last_read);
+}
+
+static void validate_normal_stop_cb(void)
+{
+	/* 普通私有传输 STOP 必须经 stop_cb 上报：探针 read 值必须为 1。
+	 * arm-normal 子命令在本次写的 STOP 之前武装，stop_cb 应把 seen 置 1。 */
+	TGT_EXPECT(stop_probe_last_read == 1U,
+		   "normal STOP did not reach target stop_cb (probe=%u, expected 1)",
+		   (unsigned)stop_probe_last_read);
+}
+
 /* 每项一个命名 ZTEST：套件名 == 测试项名，dispatcher 按 test_id 运行对应
  * 套件；校验在 validate_<item>() 内按 dispatcher 事件驱动的状态进行。 */
 #define TGT_ZTEST(item) \
@@ -1584,3 +1702,5 @@ TGT_ZTEST(multi_msg_short_read)
 TGT_ZTEST(short_read_then_nack)
 TGT_ZTEST(setaasa)
 TGT_ZTEST(setdasa)
+TGT_ZTEST(ibi_stop_no_cb)
+TGT_ZTEST(normal_stop_cb)

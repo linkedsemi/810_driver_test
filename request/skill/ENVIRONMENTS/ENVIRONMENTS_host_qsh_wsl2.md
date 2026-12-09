@@ -2,7 +2,7 @@
 
 - **目标文件**：`810_driver_test/.claude/ENVIRONMENTS.md`
 - **状态**：**未应用**（原文件已保持原样，当前 6765 B）
-- **提案日期**：2026-10-27
+- **提案日期**：
 - **证据**：`810_driver_test/request/wsl_environment/wsl_environment_ask/05_verification/verification_report.md`
 
 ## 1. 环境表（第 15 行）
@@ -36,7 +36,7 @@
 > 调试器路径（见 `env-adapter` §4.1 替换清单）。迁到 Linux / WSL2 宿主时这些会断，
 ```
 
-## 3. 证据摘要（2026-10-27 WSL2 实测）
+## 3. 证据摘要（WSL2 实测）
 
 | 项 | 结果 |
 |---|---|

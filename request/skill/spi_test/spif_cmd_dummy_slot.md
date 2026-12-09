@@ -1,6 +1,6 @@
 # spif 命令表 DUMMY_CYCLE：槽 5 READ 不可写，槽 6 FAST_READ 正常
 
-- **日期**：2026-10-29
+- **日期**：
 - **状态**：已定性；**测试代码选槽问题，不是驱动缺陷**；未改驱动
 - **相关**：`projects/spif_test` `cmd_idx_accessors`
 
@@ -14,7 +14,7 @@ spif_get_dummy_by_idx(dev, &dummy, 5);
 zassert_equal(dummy, 9, ...);
 ```
 
-实测（2026-10-23 ~ 2026-10-26 多轮）：
+实测（26-10-26 多轮）：
 
 ```
 slot5_raw=0x77, cmd=0x77, raw_dummy=0, get_dummy=0
@@ -22,7 +22,7 @@ slot5_raw=0x77, cmd=0x77, raw_dummy=0, get_dummy=0
 
 同槽 CMD 可写、EN 正常，只有 `[12:8]` DUMMY 恒 0。
 
-## 2. 复核实验（2026-10-29，实机）
+## 2. 复核实验（实机）
 
 在 `cmd_idx_accessors` 中同时打印槽 5 与槽 6 原始寄存器：
 

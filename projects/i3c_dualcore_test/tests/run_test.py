@@ -110,12 +110,12 @@ TGT_BANNERS = ("CPU1 SLAVE", "i3c_slave_test")
 #   write_read_17, write_read_1, write_read_32, write_stop_read_15,
 #   write_stop_read_16, write_stop_read_17, write_stop_read_1, write_stop_read_32
 # 两核前缀名相同（CTRL `i3c__` / TGT `suite__suite`），
-# 32 项顺序一致；仍以地址序为准（§10.27 尾下划线坑）。
+# 36 项顺序一致；仍以地址序为准（§10.27 尾下划线坑）。
 TEST_NAMES = [
     "api_neg_paths", "back_to_back_8x8", "big_256", "ccc_basic",
     "ccc_rapid_8", "daa_discovery", "hot_join", "ibi",
-    "ibi_neg_paths", "multi_msg_short_read",
-    "nack_bad_addr", "read_32_direct",
+    "ibi_neg_paths", "ibi_stop_no_cb", "multi_msg_short_read",
+    "nack_bad_addr", "normal_stop_cb", "read_32_direct",
     "read_master_abort", "read_underrun_16_32", "read_underrun_8_16",
     "read_underrun_stress",
     "setaasa", "setdasa", "short_read_then_nack",
@@ -219,7 +219,7 @@ def evaluate_case(case_name: str, ctrl_lines: List[str], tgt_lines: List[str],
     - ★ 与 Task 8 模板的偏差（设计如此，非缺陷）：i3c_dualcore_test 的
       target test_main 不返回（§4.1 dispatcher k_thread_join）→ TGT 端口
       **没有** PROJECT EXECUTION（ztest 的 end_report 只跑在 test_main
-      返回后）；target 逐项结果以 32 个单测试套件的逐项输出为准。
+      返回后）；target 逐项结果以 36 个单测试套件的逐项输出为准。
       tgt_done=None 是预期状态，不判 FAIL；TGT 侧任何 FAIL/no 输出会
       通过测试项判定暴露。完成命令调用点与"恰一次、全项之后"时序论证
       见 task-9-report.md（controller test_main 在 zt_run_all() 返回后

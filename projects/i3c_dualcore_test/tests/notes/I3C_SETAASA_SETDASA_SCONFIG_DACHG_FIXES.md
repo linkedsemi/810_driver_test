@@ -1,6 +1,6 @@
 # I3C target 静态地址支持修复（SCONFIG.SADDR 移位 + DACHG 未清）
 
-> 2026-08-26，新增 setaasa/setdasa 测试项（SETAASA 广播 / SETDASA 直通分配）
+>，新增 setaasa/setdasa 测试项（SETAASA 广播 / SETDASA 直通分配）
 > 时发现并修复的两个驱动缺陷。硬件依据：NXP I3C slave programmers model
 > （tests/scripts/i3c_peripheral_programmers_model.pdf）。
 
@@ -47,11 +47,11 @@
 - 使能了的中断位必须在 ISR 有对应清除分支，逐个对照 INTSET 掩码与
   ISR 清除点审计。
 
-## 后续重构（2026-08-26）：SETAASA 记账修复移到正确层级
+## 后续重构：SETAASA 记账修复移到正确层级
 
 - 对照上游 Zephyr main 发现：4.0 基线 `i3c_common.c` 的 SETAASA 记账条件
   写反（`if (ret != 0)` 才记账 = 失败路径记账、成功不记账），上游
-  `373771c062`（2025-02-27, "fix the setaasa flow"）已修为 `else`。
+  `373771c062`（"fix the setaasa flow"）已修为 `else`。
   **已 backport 这两行到本地 i3c_common.c**（根因修复）。
 - 驱动层两个对应补丁随之删除：
   1. `ls_i3c_init` 里 i3c_bus_init 后的补记账循环（与上游修复语义一致但

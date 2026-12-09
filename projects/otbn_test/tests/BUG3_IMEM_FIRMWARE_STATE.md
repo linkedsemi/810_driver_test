@@ -1,7 +1,7 @@
 # BUG-3：OTBN IMEM 固件状态跨模块不可见导致固件混用（已闭环）
 
 > 用户报告的原始问题："RSA 密钥生成与 SHA256 来回混用导致结果出错"。
-> 分类：驱动层 bug（OTBN HAL 架构缺陷），修复于 2026-08-28，上板验证通过。
+> 分类：驱动层 bug（OTBN HAL 架构缺陷），修复于，上板验证通过。
 
 ## 现象
 
@@ -49,7 +49,7 @@ ECC 跳过重载），已一并修复。修复后 BUG-5（ecdsa p256 kat r misma
 rsa_alt）都更新它；IMEM 硬件跨 session 持久，故状态不随 acquire/release
 清空，只在 module init/deinit（真正复位核心）时重置。
 
-## 验证（2026-08-28 20:37 回归，run_test.py）
+## 验证（回归，run_test.py）
 
 - otbn_test：**18/25 → 23/25 PASS**。mix 4 项 + api_rsa2048_kat 全部
   转 PASS，`0x6a` 特征消失，无任何 ILLEGAL_INSN 报错。
@@ -58,7 +58,7 @@ rsa_alt）都更新它；IMEM 硬件跨 session 持久，故状态不随 acquire
   api_ecdsa_p256_kat（BUG-5，待定位）。
 - 报告归档：`reports/2026-08-28/otbn_test_report.{md,json}`。
 
-## 后续加固（2026-08-28）：ls_otbn_module_reset 同步状态
+## 后续加固：ls_otbn_module_reset 同步状态
 
 - 隐患：`ls_otbn_module_reset()`（cmd 超时/等 idle 超时路径）软复位 OTBN 后
   **不更新 `imem_firmware`**——若复位清了 IMEM（或内容不可信），共享状态

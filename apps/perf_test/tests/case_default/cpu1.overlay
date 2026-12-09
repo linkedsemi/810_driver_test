@@ -1,0 +1,18 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * case_default cpu1 overlay (2os: cpu1 XIP, cpu2 RAM).
+ *
+ * cpu1 only runs the OTBN matrix here and never uses dmac2.  The DW DMA
+ * instance driver arms the controller IRQ in its POST_KERNEL init as soon as
+ * the node is "okay", and the shared ISR consumes DW_STATUS_TFR for every
+ * channel (read-to-clear).  With cpu1's ISR armed, it swallows the channel-6
+ * completion that cpu2's spi4 RX transfer waits on, and cpu2 reports
+ * -ETIMEDOUT ("DMA RX timeout").  Keep dmac2 disabled on this core; the
+ * single-core cases (hw/otbn) still enable it through app.overlay.
+ */
+#include "../../cpu1/app.overlay"
+
+&dmac2 {
+	status = "disabled";
+};

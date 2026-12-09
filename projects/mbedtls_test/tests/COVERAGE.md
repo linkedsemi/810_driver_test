@@ -8,7 +8,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 
 **环境：无外部接线（片内软件库 + 片内加密引擎/TRNG，CLAUDE.md §14 片内标注）。**
 
-> 2026-11-26：OTBN ECDSA ALT 改为调用 `ls_otbn_ecc_scheme_*` 软件方案层，
+>：OTBN ECDSA ALT 改为调用 `ls_otbn_ecc_scheme_*` 软件方案层，
 > 并新增 `ecdsa_alt` 套件（9 项，仅 ALT 开启的 case 编入；覆盖 3 曲线 ×
 > ECDSA/SM2/ECSchorr，含 P-256/P-384 原生软件 golden）。下方案例构成表中的
 > 项数为旧口径，实际项数以各 case 运行日志为准（例如 `case_otbn_ecc` 现为
@@ -31,6 +31,13 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 > 测试项数会因 `MBEDTLS_ECP_DP_SM2_ENABLED`、`CONFIG_MBEDTLS_LINKEDSEMI_OTBN`、
 > `CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT` 等条件编译变化；上表为各 case 典型项数。
 > `case_sw_baseline` 无 OTBN，pointops/thread 相关项不编译。
+>
+> **`case_sw_baseline` 的 "baseline" 只表示"全部 LINKEDSEMI ALT 关（纯软）"，不代表关 heap / 关 threading ALT**
+> （G-TASK-PREMISE-CASE-SW-BASELINE-NOT-HEAP-OFF）：基座 `cpu1_mbedtls_test/prj.conf` 被所有 case 共用，
+> `CONFIG_MBEDTLS_ENABLE_HEAP=y` / `CONFIG_MBEDTLS_THREADING_LINKEDSEMI_ALT=y` 仍在；`tests/case_sw_baseline/case.conf`
+> 只关 OTBN/SM2/SM4/SHA-hw。⇒ 要验 heap-off / 空宏路径须**另建**显式 `-DEXTRA_CONF_FILE`（`CONFIG_MBEDTLS_ENABLE_HEAP=n`）
+> 并核该 case 的 `build/zephyr/.config`，**别按 case 名推断配置**；构建成功不能证明某宏路径被走到。
+> 已知 `robustness_test.c` 无条件引用 `CONFIG_MBEDTLS_HEAP_SIZE`，纯 heap-off 整应用会停在该测试源码（测试工程质量问题，不在适配层修复范围）。
 
 ## 覆盖矩阵（§13.3）
 
@@ -66,7 +73,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | **aes128_ctr_carry** | mbedtls_aes_crypt_ctr，计数器跨 32 位字回绕（压驱动的"硬件批量按回绕边界分片"逻辑） | **契约（硬件计数器语义 + 分片边界）** | **4 种分片形状**（until_wrap = 1 / 2 / 4 / 16）× 三种调用形态（单次 / 分段 / 回环）均等于期望密文 | golden（生成器显式 counter 序列 + AES-ECB 算出） | ⏳ 新增 |
 | **aes192_ctr** | mbedtls_aes_setkey_enc(192) + mbedtls_aes_crypt_ctr | 功能通路（192 位密钥装载分支）+ 回环 | 4 块 CTR 向量逐字节一致 + 解密回环 | NIST SP800-38A F.5.3（golden） | ⏳ 新增 |
 | **aes256_ctr** | mbedtls_aes_setkey_enc(256) + mbedtls_aes_crypt_ctr | 功能通路（256 位密钥装载分支）+ 回环 | 4 块 CTR 向量逐字节一致 + 解密回环 | NIST SP800-38A F.5.5（golden） | ⏳ 新增 |
-| **aes128_ctr_wrap_ext** | mbedtls_aes_crypt_ctr，2026-11-19 重写后的"至多两段硬件 run + 一次软件加"分片 | **边界（分片算术）** | W0..W6：恰好落在回绕点 / 多字进位 / 128 位整体回绕 / low==0（分片守卫不得触发）/ 回绕+尾部 7B / 回绕+`nc_off`≠0 分段；密文、调用后 `nonce_counter`、`nc_off` 全比对 | golden（生成器显式 counter 序列 + AES-ECB） | ⏳ 新增 |
+| **aes128_ctr_wrap_ext** | mbedtls_aes_crypt_ctr，重写后的"至多两段硬件 run + 一次软件加"分片 | **边界（分片算术）** | W0..W6：恰好落在回绕点 / 多字进位 / 128 位整体回绕 / low==0（分片守卫不得触发）/ 回绕+尾部 7B / 回绕+`nc_off`≠0 分段；密文、调用后 `nonce_counter`、`nc_off` 全比对 | golden（生成器显式 counter 序列 + AES-ECB） | ⏳ 新增 |
 | **aes_ctr_state_contract** | mbedtls_aes_crypt_ctr 调用状态边界 | **边界（调用状态）** | `nc_off=16` 返回非 0 且不写输出；`length=0`（`nc_off`=0/7）状态不变；`nc_off=15` 取 1 字节、`nc_off=1` 取 15 字节密文正确且 counter 不动 | API 契约 | ⏳ 新增 |
 | **aes_concurrent_ctx** | 两个 AES context 交错使用同一硬件引擎（线程 A 长 CBC 被线程 B 的一次 ECB 抢占） | **并发（共享寄存器互斥）** | A 的密文仍等于单线程参考值 | contract | ⏳ 新增 |
 | **aes192_256_kat** | mbedtls_aes_setkey_enc/crypt_ecb/crypt_cbc，密钥 192/256 位 | 功能通路（**密钥装载分支**） | ECB 等于 FIPS-197 C.2/C.3；CBC 前 2 块等于 NIST F.2.2/F.2.3；解密回环 | golden | ⏳ 新增 |
@@ -81,7 +88,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | **sm4_gcm_kat** | mbedtls_sm4_gcm_setkey + crypt_and_tag + auth_decrypt | **功能+AEAD** | RFC 8998 A.1 KAT + 空 AAD / 空 PT / 15B 部分块 / 60B 非整块 / 8B·12B 部分 tag；篡改 tag 须拒绝且输出清零 | RFC 8998 A.1（golden）+ 生成器纯 Python SM4/GCM | ⏳ 新增 |
 | **sm4_gcm_inplace** | GCM 原地加解密（input==output） | 别名（d39566f71 修复点） | 原地加密等于 RFC CT/TAG；原地 auth_decrypt 解回 PT | RFC 8998 A.1（golden） | ⏳ 新增 |
 | **sm4_gcm_contract** | GCM 参数契约 | 边界 | iv_len≠12、tag_len∉[4,16]、add=NULL+len>0、length>0 时 in/out NULL 均返回非 0；length=0 且 NULL 缓冲区合法 | API 契约（sm4_alt.c 校验分支） | ⏳ 新增 |
-| aes_bad_params | mbedtls_aes_setkey_enc/crypt_cbc 异常参数 | 异常参数 | **仅断言文档化契约**：错误 keybits 返回非 0；合法 setkey 返回 0（NULL 断言已移入 `aes_alt_null_params`，见 2026-09-29 修订） | API 契约 | ✅ |
+| aes_bad_params | mbedtls_aes_setkey_enc/crypt_cbc 异常参数 | 异常参数 | **仅断言文档化契约**：错误 keybits 返回非 0；合法 setkey 返回 0（NULL 断言已移入 `aes_alt_null_params`，见 修订） | API 契约 | ✅ |
 | sm4_bad_params | mbedtls_sm4_crypt_ctr / crypt_ecb（NULL ctx/state/in/out、len=0、非 16 整块）+ gcm setkey/crypt_and_tag 的 NULL 入参 | 异常参数 | 全部返回非 0；合法入参仍返回 0 | API 契约 | ✅ |
 
 ### ECC / ECDSA
@@ -107,7 +114,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | rsa_keygen_non_f4_fallback | gen_key(2048, e=3) 应成功（可能回退软件） | 异常/回退 | ret=0 + check_privkey=0 | Kconfig help：非 F4 回退软件 | ✅ |
 | **rsa2048_otbn_hit** | **直调 `mbedtls_rsa_public_otbn()`（非 static 全局符号，rsa.c:52 声明）** + `ls_otbn_imem_firmware_get()` + 公/私回环 | 功能通路（**OTBN 命中**） | hook `ret==0`（OTBN 硬件真的算完 2048-bit modexp）；`IMEM firmware == OTBN_FIRMWARE_RSA_MODEXP(8)`；`private(public(in)) == in` | `rsa_alt.c:157-202` 门限 256/384/512B + `ls_otbn_config.h:66/190` | ⏳ 新增 |
 
-> **⚠️ RSA 覆盖声明的关键限定（审计 A 组 P1-2，2026-09-18）**：
+> **⚠️ RSA 覆盖声明的关键限定（审计 A 组 P1-2）**：
 > `modules/crypto/mbedtls/library/rsa.c` 在 OTBN hook 返回非 0 时**静默回落软件 modexp**
 > （`:1287-1293` / `:1518-1524` 把 hook 返回值**改写为 0** 后继续软件路径，无日志无上抛）
 > ⇒ `rsa2048/3072/4096_modexp` 的 KAT 逐字节相等**不能证明 OTBN 被使用**
@@ -130,7 +137,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | pointops_scalar_mult_bad | NULL scalar/非法 curve | 异常参数 | ret != 0 | API 契约 | ✅ |
 | pointops_base_mult_bad | NULL scalar/非法 curve | 异常参数 | ret != 0 | API 契约 | ✅ |
 | pointops_point_add_bad | NULL 坐标/非法 curve | 异常参数 | ret != 0 | API 契约 | ✅ |
-| ~~pointops_scalar_edge~~ | **已删除（2026-09-18）**：原断言 `ret == 0 \|\| ret != 0` 对任意 ret 恒真、**永不可 FAIL**；scalar=0 的确定性结果（无穷远点编码）无驱动/固件契约可依，按审计裁定删除，未编造替代断言 | — | — | — | ❌ 删除 |
+| ~~pointops_scalar_edge~~ | **已删除**：原断言 `ret == 0 \|\| ret != 0` 对任意 ret 恒真、**永不可 FAIL**；scalar=0 的确定性结果（无穷远点编码）无驱动/固件契约可依，按审计裁定删除，未编造替代断言 | — | — | — | ❌ 删除 |
 
 ### Thread / Concurrency
 
@@ -155,7 +162,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 - **SM4-CBC 组合语义**：sm4_alt 头文件只暴露 ECB/CTR 原语（共享树现状，不代改），CBC 在测试层用 ECB 原语组合并与 OpenSSL 标准 CBC 向量比对——硬件 ECB 原语与链接逻辑一并被 KAT 覆盖。若共享树后续补 CBC 原语，可替换组合实现。
 - **鲁棒性判定**：不追求所有异常都返回特定错误码，而是确认接口不 HardFault、返回码符合文档或保持静默失败。负例项预期 `ret != 0`；共享上下文并发项以“不崩溃”为通过标准。
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 新增 **1 项**：`heap_stress_keygen`（加在**共用固件源** `src/robustness_test.c` 末尾，
 故 11 个 case 变体都编入；既有测试项一行未改）。
@@ -180,7 +187,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 | **concurrent_multi_algo**（多任务同时调用不同算法） | **已有等价覆盖，不重复造** | 工程内已有两条等价用例：① `concurrency_test.c` 的 `mbedtls_thread_safety::concurrent_hash_ecdsa`（**每个 case 都编入**，线程 A SHA-256 + 线程 B ECDSA P-256，调用当前 case 已启用的算法路径）；② `thread_test.c` 的 `thread::concurrent_otbn_hash_ecc`（case_all_on_max，OTBN SHA-256 长报文 + OTBN ECDSA sign/verify）。二者已覆盖"不同任务并发调用不同算法"这一维度，再加一条只是重复。 |
 | RSA 重复 keygen 堆压力 | 运行时预算 | RSA keygen（尤其 `case_sw_baseline` 的纯软 2048）单次可达秒级；本项已用 16 轮 ECP P-256 keygen 达成"重复 keygen + 逐轮水位"判据，再加 RSA 会显著拉长 case 时长且有 timeout 风险。 |
 
-## 修订（2026-09-18，测试有效性审计 A 组 P0-2 / P1-2）
+## 修订（测试有效性审计 A 组 P0-2 / P1-2）
 
 ### 删除 `pointops_scalar_edge`（P0-2）
 - **原状**：`robustness_test.c` 中唯一断言 `zassert_true(ret == 0 || ret != 0, ...)`
@@ -212,7 +219,7 @@ mbedtls API + Kconfig 依赖；判定 = 标准向量逐字节比对 + 解密回�
 
 ---
 
-## 修订（2026-09-29，客户反馈 AES-CTR ALT 契约）
+## 修订（客户反馈 AES-CTR ALT 契约）
 
 ### 背景
 客户反馈 `CONFIG_MBEDTLS_CIPHER_AES_LINKEDSEMI=y` 下
@@ -259,7 +266,7 @@ CBC(`:200-211`) 与 CTR(`:383-393`) 做 `__builtin_bswap32` 且传 `CRYPT_TYPE=0
 
 > **未处理（登记在 `OPEN_ITEMS.md` O-42）**：`aes_free` 不清硬件 KEY 寄存器、忙等无超时。
 >
-> **➕ 第二轮补修（2026-09-29，板级首验后）**：
+> **➕ 第二轮补修（板级首验后）**：
 > ① **共享寄存器互斥**（原 O-42⑤）：新增文件级 `K_MUTEX_DEFINE(aes_hw_lock)`，
 > 把「重装 key → 写 DATA → GO → 轮询」作为**一个事务**包住（只锁单次寄存器写不够 ——
 > 别的用户的密钥仍会落在我们的 setkey 与 GO 之间）。`crypt_ctr` 内部改调**不带锁**的
@@ -284,7 +291,7 @@ CBC(`:200-211`) 与 CTR(`:383-393`) 做 `__builtin_bswap32` 且传 `CRYPT_TYPE=0
 `ecdsa_tamper_verify`）的 NULL 解引用在 `sha256_alt.c` / `sha512_alt.c` / `ecdsa.c`，
 R9 落地后曾由"假 PASS"转为**真 FAIL**（那是暴露既有缺陷，不是回归）。
 
-> **✅ 后续处置（2026-09-29，用户裁定"拆测试 + 只守自己的 ALT"）**：
+> **✅ 后续处置（用户裁定"拆测试 + 只守自己的 ALT"）**：
 > 复核 `include/mbedtls/*.h` 发现 —— mbedtls **逐函数**声明哪些入参允许 NULL
 > （如 `sha256_free` 写 "may be NULL"），而 `starts`/`update` 的 ctx 写的是
 > **"must not be NULL"**；上游实现对 NULL ctx 不做检查、直接解引用。
@@ -319,7 +326,7 @@ R9 落地后曾由"假 PASS"转为**真 FAIL**（那是暴露既有缺陷，不�
 > 未上报 —— 那时判定为 `NO_ACTUAL`，属"有预期但观测不到"的缺口，与"无预期"不同）；
 > 断言是"多子返回值合取"或"结构性质"的项一律写 `!none`，不硬凑。
 >
-> ✅ **已修（2026-09-29 复核）**：本条原记 "`rsa_test.c:233/263` 的 `ZT_INFO("rsa%d_modexp", ...)`
+> ✅ **已修（复核）**：本条原记 "`rsa_test.c:233/263` 的 `ZT_INFO("rsa%d_modexp", ...)`
 > 把格式串当名字字面量 ⇒ 两项恒为 NO_ACTUAL"。**该记载已过期**：当前源码
 > `rsa_test.c:193` 的 `rsa_modexp_kat(const char *ztest_name, int bits, ...)` 已把名字
 > 作为参数传入，`:233`/`:263` 用的是 `ZT_INFO(ztest_name, ...)`，调用点

@@ -1,6 +1,6 @@
 # I3C 双核 8ms 死窗仿真固件 — 状态记录
 
-生成时间：2026-08-19
+生成时间：
 
 ## 1. 当前 GPIO 调试定义（从机侧）
 
@@ -38,7 +38,7 @@ target:     logspan=8115us, postfin=8107us, mtime=8107us, mcycle=8107us
 - `GAP_DBG: g0=0us g1=0us ... g7=0us`，8ms 不在 `post_finalize` 任何可见代码路径内
 - 证据指向：IBI 完成后 cpu1 第一次访问 SRAM 时被总线/硬件级事件 stall 约 8ms
 
-## 4. 最终定论（2026-08-21 GDB 实锤 + 修复已验证）
+## 4. 最终定论（GDB 实锤 + 修复已验证）
 
 **根因**：ztest `main()`（[ztest.c:1478](zephyr/subsys/testsuite/ztest/src/ztest.c#L1478)）无条件执行 `LOG_PANIC()` →
 log_core.c:103 的 `panic_mode=true`。target 的 `test_main()` 只 `k_thread_create`

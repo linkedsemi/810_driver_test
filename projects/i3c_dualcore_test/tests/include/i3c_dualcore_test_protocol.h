@@ -32,6 +32,11 @@ extern "C" {
 #define CMD_AASA_PROBE         'A'	/* 0x41：SETAASA/SETDASA 测试的新地址探针写，
 					 * target 收到时快照 SDYNADDR 寄存器（此刻
 					 * 能被寻址本身即证明地址已切换） */
+#define CMD_STOP_PROBE         'Q'	/* 0x51：stop_cb 隔离探针。子命令 0=read
+					 * （把上次探针观察到的 stop_cb 触发情况回填
+					 * 1 字节供 controller 读）；1=arm-normal
+					 * （武装探针，让本笔写自己的 STOP 触发
+					 * stop_cb 记账，用于普通传输路径）。 */
 #define CMD_INDEXED_READ       'X'	/* 0x58：索引读——下一字节是索引，target 按
 					 * 索引预填 tgt_tx_buf[idx..idx+len-1] 返回 */
 #define CMD_INDEXED_READ_LEN   'V'	/* 0x56：长度索引读——后随 2 字节（索引 + 读长度），
@@ -133,6 +138,11 @@ enum i3c_test_id {
 	 * 若恢复失败只影响这两项自身，不波及其他测试 */
 	I3C_TEST_SETAASA,
 	I3C_TEST_SETDASA,
+	/* stop_cb 隔离探针（驱动 STOP 分支：IBI/HJ 终态 STOP 不上抛 stop_cb，
+	 * 普通私有传输 STOP 照常上抛）。放末尾，复用既有 case 全量跑时排在
+	 * setaasa/setdasa 恢复之后，不改变既有项的枚举下标。 */
+	I3C_TEST_IBI_STOP_NO_CB,
+	I3C_TEST_NORMAL_STOP_CB,
 	I3C_TEST_COUNT,
 };
 
@@ -172,6 +182,8 @@ static const char * const i3c_test_names[I3C_TEST_COUNT] = {
 	[I3C_TEST_SHORT_READ_THEN_NACK] = "short_read_then_nack",
 	[I3C_TEST_SETAASA] = "setaasa",
 	[I3C_TEST_SETDASA] = "setdasa",
+	[I3C_TEST_IBI_STOP_NO_CB] = "ibi_stop_no_cb",
+	[I3C_TEST_NORMAL_STOP_CB] = "normal_stop_cb",
 };
 
 /*
@@ -235,6 +247,8 @@ static const char * const i3c_test_names[I3C_TEST_COUNT] = {
 #define I3C_TEST_EN_SHORT_READ_THEN_NACK  1
 #define I3C_TEST_EN_SETAASA             1
 #define I3C_TEST_EN_SETDASA             1
+#define I3C_TEST_EN_IBI_STOP_NO_CB      1
+#define I3C_TEST_EN_NORMAL_STOP_CB      1
 
 #ifdef __cplusplus
 }

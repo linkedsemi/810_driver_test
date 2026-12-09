@@ -98,7 +98,7 @@
 - [ ] README / TEST-GUIDE / CHANGELOG 的套件与用例数字一致。
 - [ ] 已知缺陷在 CHANGELOG 单列并注明“保留 FAIL 的理由”。
 
-### 2.6 契约稳定性（机器校验，2026-11-30 起强制）
+### 2.6 契约稳定性（机器校验，起强制）
 
 下游真正依赖的是**契约**，不是文件树。契约固化成 `itest-contract/1` JSON，随每版归档在
 `docs/releases/<日期>/contract.json`，用脚本生成与比对：

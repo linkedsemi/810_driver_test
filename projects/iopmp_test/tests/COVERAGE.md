@@ -37,7 +37,7 @@
 | **test_iopmp_multi_region** | `iopmp_config_region_napot`（经 `iopmp_set_pmpxcfg_by_idx` 按条目读改写）+ `iopmp_config_region_tor`（**此前两函数均零调用**）+ `iopmp_get_pmpxcfg_by_idx` | 功能通路 | 条目 1/2/3 的 ADDR 各自独立且等于 `addr2napot(addr,size)`/原值；cfg 低 5 位分别 == `0x1B`(NAPOT,R\|W) / `0x19`(NAPOT,R) / `0x0B`(TOR,R\|W)；**条目 1 不被条目 2/3 的写入破坏**（同一打包寄存器内隔离）；三条目 LOCK 位恒 0；测完 CFG0/ADDR1 与测试前一致 | `iopmp.h:145-191` 契约 + `iopmp.h:45-55` 位域 + 非破坏性原则 | ⏳ |
 | **test_iopmp_napot_boundary** | `napot_reg2addr_size`（**此前零覆盖**）+ `addr2napot`/`napot_reg2size`/`napot_reg2addr` 最小粒度往返 + `iopmp_config_region_napot` 的 `addr % size` 校验（`iopmp.h:164`） | 边界长度 | `addr2napot(0x1000,8)==0x400`、`napot_reg2size(0x400)==8`、`napot_reg2addr(0x400)==0x1000`；`addr2napot(0x8000,0x100)` 经 `napot_reg2addr_size` 解回 `(0x8000,0x100)`；配置层 `(0x1000,0x1000)` → 0，`(0x0FFF/0x1001,0x1000)` → `-EINVAL` 且 ADDR0 未被改写 | `iopmp.h:64-87` 纯位运算 + `:159-178` 校验 | ⏳ |
 
-## 寄存器对照证据（2026-09-17，GDB 直读 `0x40001000`）
+## 寄存器对照证据（GDB 直读 `0x40001000`）
 
 在 `test_main` 入口注入模拟"上层已配置的保护"（`ADDR0=0x0ABCDEF0`、`CFG0=0x03`
 → 条目 0 与打包寄存器条目 1~3 全部置位），分别在 **TC-5 进入前**与**整套结束**读取：
@@ -77,7 +77,7 @@
 | **其它 IOPMP 实例（SEC_IOPMP2..5，`0x40001400`+）** | 只测 SEC_IOPMP1 | 未覆盖 |
 | **SoC init 集成（开机保护规则）** | 本工程无 SoC init 配置 IOPMP | 未覆盖；TC-5 改为保存/恢复后，真部署下不再误删 |
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 新增 2 项（`test_iopmp_multi_region` / `test_iopmp_napot_boundary`），既有 5 项一行未改；
 唯一对既有文件的追加式改动是 `iopmp_test.c` 顶部加一行 `#include "ztest_glue.h"`（ZT_INFO 来源）。

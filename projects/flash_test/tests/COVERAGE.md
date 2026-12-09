@@ -1,6 +1,6 @@
 # flash（soc_flash_ls）测试覆盖矩阵
 
-> P1a 建档（2026-09-17）：本工程此前**无 COVERAGE.md**，按 `SPEC_REFERENCE.md` §6.5.3 模板新建。
+> P1a 建档：本工程此前**无 COVERAGE.md**，按 `SPEC_REFERENCE.md` §6.5.3 模板新建。
 
 - 驱动栈: `zephyr/drivers/flash/soc_flash_ls.c`（`linkedsemi_ls_flash_controller`）
 - 器件: `flash1: flash@8000000`（DT `reg = <0x8000000 DT_SIZE_M(4)>`，`erase-block-size=4096`，
@@ -22,8 +22,8 @@
 |---|---|---|---|---|
 | `sbl` | 0x0 | 56 KB | 0xE000 | ✅ |
 | `sbl_env` | 0xE000 | 8 KB | 0x10000 | ✅ |
-| `a_sec_image` | 0x10000 | 448 KB（2026-10-29 缩小） | 0x80000 | ✅（含 cpu1 镜像 0x10000..0x51000） |
-| **`test_scratch`** | **0x80000** | **512 KB** | **0x100000** | ✅ **写/擦目标（2026-10-29 新增）** |
+| `a_sec_image` | 0x10000 | 448 KB（缩小） | 0x80000 | ✅（含 cpu1 镜像 0x10000..0x51000） |
+| **`test_scratch`** | **0x80000** | **512 KB** | **0x100000** | ✅ **写/擦目标（新增）** |
 | `a_app_image` | 0x100000 | 12 MiB | 0xD00000 | ❌ 超出（实际只放 cpu2 镜像 0x100000..0x13F100） |
 | `a_rofs` | 0xD00000 | 2 MiB | 0xF00000 | ❌ |
 | `rwfs` | 0xF00000 | 2 MiB+64 KB | 0x1210000 | ❌ |
@@ -51,7 +51,7 @@
 
 > 状态：`☐` = 既有项（历史未回填勾选）；`⏳` = **P1a 新增，仅编译通过，待 P6 首次实测**。
 
-## P1a 新增项说明（2026-09-17，只生成+编译通过，未烧录）
+## P1a 新增项说明（只生成+编译通过，未烧录）
 
 新增 3 项：`test_flash_jedec_id` / `test_flash_device_bounds` / `test_flash_partition_bounds`。
 既有 7 项一行未改；唯一对既有文件的追加式改动是 `flash_test.c` 增加头部 include
@@ -63,12 +63,12 @@
 
 | 候选 | 跳过类型 | 原因 |
 |---|---|---|
-| ~~**partition_boundary（分区边界读写）**~~ | ~~地址约束下无安全可写区~~ → **2026-10-29 已解除** | 原缺口：4 MiB 内四个分区全是固件镜像，唯一可写 `rwfs` 在 15 MiB（超芯片）。现由 `test_scratch`（0x80000..0x100000）覆盖：它在 4 MiB 内、不碰任何镜像。 |
+| ~~**partition_boundary（分区边界读写）**~~ | ~~地址约束下无安全可写区~~ → **已解除** | 原缺口：4 MiB 内四个分区全是固件镜像，唯一可写 `rwfs` 在 15 MiB（超芯片）。现由 `test_scratch`（0x80000..0x100000）覆盖：它在 4 MiB 内、不碰任何镜像。 |
 | **data_retention（写入 → 软复位 → 回读）** | 流程不支持 | ①需在 RAM-load（GDB 载入 SRAM）流程内做复位：复位后固件不会从测试镜像重启，无法在同一个 ztest 会话内"回读"；②即使复位，也需一处**可写且掉电保持**的区域，而 4 MiB 内无可写区（同上）。⇒ 不可在现有 harness 内做出确定性判定。 |
 | **erase_chip_scope（擦除范围边界：64K/32K/4K 分支选择）** | 地址约束下无安全可写区 + 判定非确定 | `flash_ls_erase` 的 64K/32K/4K 分支选择（`:539-550`）需要**真实擦写**才能从回读判定走了哪条分支；4 MiB 内无可写区（同上）。**非对齐擦除的拒绝路径已由既有 `test_flash_erase_size_boundary` 覆盖。** |
 | **XIP 一致性**（同一偏移 `flash_area_read` vs `0x08000000+off` 直接读） | 需确认运行模式 | 本工程以 **RAM-load** 方式运行（`zephyr,flash = &sram_ro`），`0x08000000` 处的内存映射读是否与控制器读一致，取决于 XIP 使能与 QSPI 控制器状态，**在 RAM-load 模式下无法确定**；且该验证与 P2 的 `qspi_flash_test`（`qspi2` 独立栈）范围重叠 ⇒ 留给 P2/P6 裁定。 |
 
-## 修订（2026-09-18，测试有效性审计 A 组 P0-5）
+## 修订（测试有效性审计 A 组 P0-5）
 
 ### `test_flash_erase_all_ff` —— 消除 no-op 擦除假覆盖
 - **原状**：setup（`:35`）已擦同一 4K 区，本项跑在第 3 位、前两项不写 flash ⇒ 擦的是
@@ -79,7 +79,7 @@
 - **驱动正确时必过 / 典型失效时必不过**：擦除生效 ⇒ 全部 0xFF 必过；`flash_ls_erase`
   no-op / 只擦 256B / 擦错地址（且失败被 `flash_ls_read` 恒 return 0 掩盖）⇒ 回读出现
   非 0xFF 字节必不过。前置"回读 == 0x00"另拦"写静默失败使区域仍为 FF、擦除断言退化"。
-- **地址（2026-10-29 更新）**：本项已改落在 `test_scratch`（0x80000，4 MiB 内），
+- **地址（更新）**：本项已改落在 `test_scratch`（0x80000，4 MiB 内），
   不再依赖未决的 15 MiB `rwfs`；写入必然落在真实器件地址域内。
 
 ### `test_flash_partition_bounds` —— 断言 head/tail 判别力
@@ -95,9 +95,9 @@
   比空壳更糟（审计纪律：不编造无依据断言）。读通路"非全 FF"的判别力已由
   `test_flash_jedec_id`（SFDP 头 == `"SFDP"` + JEDEC ID 非全 0/全 F）独立覆盖。
 
-## 记录（2026-09-18，只记录不改）
+## 记录（只记录不改）
 
-> **2026-10-29 更新**：S-5 已落地。写/擦目标从 15 MiB `rwfs` 改为 4 MiB 内的
+> **更新**：S-5 已落地。写/擦目标从 15 MiB `rwfs` 改为 4 MiB 内的
 > `test_scratch`（0x80000..0x100000），由项目 overlay 定义；`a_sec_image` 同步缩到
 > 0x80000 消除重叠。原记录保留如下作为历史。
 

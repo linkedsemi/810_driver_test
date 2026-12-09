@@ -13,7 +13,7 @@
 `cpuN/src/itest/port/`、`cpuN/src/glue/` 五处**，测试包内不允许出现板级细节。
 
 > **当前边界**：`apps/itest/` 下唯一 app = `driver_test`（原 `crypto_test` 已于
-> 2026-11-18 删除，归档在 `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`）。
+> 删除，归档在 `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`）。
 > 下文的 `<app>` 均指 `driver_test`；涉及 `crypto_test` 的旧表述仅作历史留痕。
 
 ---
@@ -36,7 +36,7 @@ apps/itest/
   声明，不能写成 `overlay: []`。跨环境整文件覆盖 `suite.yaml` 时最容易丢这两栏
   （prot 实测：`overlay: []` → `&i3c6` 无人使能 → `__device_dts_ord_* undeclared`）。
   生成器现在会对“目录里有 conf/overlay 文件但未声明”打 WARN，同步时看一眼日志。
-- 不要搬 `tmp/`、`reports/`（旧 `integrated/` 整合套件已于 2026-11-13 删除）。
+- 不要搬 `tmp/`、`reports/`（旧 `integrated/` 整合套件已于 删除）。
 
 ## 2. 外设归属（prot 的第一约束）
 
@@ -89,7 +89,7 @@ prot 的归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2026-10
 | `cpu2_slot` | 0x08100000 | 启动时把该地址 flash 内容搬到 cpu2 RAM |
 | `peer_image_format` | RAW | 对核镜像格式 |
 | `peer_shm_addr` | 0x100BE000 | 两核 SRAM 末尾保留的 4 KB 窗口（**两核必须逐字相同**） |
-| `ctrl_channel_index` | driver_test 9（**历史：crypto_test 10 已随该 app 于 2026-11-18 删除，仅留痕**） | 该 consumer 在 `&mbox` 子节点中的**枚举序**，必须与平台 overlay 一致，错位是静默串道 |
+| `ctrl_channel_index` | driver_test 9（**历史：crypto_test 10 已随该 app 于 删除，仅留痕**） | 该 consumer 在 `&mbox` 子节点中的**枚举序**，必须与平台 overlay 一致，错位是静默串道 |
 
 port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 `itest_port_init_stage()`。
@@ -130,7 +130,7 @@ port 还负责：`itest_port_boot_peer()`、`itest_port_disable_bl2_wdt()`、
 - 裁剪顺序：大缓冲组（`qspi_flash`、`emmc` 等；原 `perf` 已随 `crypto_test`
   删除）→ 双核 target 缓冲 → 其它；每次只注释 `packs.cmake` 一行，两核重编确认。
 - cpu2 紧张时：回收未使用模块的预留 SRAM（历史做法：原 `crypto_test` 回收了
-  PFR_TPM 的 52 KB；该 app 已于 2026-11-18 删除，现按 `driver_test` 平台层实况处理）、
+  PFR_TPM 的 52 KB；该 app 已于 删除，现按 `driver_test` 平台层实况处理）、
   日志降到 MINIMAL、关闭 shell。
 - 每个包的 `budget` 是预估；以两核链接结果为准。
 

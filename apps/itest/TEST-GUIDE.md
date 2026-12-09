@@ -30,7 +30,7 @@ apps/itest/
 └── TEST-GUIDE.md
 ```
 
-> 原 `crypto_test` app 已于 **2026-11-18 删除**（仅留痕）；当前唯一 app =
+> 原 `crypto_test` app 已于 **删除**（仅留痕）；当前唯一 app =
 > `driver_test`。归档在 `810_driver_test/apps/itest/docs/archive/crypto_test-2026-11-18.tar.gz`。
 
 一个 app 的形态（四件套，其余都由它派生）：
@@ -175,7 +175,7 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 |---|---|---|
 | flash | 内置 NOR 分区读写擦 | safe |
 | i2c | i2c5 ↔ i2c6 纯 I2C：23 项功能/边界/异常（write/read 长度矩阵、repeated START、burst、quick command、背靠背、NACK 路径）+ `i2c_wave`（20 轮 16B，轮间 100ms）+ `speed_matrix`（运行时 100K/400K/1M 切档并计时自证）。`multi_msg_4`（repeated-START 多段）按用户裁定暂时屏蔽，驱动缺陷见 `reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md` | peer |
-| i3c | i3c5 controller ↔ i3c6 target，33 项协议 + `i3c_pins` 引脚用例。`multi_msg_4` / `multi_msg_short_read`（4 段帧、3 次 repeated-START）按“只要求单次 restart”的规格裁定关闭（CHG-001，2026-11-16） | peer |
+| i3c | i3c5 controller ↔ i3c6 target，33 项协议 + `i3c_pins` 引脚用例。`multi_msg_4` / `multi_msg_short_read`（4 段帧、3 次 repeated-START）按“只要求单次 restart”的规格裁定关闭（CHG-001） | peer |
 | iopmp_probe | 跨核越权探针：cpu2 主动读 cpu1 SRAM（IOPMP 应拒绝）→ 看门狗复位 cpu2 → cpu1 握手核对（cpu1 单核组，manual） | manual |
 | mbox | 双核 mbox 用例（cpu1 8 + cpu2 10 = **18**；`rtc_sync` 经 mbox 向 cpu1 取时） | peer |
 | rtc_timer / sec_iwdg / spid / trng / uart | cpu1 单核驱动组（spid 含 spi1/spi2 的 ls-spi 用例，共 28 项；`rtc_timer` selection 内含 `rtc_ls` 9 例） | safe |
@@ -185,10 +185,10 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 | sm4_hw（cpu2，9 例） | SM4 硬件 ALT 覆盖（独立 selection） | safe |
 | app_iwdg_reset | cpu1 经控制面让 cpu2 的 app_iwdg 到期复位，再用 RESET_INFO 核对 `reset_reason=9 (APP_IWDT_HART_RESET)`；cpu1 单核组，destructive、只手动 | destructive |
 | perf（历史：crypto_test 已删除，仅留痕） | 加密吞吐 + TRNG/DMA/flash/mbox 驱动吞吐；**不再有可构建副本** | safe |
-| otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（2026-11-27 从 `projects/otbn_scheme_test` 并入） | safe |
-| mbedtls | hash / cipher / ecc / rsa / pointops / mbedtls_thread_safety / robustness + **ecdsa_alt（8 例，2026-11-27 并入）**；cpu1 OTBN ALT | safe |
+| otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（从 `projects/otbn_scheme_test` 并入） | safe |
+| mbedtls | hash / cipher / ecc / rsa / pointops / mbedtls_thread_safety / robustness + **ecdsa_alt（8 例，并入）**；cpu1 OTBN ALT | safe |
 | otbn_selftest | mbedtls 自检（`st` / `st_heap`） | safe |
-| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**只编本核角色用例**（2026-12-01 起改为整条不编译，不再对称注册、无 SKIP）→ 组判 PASS | peer |
+| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**只编本核角色用例**（起改为整条不编译，不再对称注册、无 SKIP）→ 组判 PASS | peer |
 | otbn / otbn_selftest / mbedtls（历史：crypto_test 已删除；`mbedtls`/`otbn_selftest` 现属 driver_test cpu1） | OTBN 与 mbedtls 双核；原 crypto_test 部分仅留痕 | safe/peer |
 
 ## 6. 增删一个测试
@@ -199,7 +199,7 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 - **删除**：从 `packs.cmake` 删掉那一行（或整行注释），再删目录。镜像里该包的源码、
   conf、overlay、套件全部消失。
 
-### 6.1 同步给下游：导出 manifest（2026-11-18）
+### 6.1 同步给下游：导出 manifest
 
 下游（prot）按自己的物理约束裁剪测试，需要一份"我们实际编进去了哪些用例"的
 权威清单。构建完两核后导出：

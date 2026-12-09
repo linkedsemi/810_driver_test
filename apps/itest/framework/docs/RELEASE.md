@@ -100,7 +100,7 @@ python scripts/itest/make_handoff.py \
   取不到的字段写 `null` 并记进 `not_verified`，不得伪造。
 - 交付包不得含 `build/`、`itest_gen/`、`__pycache__`、`*.o/.elf/.bin`。
 
-### 6.1 契约快照与 diff（2026-11-30 起强制）
+### 6.1 契约快照与 diff（起强制）
 
 打包前生成 `itest-contract/1` 快照并与上一版比对（工具：`scripts/itest/contract.py`）：
 
@@ -123,7 +123,7 @@ python scripts/itest/contract.py diff --old <上一版>/contract.json \
 - `sha256sum -c <zip>.sha256` 通过。
 - 解包检查含新增包目录（如 `driver_test/cpu1/src/test_otbn_scheme/`），
   不含构建产物（`build/`、`itest_gen/`、`__pycache__`、`*.map.gz`）。
-- **强制卫生检查（2026-11-27 起，`make_handoff.py` 已内置自检）**：
+- **强制卫生检查（起，`make_handoff.py` 已内置自检）**：
   - **绝对路径 / 用户名扫描**：交付包内不得出现本机仓库绝对路径、本机用户目录
     或本机用户名；`make_handoff.py` 打包时对文本文件脱敏（→ `<repo>` / `<user>`），
     并在写盘后扫描 zip，命中即报错退出。

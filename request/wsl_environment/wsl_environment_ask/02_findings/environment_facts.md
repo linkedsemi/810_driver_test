@@ -53,7 +53,7 @@ Windows 枚举（`win_helpers/scan_ports.py` + PowerShell WMI 交叉确认）：
 
 关键实测：
 
-- COM24 被 WindTerm 占用时打开失败：`PermissionError(13, '拒绝访问。')`（`WindTerm.exe` PID 17520）。用户关闭该会话后，2026-10-27 16:03 采集成功，抓到 `*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-886-gda8f191b0031 ***` + `Hello World! lsqsh_evb@2os/lsqsh/cpu1`（`05_verification/raw/uart_COM24_hello.log`）。【实测】
+- COM24 被 WindTerm 占用时打开失败：`PermissionError(13, '拒绝访问。')`（`WindTerm.exe` PID 17520）。用户关闭该会话后，采集成功，抓到 `*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-886-gda8f191b0031 ***` + `Hello World! lsqsh_evb@2os/lsqsh/cpu1`（`05_verification/raw/uart_COM24_hello.log`）。【实测】
 - COM23 在两次 cpu1 hello_world 启动期间均采集到 **0 字节**（`uart_COM23.log` 大小 0）。【实测】
 - COM16/COM5 在 cpu2 hello_world 运行期间同样 0 字节。【实测】
 - 旧仓库脚本 `810_driver_test/scripts/equiv_before/*/run_test.py` 注释：`Prefer CH342 Serial-B (target uart1) over Serial-A`；旧 `wsl_environment/config.yaml` 回退值 `COM24`。【实测·历史资料】

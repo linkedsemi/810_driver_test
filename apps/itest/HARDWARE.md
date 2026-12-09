@@ -62,7 +62,7 @@
 **对 prot 包络的余量（构建实测）**：cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余
 **12 KiB**；`ram` 384 → 余 **96 KiB**。
 
-> 以上为 2026-11-27 构建定稿；**每次构建以 `zephyr.map` 的 `_image_ram_end`/`__rom_region_end`
+> 以上为 构建定稿；**每次构建以 `zephyr.map` 的 `_image_ram_end`/`__rom_region_end`
 > 与本轮 `registration.json` 为准**。板级上板（final_acceptance_5，两遍干净 boot **与 acceptance_4
 > 逐项一致、无压缩回归**）：**`pass=20 fail=1 incomplete=1 not run=4`**；fail=1 = `trng0`（B2），
 > incomplete=1 = `otbn_deleg 34/47`（13 角色 SKIP、0 FAIL），not run=4 = 破坏性/手动（`app_iwdg_reset`/`iopmp_probe`/`sec_iwdg_reset`）。
@@ -109,7 +109,7 @@
   加 sm4 后 364）、main 栈 10240→2048、`mbedtls_hw` `CONFIG_CRYPTO=n`。
 - **acceptance #2 修复**：RTC 归属（PMU RTC 归 cpu1，cpu2 `mbox_controller` 不开 `&rtc`，
   避免 cpu2 RTC ISR 抢清 IRQ16）、otbn 结构（**对称注册** `#else ztest_test_skip`，SKIP 计入
-  组结论；`otbn_deleg` peer/safe 进 run all、SKIP 使组判 INCOMPLETE 0 FAIL；s12 于 2026-11-30 并回 `otbn_slot`）、结果面传输（`mbox_set_enabled` 只调一次 + 重试 200×2ms）。
+  组结论；`otbn_deleg` peer/safe 进 run all、SKIP 使组判 INCOMPLETE 0 FAIL；s12 于 并回 `otbn_slot`）、结果面传输（`mbox_set_enabled` 只调一次 + 重试 200×2ms）。
   详见 [COVERAGE.md](COVERAGE.md) §3。
 - **仍存缺口**：cpu2 mbedtls `cipher` **29 例暂缓**——ROM 下限约 76K，prot `ram_ro` 376K
   放不下；恢复条件见 [COVERAGE.md](COVERAGE.md) §5.2（功能核心，需用户确认）。
@@ -181,7 +181,7 @@ ROM 由 392→352 KiB，加 `sm4_hw` 后 364/412。`_image_ram_end=0x100AF000`�
 > 移植到 prot 时 `peer_shm_addr`、平台 mbox 子节点与 `ctrl_channel_index` 必须按 prot
 > overlay 同步改，否则静默串道/失联。
 
-> **控制通道 B1（2026-11-27 已修）**：`itest_peer_ctrl_init()` 必须显式
+> **控制通道 B1（已修）**：`itest_peer_ctrl_init()` 必须显式
 > `mbox_set_enabled(ch9)`；否则本板 boot 后控制通道 `-ENOSPC`、peer 组全 `hello=-116`，
 > 只能断电（清 SRAM 残留）恢复。修复后 cpu1 取到 `peer inventory`（当时 265；构建定稿 **265** case(s)）。
 

@@ -153,7 +153,7 @@ board 与加载入口同源（validate §1.9f / KNOWN_ISSUES #57）。
 | 生成 dts 中 `pwm@40082000` | `status="okay"`，`prescaler=<0x3>`，`clock-frequency=<0x47868c0>`(75 MHz)，`pinctrl-0=<&pwm1_pa04 &pwm7_pg02 &fan_pwm10_ph05>` | overlay 生效 |
 
 **ztest 链接序**（`nm --numeric-sort`，与 `dump_results.py` 的 `TEST_NAMES_BY_CASE["case_default"]`
-逐项对齐，2026-09-17 实测）：`channel_isolation` → `concurrent_same_channel` → `cycle_boundary`
+逐项对齐，实测）：`channel_isolation` → `concurrent_same_channel` → `cycle_boundary`
 → `cycles_per_sec_contract` → `dt_spec_path` → `init_path_readback` → `invalid_channel`
 → `invalid_period_pulse` → `no_disable_api` → `ns_api_path` → `polarity_flags` → `set_cycles_readback`。
 

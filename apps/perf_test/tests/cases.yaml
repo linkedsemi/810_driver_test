@@ -1,0 +1,25 @@
+# perf_test —— 工程识别信息 + 本工程启用的测试 case
+#
+# ⚠️ 顶部 meta 块只是给人和外部工具读的识别信息；run_all.py 只消费 `cases:` 段。
+#
+meta:
+  board: lsqsh_evb@2os_cpu1_xip（case_default）+ lsqsh_evb@1os/1os_xip（矩阵 case）
+  cores: case_default 双核 / 矩阵 case 单核
+  firmware: [cpu1, cpu2]
+  kconfig: [cpu1/prj.conf, cpu2/prj.conf,
+            tests/case_default/case.cpu1.conf, tests/case_default/case.cpu2.conf]
+  run: tests/run_test.py
+  env: 无外部接线
+  title: 0915 吞吐矩阵（HW/OTBN × RAM/XIP）
+  coverage: tests/COVERAGE.md
+
+cases:
+  # Main combined run: cpu1 XIP (OTBN matrix) + cpu2 RAM (hardware matrix),
+  # plus DMA/flash/TRNG.  Both cores use standard mbedtls interfaces only.
+  - case_default
+  # 0915 throughput matrix, trimmed to the crypto engine under test:
+  #   HW   = AES/SM4 + hardware hash, OTBN = OTBN hash + ECDSA/SM2 + RSA.
+  # RAM cases are GDB-loaded; XIP cases are flashed and booted from NOR.
+  - case_hw_ram
+  - case_hw_xip
+  - case_otbn_ram

@@ -61,6 +61,16 @@ GDB = "riscv64-unknown-elf-gdb"
 PROJECT_SCRIPT = {}
 
 
+def _proj_dir(proj: str) -> Path:
+    """工程根目录：优先 `projects/`，其次 `apps/`。
+
+    2026-12-08 `perf_test` 迁到 `apps/`；回归清单里仍只写工程名，
+    这里按目录约定解析，`projects/` 缺省行为不变。
+    """
+    p = ROOT / "projects" / proj
+    return p if p.is_dir() else ROOT / "apps" / proj
+
+
 def _is_dual_core(proj: str) -> bool:
     """工程是否双核 —— **由目录结构派生，不维护工程名单**。
 
@@ -70,7 +80,7 @@ def _is_dual_core(proj: str) -> bool:
     为什么不建外部表：漏登记会让该工程**所有 case 恒 `FAIL 0/0`**
     （双核 run 脚本缺 `--ctrl-uart` 直接退出）—— 一个静默失效。派生则不可能漂移。
     """
-    d = ROOT / "projects" / proj
+    d = _proj_dir(proj)
     if not d.is_dir():
         return False
     return sum(1 for x in d.iterdir()
@@ -80,13 +90,14 @@ def _is_dual_core(proj: str) -> bool:
 def _resolve_script(proj):
     """工程名 → tests/ 下的 run 脚本名。
 
-    按**目录约定**发现 `<ROOT>/projects/<proj>/tests/run_test.py` —— 新工程**无需登记**。
+    按**目录约定**发现 `<ROOT>/projects/<proj>/tests/run_test.py`（实在没有则
+    `<ROOT>/apps/<proj>/tests/run_test.py`）—— 新工程**无需登记**。
     `PROJECT_SCRIPT` 仅作**覆盖**用（某工程要用非默认脚本名时才加），现为空。
     不命中返回 None（保持原 SKIP 记账行为）。
     """
     if proj in PROJECT_SCRIPT:
         return PROJECT_SCRIPT[proj]
-    if (ROOT / "projects" / proj / "tests" / "run_test.py").exists():
+    if (_proj_dir(proj) / "tests" / "run_test.py").exists():
         return "run_test.py"
     return None
 

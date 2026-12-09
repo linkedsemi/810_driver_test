@@ -1,0 +1,244 @@
+I: Device dmac@40042000 initialized
+*** Booting Zephyr OS build openbmc-zephyr-v0.1.0-1113-gab075565533c ***
+[CPU1 PERF] OTBN crypto + TRNG performance test started
+ZT_BOOT TGT
+Running TESTSUITE perf_matrix_cipher
+===================================================================
+START - aes128_cbc
+PERF crypto | aes128_cbc | bytes=262144 | MB/s=13.8451 | KB/s=13845.15 | us=18934
+ PASS - aes128_cbc in 0.104 seconds
+===================================================================
+START - aes128_cbc_dec
+PERF crypto | aes128_cbc_dec | bytes=262144 | MB/s=10.8427 | KB/s=10842.70 | us=24177
+ PASS - aes128_cbc_dec in 0.130 seconds
+===================================================================
+START - aes128_cfb128
+PERF crypto | aes128_cfb128 | bytes=262144 | MB/s=10.8977 | KB/s=10897.69 | us=24055
+ PASS - aes128_cfb128 in 0.130 seconds
+===================================================================
+START - aes128_cfb128_dec
+PERF crypto | aes128_cfb128_dec | bytes=262144 | MB/s=11.2682 | KB/s=11268.23 | us=23264
+ PASS - aes128_cfb128_dec in 0.126 seconds
+===================================================================
+START - aes128_cfb8
+PERF crypto | aes128_cfb8 | bytes=262144 | MB/s=0.6230 | KB/s=623.02 | us=420763
+ PASS - aes128_cfb8 in 2.113 seconds
+===================================================================
+START - aes128_cfb8_dec
+PERF crypto | aes128_cfb8_dec | bytes=262144 | MB/s=0.6335 | KB/s=633.50 | us=413804
+ PASS - aes128_cfb8_dec in 2.078 seconds
+===================================================================
+START - aes128_ctr
+PERF crypto | aes128_ctr | bytes=262144 | MB/s=16.7804 | KB/s=16780.44 | us=15622
+ PASS - aes128_ctr in 0.087 seconds
+===================================================================
+START - aes128_ecb
+PERF crypto | aes128_ecb | bytes=262144 | MB/s=8.9125 | KB/s=8912.52 | us=29413
+ PASS - aes128_ecb in 0.156 seconds
+===================================================================
+START - aes128_ecb_dec
+PERF crypto | aes128_ecb_dec | bytes=262144 | MB/s=7.6006 | KB/s=7600.58 | us=34490
+ PASS - aes128_ecb_dec in 0.182 seconds
+===================================================================
+START - aes128_ofb
+PERF crypto | aes128_ofb | bytes=262144 | MB/s=11.4834 | KB/s=11483.44 | us=22828
+ PASS - aes128_ofb in 0.123 seconds
+===================================================================
+START - aes128_xts
+PERF crypto | aes128_xts | bytes=262144 | MB/s=9.9147 | KB/s=9914.67 | us=26440
+ PASS - aes128_xts in 0.141 seconds
+===================================================================
+START - aes128_xts_dec
+PERF crypto | aes128_xts_dec | bytes=262144 | MB/s=8.3635 | KB/s=8363.45 | us=31344
+ PASS - aes128_xts_dec in 0.166 seconds
+===================================================================
+START - aes256_cbc
+PERF crypto | aes256_cbc | bytes=262144 | MB/s=11.4644 | KB/s=11464.36 | us=22866
+ PASS - aes256_cbc in 0.123 seconds
+===================================================================
+START - aes256_cbc_dec
+PERF crypto | aes256_cbc_dec | bytes=262144 | MB/s=7.4224 | KB/s=7422.39 | us=35318
+ PASS - aes256_cbc_dec in 0.186 seconds
+===================================================================
+START - aes256_cfb128
+PERF crypto | aes256_cfb128 | bytes=262144 | MB/s=8.7103 | KB/s=8710.26 | us=30096
+ PASS - aes256_cfb128 in 0.160 seconds
+===================================================================
+START - aes256_cfb128_dec
+PERF crypto | aes256_cfb128_dec | bytes=262144 | MB/s=8.9307 | KB/s=8930.74 | us=29353
+ PASS - aes256_cfb128_dec in 0.156 seconds
+===================================================================
+START - aes256_cfb8
+PERF crypto | aes256_cfb8 | bytes=262144 | MB/s=0.5145 | KB/s=514.51 | us=509505
+ PASS - aes256_cfb8 in 2.556 seconds
+===================================================================
+START - aes256_cfb8_dec
+PERF crypto | aes256_cfb8_dec | bytes=262144 | MB/s=0.5211 | KB/s=521.09 | us=503066
+ PASS - aes256_cfb8_dec in 2.525 seconds
+===================================================================
+START - aes256_ctr
+PERF crypto | aes256_ctr | bytes=262144 | MB/s=13.4055 | KB/s=13405.47 | us=19555
+ PASS - aes256_ctr in 0.107 seconds
+===================================================================
+START - aes256_ecb
+PERF crypto | aes256_ecb | bytes=262144 | MB/s=7.4708 | KB/s=7470.83 | us=35089
+ PASS - aes256_ecb in 0.184 seconds
+===================================================================
+START - aes256_ecb_dec
+PERF crypto | aes256_ecb_dec | bytes=262144 | MB/s=5.5456 | KB/s=5545.56 | us=47271
+ PASS - aes256_ecb_dec in 0.246 seconds
+===================================================================
+START - aes256_ofb
+PERF crypto | aes256_ofb | bytes=262144 | MB/s=9.0827 | KB/s=9082.67 | us=28862
+ PASS - aes256_ofb in 0.153 seconds
+===================================================================
+START - aes256_xts
+PERF crypto | aes256_xts | bytes=262144 | MB/s=8.2518 | KB/s=8251.83 | us=31768
+ PASS - aes256_xts in 0.168 seconds
+===================================================================
+START - aes256_xts_dec
+PERF crypto | aes256_xts_dec | bytes=262144 | MB/s=5.9643 | KB/s=5964.32 | us=43952
+ PASS - aes256_xts_dec in 0.229 seconds
+===================================================================
+START - sm4_ctr
+PERF crypto | sm4_ctr | bytes=262144 | MB/s=18.9822 | KB/s=18982.19 | us=13810
+ PASS - sm4_ctr in 0.078 seconds
+===================================================================
+START - sm4_ctr_dec
+PERF crypto | sm4_ctr_dec | bytes=262144 | MB/s=18.9822 | KB/s=18982.19 | us=13810
+ PASS - sm4_ctr_dec in 0.078 seconds
+===================================================================
+START - sm4_ecb
+PERF crypto | sm4_ecb | bytes=262144 | MB/s=44.0208 | KB/s=44020.82 | us=5955
+ PASS - sm4_ecb in 0.038 seconds
+===================================================================
+START - sm4_ecb_dec
+PERF crypto | sm4_ecb_dec | bytes=262144 | MB/s=44.0208 | KB/s=44020.82 | us=5955
+ PASS - sm4_ecb_dec in 0.039 seconds
+===================================================================
+START - sm4_gcm_dec
+PERF crypto | sm4_gcm_dec | bytes=262144 | MB/s=6.7657 | KB/s=6765.70 | us=38746
+ PASS - sm4_gcm_dec in 0.203 seconds
+===================================================================
+START - sm4_gcm_enc
+PERF crypto | sm4_gcm_enc | bytes=262144 | MB/s=6.7661 | KB/s=6766.05 | us=38744
+ PASS - sm4_gcm_enc in 0.203 seconds
+===================================================================
+TESTSUITE perf_matrix_cipher succeeded
+Running TESTSUITE perf_matrix_hash
+===================================================================
+START - sha256
+PERF crypto | sha256 | step=1024 | bytes=262144 | MB/s=31.4510 | KB/s=31450.99 | us=8335
+PERF crypto | sha256 | step=2048 | bytes=262144 | MB/s=46.6947 | KB/s=46694.69 | us=5614
+PERF crypto | sha256 | step=4096 | bytes=262144 | MB/s=61.3920 | KB/s=61392.04 | us=4270
+PERF crypto | sha256 | step=8192 | bytes=262144 | MB/s=60.1524 | KB/s=60152.36 | us=4358
+PERF crypto | sha256 | step=16384 | bytes=262144 | MB/s=67.5977 | KB/s=67597.73 | us=3878
+PERF crypto | sha256 | step=32768 | bytes=262144 | MB/s=72.0770 | KB/s=72076.99 | us=3637
+PERF crypto | sha256 | step=65536 | bytes=262144 | MB/s=74.5151 | KB/s=74515.07 | us=3518
+PERF crypto | sha256 | step=131072 | bytes=262144 | MB/s=75.6985 | KB/s=75698.53 | us=3463
+PERF crypto | sha256 | step=262144 | bytes=262144 | MB/s=76.1825 | KB/s=76182.51 | us=3441
+ PASS - sha256 in 0.105 seconds
+===================================================================
+START - sha256_unaligned
+PERF crypto | sha256_unaligned | step=1024 | bytes=262144 | MB/s=12.7446 | KB/s=12744.62 | us=20569
+PERF crypto | sha256_unaligned | step=2048 | bytes=262144 | MB/s=12.8125 | KB/s=12812.51 | us=20460
+PERF crypto | sha256_unaligned | step=4096 | bytes=262144 | MB/s=12.8641 | KB/s=12864.07 | us=20378
+PERF crypto | sha256_unaligned | step=8192 | bytes=262144 | MB/s=12.9071 | KB/s=12907.14 | us=20310
+PERF crypto | sha256_unaligned | step=16384 | bytes=262144 | MB/s=12.9288 | KB/s=12928.78 | us=20276
+PERF crypto | sha256_unaligned | step=32768 | bytes=262144 | MB/s=12.9396 | KB/s=12939.63 | us=20259
+PERF crypto | sha256_unaligned | step=65536 | bytes=262144 | MB/s=12.9447 | KB/s=12944.74 | us=20251
+PERF crypto | sha256_unaligned | step=131072 | bytes=262144 | MB/s=12.9473 | KB/s=12947.30 | us=20247
+PERF crypto | sha256_unaligned | step=262144 | bytes=262144 | MB/s=12.9486 | KB/s=12948.58 | us=20245
+ PASS - sha256_unaligned in 0.273 seconds
+===================================================================
+START - sha512
+PERF crypto | sha512 | step=1024 | bytes=262144 | MB/s=70.7923 | KB/s=70792.33 | us=3703
+PERF crypto | sha512 | step=2048 | bytes=262144 | MB/s=136.9613 | KB/s=136961.34 | us=1914
+PERF crypto | sha512 | step=4096 | bytes=262144 | MB/s=202.4278 | KB/s=202427.80 | us=1295
+PERF crypto | sha512 | step=8192 | bytes=262144 | MB/s=252.5472 | KB/s=252547.21 | us=1038
+PERF crypto | sha512 | step=16384 | bytes=262144 | MB/s=288.0703 | KB/s=288070.33 | us=910
+PERF crypto | sha512 | step=32768 | bytes=262144 | MB/s=310.2296 | KB/s=310229.59 | us=845
+PERF crypto | sha512 | step=65536 | bytes=262144 | MB/s=322.4403 | KB/s=322440.34 | us=813
+PERF crypto | sha512 | step=131072 | bytes=262144 | MB/s=328.9134 | KB/s=328913.43 | us=797
+PERF crypto | sha512 | step=262144 | bytes=262144 | MB/s=331.8278 | KB/s=331827.85 | us=790
+ PASS - sha512 in 0.079 seconds
+===================================================================
+START - sha512_unaligned
+PERF crypto | sha512_unaligned | step=1024 | bytes=262144 | MB/s=31.1520 | KB/s=31151.99 | us=8415
+PERF crypto | sha512_unaligned | step=2048 | bytes=262144 | MB/s=31.5380 | KB/s=31538.02 | us=8312
+PERF crypto | sha512_unaligned | step=4096 | bytes=262144 | MB/s=31.7866 | KB/s=31786.59 | us=8247
+PERF crypto | sha512_unaligned | step=8192 | bytes=262144 | MB/s=31.8794 | KB/s=31879.36 | us=8223
+PERF crypto | sha512_unaligned | step=16384 | bytes=262144 | MB/s=31.9337 | KB/s=31933.73 | us=8209
+PERF crypto | sha512_unaligned | step=32768 | bytes=262144 | MB/s=31.9493 | KB/s=31949.30 | us=8205
+PERF crypto | sha512_unaligned | step=65536 | bytes=262144 | MB/s=31.9688 | KB/s=31968.78 | us=8200
+PERF crypto | sha512_unaligned | step=131072 | bytes=262144 | MB/s=31.9688 | KB/s=31968.78 | us=8200
+PERF crypto | sha512_unaligned | step=262144 | bytes=262144 | MB/s=31.9805 | KB/s=31980.48 | us=8197
+ PASS - sha512_unaligned in 0.152 seconds
+===================================================================
+START - sm3
+PERF crypto | sm3 | step=1024 | bytes=262144 | MB/s=31.6714 | KB/s=31671.38 | us=8277
+PERF crypto | sm3 | step=2048 | bytes=262144 | MB/s=46.7530 | KB/s=46752.99 | us=5607
+PERF crypto | sm3 | step=4096 | bytes=262144 | MB/s=61.4352 | KB/s=61435.20 | us=4267
+PERF crypto | sm3 | step=8192 | bytes=262144 | MB/s=60.2768 | KB/s=60276.85 | us=4349
+PERF crypto | sm3 | step=16384 | bytes=262144 | MB/s=67.7375 | KB/s=67737.47 | us=3870
+PERF crypto | sm3 | step=32768 | bytes=262144 | MB/s=72.2160 | KB/s=72215.98 | us=3630
+PERF crypto | sm3 | step=65536 | bytes=262144 | MB/s=74.6424 | KB/s=74642.37 | us=3512
+PERF crypto | sm3 | step=131072 | bytes=262144 | MB/s=75.8299 | KB/s=75829.91 | us=3457
+PERF crypto | sm3 | step=262144 | bytes=262144 | MB/s=76.2934 | KB/s=76293.36 | us=3436
+ PASS - sm3 in 0.103 seconds
+===================================================================
+START - sm3_unaligned
+PERF crypto | sm3_unaligned | step=1024 | bytes=262144 | MB/s=12.7378 | KB/s=12737.80 | us=20580
+PERF crypto | sm3_unaligned | step=2048 | bytes=262144 | MB/s=12.8063 | KB/s=12806.25 | us=20470
+PERF crypto | sm3_unaligned | step=4096 | bytes=262144 | MB/s=12.8571 | KB/s=12857.13 | us=20389
+PERF crypto | sm3_unaligned | step=8192 | bytes=262144 | MB/s=12.9033 | KB/s=12903.33 | us=20316
+PERF crypto | sm3_unaligned | step=16384 | bytes=262144 | MB/s=12.9269 | KB/s=12926.87 | us=20279
+PERF crypto | sm3_unaligned | step=32768 | bytes=262144 | MB/s=12.9384 | KB/s=12938.35 | us=20261
+PERF crypto | sm3_unaligned | step=65536 | bytes=262144 | MB/s=12.9447 | KB/s=12944.74 | us=20251
+PERF crypto | sm3_unaligned | step=131072 | bytes=262144 | MB/s=12.9473 | KB/s=12947.30 | us=20247
+PERF crypto | sm3_unaligned | step=262144 | bytes=262144 | MB/s=12.9486 | KB/s=12948.58 | us=20245
+ PASS - sm3_unaligned in 0.271 seconds
+===================================================================
+TESTSUITE perf_matrix_hash succeeded
+Running TESTSUITE perf_qspi1_local
+===================================================================
+START - flash1_local_erase_sector
+PERF flash | flash1_local_erase_sector | bytes=4096 | MB/s=0.2327 | KB/s=232.66 | us=17605
+ PASS - flash1_local_erase_sector in 0.025 seconds
+===================================================================
+START - flash1_local_read_sweep
+PERF flash | flash1_local_read_sweep | bytes=1 | MB/s=0.2000 | KB/s=200.00 | us=5
+PERF flash | flash1_local_read_sweep | bytes=256 | MB/s=25.6000 | KB/s=25600.00 | us=10
+PERF flash | flash1_local_read_sweep | bytes=1024 | MB/s=39.3846 | KB/s=39384.62 | us=26
+PERF flash | flash1_local_read_sweep | bytes=4096 | MB/s=45.5111 | KB/s=45511.11 | us=90
+ PASS - flash1_local_read_sweep in 1.641 seconds
+===================================================================
+START - flash1_local_read_unaligned_sweep
+PERF flash | flash1_local_read_unaligned_sweep | bytes=1 | MB/s=0.2000 | KB/s=200.00 | us=5
+PERF flash | flash1_local_read_unaligned_sweep | bytes=256 | MB/s=25.6000 | KB/s=25600.00 | us=10
+PERF flash | flash1_local_read_unaligned_sweep | bytes=1024 | MB/s=39.3846 | KB/s=39384.62 | us=26
+PERF flash | flash1_local_read_unaligned_sweep | bytes=4096 | MB/s=45.5111 | KB/s=45511.11 | us=90
+ PASS - flash1_local_read_unaligned_sweep in 1.613 seconds
+===================================================================
+START - flash1_local_write_page
+PERF flash | flash1_local_write_page | bytes=4096 | MB/s=0.1654 | KB/s=165.36 | us=24770
+ PASS - flash1_local_write_page in 0.049 seconds
+===================================================================
+START - flash1_local_write_unaligned_page
+PERF flash | flash1_local_write_unaligned_page | bytes=4096 | MB/s=0.1654 | KB/s=165.35 | us=24771
+ PASS - flash1_local_write_unaligned_page in 0.050 seconds
+===================================================================
+TESTSUITE perf_qspi1_local succeeded
+Running TESTSUITE perf_trng
+===================================================================
+START - trng0_throughput
+PERF trng | trng0_apb | bytes=4096 | MB/s=0.0203 | KB/s=20.32 | us=201564
+ PASS - trng0_throughput in 0.207 seconds
+===================================================================
+START - trng1_throughput
+PERF trng | trng1_dw | bytes=32768 | MB/s=4.9656 | KB/s=4965.60 | us=6599
+ PASS - trng1_throughput in 0.012 seconds
+===================================================================
+TESTSUITE perf_trng succeeded
+===================================================================
+PROJECT EXECUTION SUCCESSFUL

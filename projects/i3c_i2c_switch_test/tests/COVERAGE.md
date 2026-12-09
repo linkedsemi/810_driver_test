@@ -25,14 +25,14 @@
 | i2c_nack_bad_addr | i2c_ls_transfer NACK 分支（MASTER_NACK_RECEIVED → 返回错误） | 异常参数 | 访问 0x70 返回非 0（预期 NACK） | API 契约 | ✅ |
 | switch_i2c_to_i3c | pinctrl_apply_state(DEFAULT) + 重新 i3c_do_daa + i3c_transfer 复验 | 中断/时序 | 切回后 DAA 重新发现 target，16B 写读一致 | 例程验证 | ✅ |
 | switch_stress | pinctrl_apply_state 双状态循环 ×5 轮（每轮 I3C→I2C→I3C 各一次 16B 写读） | 并发/时序 | 5 轮全部通过（**双核均同 id 粘滞累计**：CTRL `ctrl_failed` 与 TGT `tgt_failed`/`tgt_data_mismatch` 都只在换测试项时清，同 id 子轮不清） | 协议约定（SWITCH_STRESS_ROUNDS=5） | ✅ |
-| broadcast_nack_recovery | i3c_linkedsemi.c ls_i3c_do_ccc 广播帧（RSTACT whole/peripheral、RSTDAA）+ ls_i3c_xfer_reset 残留清理 + EVR BUSY(bit12) 判空 | 异常/恢复 | 'N' 窗口内首帧 RSTACT whole **不报错**（原「应 NACK」判据不可达，见下方「已知基线」）；target 自动切回后 RSTACT peripheral / RSTDAA 应正常；帧末 EVR BUSY=0 | 驱动修复回归（2026-09-09）+ **2026-09-24 上板实测裁定** | ✅ |
+| broadcast_nack_recovery | i3c_linkedsemi.c ls_i3c_do_ccc 广播帧（RSTACT whole/peripheral、RSTDAA）+ ls_i3c_xfer_reset 残留清理 + EVR BUSY(bit12) 判空 | 异常/恢复 | 'N' 窗口内首帧 RSTACT whole **不报错**（原「应 NACK」判据不可达，见下方「已知基线」）；target 自动切回后 RSTACT peripheral / RSTDAA 应正常；帧末 EVR BUSY=0 | 驱动修复回归+ **上板实测裁定** | ✅ |
 
 > 维度对照 §13.1：功能通路（pinctrl_states/i3c_baseline）、边界长度（i2c_rw_1/16/17/100）、
 > 异常参数（i2c_nack_bad_addr）、异常/恢复（broadcast_nack_recovery）、中断/时序（switch 两向 + stress）。
 > 外部路径（§14）：I3C5/I3C6 跨核对连，接线见顶层 README「外设接线记录」，
 > I2C 模式复用同一组线。切换时序依赖（TGT 100ms < CTRL 250ms）已在协议头固化。
 >
-> **2026-09-18 修复（F5 波）**：
+> **修复（F5 波）**：
 > - `switch_stress` TGT 侧**粘滞口径**：协议每轮发 3 次 `'B'`（I3C→I2C→I3C
 >   三个子轮）却只在轮末 `'E'` 判账。原 `tgt_handle_begin` 每次都清
 >   `tgt_data_mismatch` ⇒ 前 2 个子轮的写通道损坏被后一次 begin 抹掉，
@@ -44,7 +44,7 @@
 >   `ok` 的短路求值本身安全，越界只在失败分支的格式化参数里；
 >   现两核（`i3c_i2c_controller_test.c` / `i3c_i2c_target_test.c`）各加
 >   `state_cnt >= 2` 守卫，不足时只报 `state_cnt:N (<2)`。
-> - **2026-09-20 修复（R7 波）**：**no-op token 宏已根治** —— 协议头
+> - **修复（R7 波）**：**no-op token 宏已根治** —— 协议头
 >   `i3c_i2c_switch_test_protocol.h` 的 `I3C_I2C_*` 宏从 `do {} while (0)` 恢复成
 >   真 `printk`（`I3C_I2C_TEST:<CTRL|TGT>:(PASS|FAIL|SKIP):<name>[:reason]`），
 >   `common/ztest_report.py::parse_ztest` 认领该形态 ⇒ 11 项在两核各有一条**串口逐项
@@ -67,7 +67,7 @@
 
 ### B-1. `broadcast_nack_recovery` 的「窗口内广播 RSTACT whole 应被 NACK」断言 **在本硬件上不可达**
 
-- **裁定日期**：2026-09-24（上板判别实验，证据见
+- **裁定日期**：（上板判别实验，证据见
   `i3c-b1b2-experiment.md`（原归档未入库））。
 - **实测事实（时间扫描 + target 自报窗口标记，两个独立轮次一致）**：
   NACK 窗口实测为 `[t≈5ms, t≈15ms]`（target 自报 `win=enter/exit`）；**落在窗口内的
@@ -85,7 +85,7 @@
 
 ### B-2. `broadcast_nack_recovery` 结账前必须重跑一次 DAA（`'E'` 可达性）
 
-- **现象（2026-09-24 定位，同样的既存缺陷）**：第三帧 `RSTDAA` 会清掉 target 的
+- **现象（定位，同样的既存缺陷）**：第三帧 `RSTDAA` 会清掉 target 的
   **硬件动态地址 `0x32`**，而 controller 侧 dev list 的 `desc->dynamic_addr` 不同步清
   ⇒ 紧随其后的结账命令 `'E'` 被打到已不存在的地址上、**target 收不到** ⇒ TGT 侧该项
   **恒无记账**（`SUMMARY 10/11`、双核判定里 TGT 恒 `MISSING`）⇒ 该 case **结构上不可能
@@ -96,7 +96,7 @@
 
 ---
 
-## no-bus-init 开关验证（`case_no_bus_init`，2026-09-28 新增）
+## no-bus-init 开关验证（`case_no_bus_init`，新增）
 
 **被测改动**：`zephyr/drivers/i3c/i3c_linkedsemi.c` 的 DTS 布尔属性 `no-bus-init`
 （binding：`zephyr/dts/bindings/i3c/linkedsemi,i3c.yaml`）。**opt-out 语义** —— 控制器写了它，
@@ -141,7 +141,7 @@
 `neg_xfer_ret_<n>` / `neg_probe32_data` / `init_ret_<n>` / `recover_dynaddr_<n>` /
 `recover_not_attached`。
 
-**证据来源标注（2026-09-28 上板实测后更新）**：① 的"应失败"与 ② 的"应恢复"原为 ③级软件位映射
+**证据来源标注（上板实测后更新）**：① 的"应失败"与 ② 的"应恢复"原为 ③级软件位映射
 推断（从驱动守卫与 DT 属性读出），**已在上板实测中坐实**：`case_no_bus_init`
 双核 11/11 PASS，CTRL INFO 实测 `num_i3c=1,nbi_neg_dyn=0,nbi_neg_xfer=-22,nbi_probe32_ret=-5,
 nbi_probe32_act=0,nbi_init_ret=0,nbi_after_dyn=50`。判读规则与三次问答见该会话目录的

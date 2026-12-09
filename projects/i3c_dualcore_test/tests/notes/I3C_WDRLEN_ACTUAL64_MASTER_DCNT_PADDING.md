@@ -1,6 +1,6 @@
 # write_delay_read_len 偶发 actual=64 假象：master 读段 DCNT 固定导致的 0xff 填充
 
-日期：2026-08-27  状态：已闭环（判定层吸收，非驱动 bug）
+日期：状态：已闭环（判定层吸收，非驱动 bug）
 
 ## 现象
 

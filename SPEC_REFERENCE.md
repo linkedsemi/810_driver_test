@@ -93,7 +93,7 @@
 - **一次性操作事故**（"某次迁移时一度丢失导致构建失败，某日已修复"这类历史事件叙述）不记录——不写进注释，也不进规范/速查。
 - 区分标准：**保留"是什么/为什么必须这样"（仍成立的结构约束），删除"曾经发生过什么事故"（含日期的修复记录、"一度/曾经/迁移时/某次"的叙述）**。
   - ✅ 保留："`../tests/expected` 必须保留（protocol.h 引用的 *_vectors.h 向量本体在该目录）" —— 结构约束，永远成立
-  - ❌ 删除："迁移 common_sources.cmake 时一度丢失导致全量重建编译失败（2026-09-04 修复）" —— 一次性事故史
+  - ❌ 删除："迁移 common_sources.cmake 时一度丢失导致全量重建编译失败（修复）" —— 一次性事故史
 
 外部系统问题（如 panic_mode、shell 后端阻塞、gdb 缓冲）的**记录位置**：
 - 反复会踩的通用坑 → `KNOWN_ISSUES.md` / 对应 skill（qsh-debug §2.3 等）
@@ -186,7 +186,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
   python dump_results.py --case ... --raw                       # 打印 gdb 原始输出
   ```
 - 适用场景：串口 ztest 输出被刷掉/串口忙/远程无串口；**串口可用时仍以串口 ztest 输出为准**（§6.2.1 判定标准），内存结果用于兜底与交叉验证。
-- **有效性哨兵门（`test_results_valid`，★ 2026-09-18）**：`tr_init()` 填完槽位后写 `TR_VALID_MAGIC(0x5A)`。读到非 `ok` 必须**三态分开**（`--json` 的 `mem_state` 字段），因为动作不同：
+- **有效性哨兵门（`test_results_valid`）**：`tr_init()` 填完槽位后写 `TR_VALID_MAGIC(0x5A)`。读到非 `ok` 必须**三态分开**（`--json` 的 `mem_state` 字段），因为动作不同：
 
   | `mem_state` | 判据 | 动作 |
   |---|---|---|
@@ -196,7 +196,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 
   非 `ok` ⇒ 清空该核结果并 fail-closed（消费者按 MISSING 处理），**禁止输出假 PASS**。`mem_state` 与原因串必须进控制台 + `.md` + `.json` 三处（同一份文案）：读者只翻报告就要能区分「无效」与「根本没跑」。
 - **旧镜像批量风险**：哨兵加入前编译的 ELF 会让内存兜底集体 fail-closed（看起来像大面积失败）。`run_all.py` 因此**默认重建**，且 i3c 的 `--skip-build` 只在**该 case 自己的** ELF 含哨兵符号时才允许；case 循环前 `audit_stale_elves()` 列出全部缺符号旧镜像（§6.4.5）。
-- **⚠ 哨兵只证明"符号在、格式对"，不证明"对应当前源码"（★ 2026-09-20，G-FAMFILL-1）**：ELF 含 `test_results_valid` 但 build 目录 mtime **早于**相关源码时，`_elf_has_sentinel()` 门**照旧放行** ⇒ `run_test.py` 构建段与 `test.sh`（`AGENT_RUN=y`）均跳过构建 ⇒ **烧陈旧镜像** ⇒ 结果**双向失真**：`-fipa-icf` 折叠到有断言的共享体 → **假 FAIL**；折叠到无断言的共享体 → **假 PASS**（实测 `i3c_dualcore_test` 的 `case_mixed_400k_6m25` / `case_pure_i3c_6m25`，两边 `.config` md5 逐字节相同 ⇒ 与构建路径/优化级别无关）。⇒ 产物新鲜度必须比对 **build mtime vs 源 mtime**（或内容哈希），**只验哨兵符号不够**（KNOWN_ISSUES #88 姊妹形态 / qsh-test-run §4.2）。
+- **⚠ 哨兵只证明"符号在、格式对"，不证明"对应当前源码"（G-FAMFILL-1）**：ELF 含 `test_results_valid` 但 build 目录 mtime **早于**相关源码时，`_elf_has_sentinel()` 门**照旧放行** ⇒ `run_test.py` 构建段与 `test.sh`（`AGENT_RUN=y`）均跳过构建 ⇒ **烧陈旧镜像** ⇒ 结果**双向失真**：`-fipa-icf` 折叠到有断言的共享体 → **假 FAIL**；折叠到无断言的共享体 → **假 PASS**（实测 `i3c_dualcore_test` 的 `case_mixed_400k_6m25` / `case_pure_i3c_6m25`，两边 `.config` md5 逐字节相同 ⇒ 与构建路径/优化级别无关）。⇒ 产物新鲜度必须比对 **build mtime vs 源 mtime**（或内容哈希），**只验哨兵符号不够**（KNOWN_ISSUES #88 姊妹形态 / qsh-test-run §4.2）。
 
 #### 6.2.3 批量回归判据（所有 run_*_tests.py 必须实现，i3c 样板已校准）
 
@@ -210,7 +210,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 4. **串口必须实时采集**：ztest 输出是实时流，跑完即过，事后读串口只剩 shell 提示符 → 后台线程逐行存 `lines`，判据与报告都取自该流；禁止事后一次性读串口。
 5. **行解析用 `re.search()` 不用 `^` 锚点**（KNOWN_ISSUES #5：shell 提示符重绘会在行首加 `uart:~$ ` 前缀）；`PASS - <name>` 按名字去重/多核区分，`PROJECT EXECUTION` 按核计数（双核两行都要）。
 6. **每 case 前后 DebugServer 自愈（按需重启）**：先杀残留 gdb（1025 ESTABLISHED 对端），杀完复查——连接残留仍在（ESTABLISHED 未释放）或 server 已死（无 LISTENING）才重启；健康则**不重启**（实测 6 case 全量只重启 1 次）。重启 = taskkill + Popen + 轮询日志 `DebuggerServer$` 提示符判就绪；Python 里 taskkill/tasklist 一律单斜杠参数（KNOWN_ISSUES #16）。
-   - **★ E-2（2026-09-21）：提升为"每 case 前置动作"**。实现 = `common/acquire.py::ensure_debugserver_alive()`（**唯一一份**，复用既有 `netstat_1025`/`kill_residual_gdb`/`restart_debugserver_stable`，不另写 restart）；**两处都调**：① `regression/run_all.py` case 循环内逐 case 调（一处改动覆盖全部 23 工程）；② `common/acquire.py` 五个 L1 策略入口（`single_cap`/`_ports_dict_one`/`dual_run`/`mbox`/`iwdg`）各调一次（覆盖不经 run_all 的单跑）。
+   - **★ E-2：提升为"每 case 前置动作"**。实现 = `common/acquire.py::ensure_debugserver_alive()`（**唯一一份**，复用既有 `netstat_1025`/`kill_residual_gdb`/`restart_debugserver_stable`，不另写 restart）；**两处都调**：① `regression/run_all.py` case 循环内逐 case 调（一处改动覆盖全部 23 工程）；② `common/acquire.py` 五个 L1 策略入口（`single_cap`/`_ports_dict_one`/`dual_run`/`mbox`/`iwdg`）各调一次（覆盖不经 run_all 的单跑）。
    - **判据（稳、不误杀）**：健康 = 1025 有 LISTENING **且**无 ESTABLISHED 残留 ⇒ 立即返回（零副作用，实测 **24ms/case**，**不做** `probe_gdb_alive`——探测连接本身必留残留 §10.17，会把"健康"变成"要重启"）；netstat 偶发失败内层重试 3 次（避免把"查询失败"误读成"进程已死"而错杀活实例）；**刚拉起还未 listen 不算死** ⇒ 有限等待 `DS_READY_WAIT_S=15s` 轮询。
    - **自愈阶梯**：轻自愈（`kill_residual_gdb`，只清残留不重启）→ 重自愈（`restart_debugserver_stable`，含 5s 稳定期）→ `DS_ENSURE_ATTEMPTS=2` 轮仍不就绪 ⇒ **fail-closed**：`run_all` 记 `ENV`（summary 写 `ENV-ABORT`，不计入 PASS/FAIL，退出码计 1），`run_test.py` 报 `[ERROR] DebugServer 前置检查失败` 并中止该 case。**为什么必须补**：此前该检查只在整批/单工程开始前做一次，一次 CKLink 探针瞬时故障把 DebugServer 打挂后，后续每个 case 的 gdb 只能报 `could not connect (error 138)` ⇒ **一次掉线放大成 N 个假 FAIL**（实测 1 → 4；修后同场景收敛为 1）。
    - **E-2 同族残留的收口（F1 / F3 / F4）**：E-2 落地时登记的同族缺口，三条已修，一条判定为删 ——
@@ -221,11 +221,11 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 7. **回归前构建一致性**：固件加新标记（ZT_BOOT/PROJECT EXECUTION）后必须先构建全部 case 再回归，勿 `--skip-build` 混跑旧镜像（无 ZT_BOOT → 假 load_fail）。
 8. 结果判定沿用 §6.2.1：单核 = 该核全项 PASS + SUCCESSFUL；双核 = 同名测试项双核 PASS + 两核 SUCCESSFUL 才判 case PASS（例外：i3c_dualcore_test 的 TGT 无 PROJECT EXECUTION 属设计）；串口缺项按 §6.4.3 内存兜底合并（来源标 mem）。
 
-#### 6.2.4 判定规则总表（冻结，2026-09-18）
+#### 6.2.4 判定规则总表（冻结）
 
 判定语义的**唯一真源**。任何想改判定的人先看此表；表外行为一律视为未定义。
 
-> 轮次代码：**基线**=原有语义；**R1**=F1 截断接受（`TRUNCATED_AFTER_ALL_ITEMS`）；**R2**=F2/F3 哨兵三态 + `mem_state` + 零证据守卫；**R3**=i3c 整核零证据收紧 + `NOT_RUN` 并入"无证据"（截断接受专用）；**R4**=常规路径 `NOT_RUN` 收紧（2026-09-18，离线重放 60 处翻转 / 0 非预期）；**R5**=单工程收紧（eth 兜底证据独立性 + 完整度；spi 的缺项守卫由 R4 覆盖）；**R6**=相反收尾标记并存时 fail-closed（判定链的"矛盾证据不得消解"通则）；**R7**=批量必须靠 token（**整个 case 一条串口逐项 token 都没有** ⇒ 不得判 PASS；2026-09-20 用户裁定）；**R8**=批量路径 **mem 取到的项一律不算证据**（口径由 R7 的"整个 case"**下沉到"逐项"**；触发来源 = **用户裁定 2026-09-20「B 严」**，2026-09-21 落地）。
+> 轮次代码：**基线**=原有语义；**R1**=F1 截断接受（`TRUNCATED_AFTER_ALL_ITEMS`）；**R2**=F2/F3 哨兵三态 + `mem_state` + 零证据守卫；**R3**=i3c 整核零证据收紧 + `NOT_RUN` 并入"无证据"（截断接受专用）；**R4**=常规路径 `NOT_RUN` 收紧（离线重放 60 处翻转 / 0 非预期）；**R5**=单工程收紧（eth 兜底证据独立性 + 完整度；spi 的缺项守卫由 R4 覆盖）；**R6**=相反收尾标记并存时 fail-closed（判定链的"矛盾证据不得消解"通则）；**R7**=批量必须靠 token（**整个 case 一条串口逐项 token 都没有** ⇒ 不得判 PASS；用户裁定）；**R8**=批量路径 **mem 取到的项一律不算证据**（口径由 R7 的"整个 case"**下沉到"逐项"**；触发来源 = **用户裁定 「B 严」**，落地）。
 >
 > R5 实测校验：eth 校准样本 #1（串口仅 banner+标记、无 ZT_BOOT、5 项全 mem PASS）PASS→**FAIL**，正常兜底（ZT_BOOT 在 + mem 补齐）仍 PASS（未误伤）；spi 前缀截断 R4 起即 FAIL（`missing=24`）；`normal_all_pass` 零翻转。
 
@@ -241,14 +241,14 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | G6 | 有 MISSING 或 NOT_RUN，**且缺收尾标记** | 缺失 | **FAIL**（红线） | R1+R3 | 截断放宽的前提是"每项都有确定结果" |
 | G7 | `mem_state != ok`（哨兵门） | — | 该核结果清空，按 MISSING/NOT_RUN 走（fail-closed） | R2 | 见 §6.2.2 哨兵三态 |
 | G8 | 同一份采集里**同时出现相反收尾标记**（`PROJECT EXECUTION FAILED` 与 `SUCCESSFUL`） | 矛盾 | **FAIL**（`execution` 归成 `FAILED`）+ 报告显式标注 `CONFLICTING_MARKERS` | **R6** | 矛盾证据**不得按"最后一条"消解**；`parse_ztest` 原为 last-wins，固件自打标记晚于 ztest 收尾行时会翻成假 PASS |
-| G9 | **整个 case 一条串口逐项 token 都没有**（2026-09-20 用户裁定） | 任意 | **FAIL** + 理由串「证据弱（仅内存兜底，非串口逐项）」 | **R7**（R8 起降为 G10 的特例） | `common/judge.py::mem_only_evidence` / `MEM_ONLY_NOTE`。★ **R8 起本行不再是唯一防线**：判据已下沉到逐项（G10）⇒ 本行继续成立，但即使删掉它也拦不住 mem，故 R8 未撤它（`regression/replay.py` 仍以 `mem_only_evidence` 为公开入口） |
+| G9 | **整个 case 一条串口逐项 token 都没有**（用户裁定） | 任意 | **FAIL** + 理由串「证据弱（仅内存兜底，非串口逐项）」 | **R7**（R8 起降为 G10 的特例） | `common/judge.py::mem_only_evidence` / `MEM_ONLY_NOTE`。★ **R8 起本行不再是唯一防线**：判据已下沉到逐项（G10）⇒ 本行继续成立，但即使删掉它也拦不住 mem，故 R8 未撤它（`regression/replay.py` 仍以 `mem_only_evidence` 为公开入口） |
 | G10 | **任一项**的逐项值（PASS/FAIL/NOT_RUN）来自 mem 兜底（**B 严**：mem 取到的项一律不算证据） | 任意 | 该项落 `MEM_NOEVID`：**不进 `passed`、不进 `ran`**、计入 `missing_evidence` ⇒ 该 case **不得判 PASS**（有 token 逐项 FAIL 的项除外，那是"测坏了"）；报告仍**给出 mem 取值**并显式标「非证据」 | **R8** | `common/judge.py::MEM_NOEVID` / `evidence_gaps()` / `mem_weak_note()` / `MEM_WEAK_ITEM_NOTE`；`NO_EVIDENCE_STATES` 并入 `MEM_NOEVID` |
 
 > **G8 注**：实现——`common/ztest_report.py::parse_ztest` 新增 `exec_conflict` / `exec_seen`；**只有一条标记时 `execution` 逐字不变**（常规路径零影响）。报告侧由 `common/judge.py::EXEC_CONFLICT` + `exec_conflict_note()` 渲染（控制台 / `.md` / `.json` 三处）。
 >
 > **G5/G6 补充（R6）**：只有一条标记的常规路径逐字不变；R6 仅管相反标记并存。
 >
-> **G9 注（R7，2026-09-20 用户裁定）**：用户裁定「**调试**可用 mem 兜底，**批量必须靠 token**」。
+> **G9 注（R7，用户裁定）**：用户裁定「**调试**可用 mem 兜底，**批量必须靠 token**」。
 > 判据 = **整个 case 一条串口逐项 token 都没捕到**，而**不是**"报告 `src` 列全是 mem" ——
 > 双核工程的 `src` 是**跨核聚合**的（任一核用 mem 就把该项染成 mem），按聚合列判会误伤
 > R3 明确保留的合法路径「**某一核整体丢行、另一核 token 完好，丢行由 §6.4.3 兜底补回
@@ -270,19 +270,19 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 > 全部是 `i3c_i2c_switch_test_case_switch_core`（O-13 本体，11/11 全 mem、两核零 token）；
 > 另 6 例零 token 的 `eth_test`（17-4/17-5/18-1 的 mdio/phy_reset）本就 FAIL（E6），不构成翻转。
 > 脚本：`scripts/replay_r7.py`（`scan_archives.py` 产出 `scripts/archive_sources.json`；
-> 2026-09-24 由 `tmp/r7/` 迁入 `scripts/`）。
+> 由 `tmp/r7/` 迁入 `scripts/`）。
 >
 > **O-13 的根治**：该工程 token 宏原为 no-op ⇒ 已恢复成真 `printk`（协议头），并让
 > `common/ztest_report.py::parse_ztest` 认领它的原生 token 形态
 > `I3C_I2C_TEST:<CTRL|TGT>:(PASS|FAIL|SKIP):<name>[:reason]`（该前缀全库仅此一处产出，
 > 对他族零匹配面）。修好后该 case 走 token，不再命中 G9。
 >
-> **冻结再声明（2026-09-20，R7 收尾）**：本轮是**用户直接裁定**触发的唯一例外，范围
+> **冻结再声明（R7 收尾）**：本轮是**用户直接裁定**触发的唯一例外，范围
 > 仅限「G9/D6 通则 + O-13 根治（token 宏恢复）+ O-12 修正（summary 未知计数）」三项，
 > 判定语义其余部分**零改动**。R7 落定后**恢复冻结** —— 下一轮判定语义变更须同样由
 > 用户显式裁定触发，不得由 agent 自行发起。
 >
-> **G10 注（R8，2026-09-21 落地；触发来源 = 用户裁定 2026-09-20「B 严」）**：用户原话
+> **G10 注（R8，落地；触发来源 = 用户裁定 「B 严」）**：用户原话
 > 「**内存兜底只在调试时候使用，测试结果必须以 token 为判断标准**」；追问"批量测试里，
 > 内存兜底（mem）取到的项该怎么算？"→ 裁定 **"B 严：mem 一律不算证据"**。
 >
@@ -322,7 +322,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 > ```text
 > - 内存兜底: 有效 — 证据弱（仅内存兜底，非串口逐项）：3 项无串口逐项 token，只有 GDB 内存兜底
 >   读到的值（autocorr_8k(mem=PASS)、basic_16(mem=PASS)、block_freq_8k(mem=PASS)）⇒ 批量路径
->   **一律不计为证据**，按『无证据』处理（用户裁定 2026-09-20 …）…
+> **一律不计为证据**，按『无证据』处理（用户裁定 …）…
 > - 结果: FAIL (12/12)
 > | autocorr_8k  | ⬜ 无证据(mem) | mem(非证据:PASS) | 前 8 个 lag 的 \|R(d)\| < 6/√n = 0.02344 | - | 证据弱（仅内存兜底，非串口逐项）：本项没有串口逐项 token… |
 > ```
@@ -335,7 +335,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 > 但显式标"非证据"。
 >
 > **R8 离线证据（不碰板子；脚本 `scripts/`，原 `tmp/brule/`）**：
-> **（a）合成穷举 + 非空转自检**（`scripts/ab.py --part 3`，2026-09-24 迁入）：6 族 × 9 变体
+> **（a）合成穷举 + 非空转自检**（`scripts/ab.py --part 3`，迁入）：6 族 × 9 变体
 > （全 token / 全 mem / 混合 / 无 `ZT_BOOT` / `mem_state != ok` / 截断 / token FAIL），
 > 逐变体比对"改动前 vs 改动后"的**判定签名 + .md/.json 字节**：
 > **非 mem 变体 0 差异**（`alltoken`/`memstate_bad`/`token_fail1`/`dma` 的 `mem_payload_ignored`）；
@@ -361,7 +361,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 > 而不复存在 —— 该批归档**从未入库、无法从 git 恢复**（留存范围与引用纪律见 §6.4.7
 > **「语料可用性声明」**，此处不另立说法）；另见 `scripts/archive_sources.json`）。
 >
-> **冻结再声明（2026-09-21，R8 收尾）**：本轮同样是**用户直接裁定**触发的例外（裁定 2026-09-20
+> **冻结再声明（R8 收尾）**：本轮同样是**用户直接裁定**触发的例外（裁定 
 > 「B 严：mem 一律不算证据」），范围仅限「G10 通则 + D3/D6/E-table 的同步收紧 + 明确不做第 6 条
 > 撤销」。**R8 未新增任何"用户未裁定"的判定语义**，也未放宽任何既有守卫（R2/R5-E6/R6/R7 全部
 > 保留）。R8 落定后**恢复冻结**。
@@ -408,7 +408,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 >
 > **E6 已知取舍（刻意保守，非"待放宽"）**：不加 `--trust-mem-without-boot` 之类逃生口。"boot 行被整段刷掉但套件确实跑完"会被误判 FAIL —— 但那正是 `eth_test_case_mdio` 假 PASS 的原形，加逃生口等于重开一条缝；且该形态目前只是**假设**风险。**触发再审的唯一条件** = 硬件轮（H12）实测确实出现"单核 boot 行丢失 + 套件跑完"形态。
 
-> **E6 诊断可见性（★ 2026-09-18 记录；2026-09-19 已修）**：E6 触发时产生的 `mem_note`（"内存兜底结果被拒绝…"）曾**只进 JSON** —— `common/judge.py::mem_state_line()` 在 `mem_state==ok` 分支丢弃 `note` ⇒ `.md`/控制台只显示"内存兜底: 有效"，**看不到"被拒绝"**。**已修**：`mem_state_line()` 在 `ok` **且 note 非空**时照常拼接 note（`ok` 且无 note 的常规路径输出逐字不变），`.md`/`.json` 现均可见该诊断串；**残留**：`projects/eth_test/tests/run_test.py` 控制台 `print_report()`（`:360-373`）不经 `mem_state_line()` ⇒ **eth_test 控制台仍不可见**（其余 14 工程已生效）。JSON `mem_note` 字段不变。（缺陷登记见 KNOWN_ISSUES #95 / qsh-test-compare §2。）
+> **E6 诊断可见性（记录；已修）**：E6 触发时产生的 `mem_note`（"内存兜底结果被拒绝…"）曾**只进 JSON** —— `common/judge.py::mem_state_line()` 在 `mem_state==ok` 分支丢弃 `note` ⇒ `.md`/控制台只显示"内存兜底: 有效"，**看不到"被拒绝"**。**已修**：`mem_state_line()` 在 `ok` **且 note 非空**时照常拼接 note（`ok` 且无 note 的常规路径输出逐字不变），`.md`/`.json` 现均可见该诊断串；**残留**：`projects/eth_test/tests/run_test.py` 控制台 `print_report()`（`:360-373`）不经 `mem_state_line()` ⇒ **eth_test 控制台仍不可见**（其余 14 工程已生效）。JSON `mem_note` 字段不变。（缺陷登记见 KNOWN_ISSUES #95 / qsh-test-compare §2。）
 
 **`rtc_ls_test`** —— `ran == len(declared)` 天然含完整度约束（行号前缀 `K*`，与「轮次」列 R1–R4 无关）
 
@@ -433,7 +433,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 > `tests[i]["src"]` —— 那个"任一核 mem ⇒ 该项 mem"的聚合会把"TGT 整核丢行 + CTRL token
 > 完好 + mem 补齐"（= D2 的例外、基线 `tgt_all_missing_mem_ok`）误判成零 token。
 >
-> **D6 注补（R8，2026-09-21）**：R8 起**逐项**口径生效（G10）⇒ 上句保留的
+> **D6 注补（R8）**：R8 起**逐项**口径生效（G10）⇒ 上句保留的
 > `tgt_all_missing_mem_ok` 路径**不再合法**（凡 mem 补出的核该项即 `MEM_NOEVID`）；
 > D6 的逐核 `ev_srcs` 判据仍在（`mem_only_evidence` 未撤），只是不再是唯一防线。
 
@@ -447,7 +447,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | A4 | 全项已出结果，仅缺标记 | 缺失 | PASS + 两核 `TRUNCATED_AFTER_ALL_ITEMS` | R1 |
 | A5 | 执行窗口到点 | — | **不判失败**（只加 `run::timeout` NOTE item） | R1 |
 
-> **A 族口径（★ 2026-09-19，勿再混淆）**：本表是**场景判据**表 —— 每行回答"在该场景下**不得**判成什么"，
+> **A 族口径（勿再混淆）**：本表是**场景判据**表 —— 每行回答"在该场景下**不得**判成什么"，
 > **不是**某个 case 的**预期结果**。以 `case_quick_invalid` 为例：其**用例预期**是 **PASS**
 > （`test.sh` 写明 Normal = 两核 SUCCESSFUL + 全项 PASS；实测 `ready=0, init_res=22` 即驱动按
 > `quick-timeout-ms=0` 拒绝，**正是设计期望**；硬件批次 2 实测 **PASS (3/3)**，判定正确）。
@@ -458,7 +458,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 
 | # | 逐项状态 | 收尾标记 | 判定 | 轮次 |
 |---|---|---|---|---|
-| M1 | ~~无逐项证据，仅两核 marker~~ **（2026-09-20 B2 起事实性失效：逐项改走 D2 结果 token `MBOX_TEST:<core>:(PASS\|FAIL):<name>`，见 §6.9.8）** | 两核各自 `PROJECT EXECUTION SUCCESSFUL`（空格形态） | PASS = 两核各自收尾 SUCCESSFUL **且** 全部行为项 PASS（零行为项 ⇒ 不得 PASS） | 基线 / **明确不做**（F1 的参考口径；本行仅更正"无逐项证据"这一事实描述，判据口径未变） |
+| M1 | ~~无逐项证据，仅两核 marker~~ **（B2 起事实性失效：逐项改走 D2 结果 token `MBOX_TEST:<core>:(PASS\|FAIL):<name>`，见 §6.9.8）** | 两核各自 `PROJECT EXECUTION SUCCESSFUL`（空格形态） | PASS = 两核各自收尾 SUCCESSFUL **且** 全部行为项 PASS（零行为项 ⇒ 不得 PASS） | 基线 / **明确不做**（F1 的参考口径；本行仅更正"无逐项证据"这一事实描述，判据口径未变） |
 
 **基础设施**（`regression/run_all.py` + 哨兵）
 
@@ -467,9 +467,9 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 | I1 | ELF 缺 `test_results_valid` | **强制重建** + 循环前 `audit_stale_elves()` 列出全部旧镜像 | R2 |
 | I2 | i3c `--skip-build` | 仅当**该 case 自己的** ELF 含哨兵符号时才允许，否则重建 + 告警 | R2 |
 
-> **R6 可达性实测（2026-09-19）**：全仓 1666 份归档产物中，同一核流里"相反标记并存"**仅 1 例真实运行实例** —— `i3c_i2c_switch_test/case_switch_core`（硬件批次 3，r1/r2/r3 可复现）：CTRL 流为 `FAILED` → `SUCCESSFUL`，last-wins 取到 `SUCCESSFUL`。**该实例未产生框架假 PASS**（逐项证据/整核零证据守卫兜住了；hw3 用的 `dbg_run.py` 是调试工具、显式不判定）。结构上仅该工程会命中：其固件自己在两核各打一条标记（`cpu0_i3c_controller/src/i3c_i2c_controller_test.c:663`、`cpu1_i3c_target/src/main.c:49`）；`app_iwdg`/`wdt` 的自打标记都在**破坏性 case**（已屏蔽），`mbox_test` 用自己的 substring 判定且**已显式要求 FAILED 不出现**（天然免疫）。
+> **R6 可达性实测**：全仓 1666 份归档产物中，同一核流里"相反标记并存"**仅 1 例真实运行实例** —— `i3c_i2c_switch_test/case_switch_core`（硬件批次 3，r1/r2/r3 可复现）：CTRL 流为 `FAILED` → `SUCCESSFUL`，last-wins 取到 `SUCCESSFUL`。**该实例未产生框架假 PASS**（逐项证据/整核零证据守卫兜住了；hw3 用的 `dbg_run.py` 是调试工具、显式不判定）。结构上仅该工程会命中：其固件自己在两核各打一条标记（`cpu0_i3c_controller/src/i3c_i2c_controller_test.c:663`、`cpu1_i3c_target/src/main.c:49`）；`app_iwdg`/`wdt` 的自打标记都在**破坏性 case**（已屏蔽），`mbox_test` 用自己的 substring 判定且**已显式要求 FAILED 不出现**（天然免疫）。
 
-> **归因纪律（★ 2026-09-21，非判定语义变更）**：本表冻结的是**判定语义**；"结果由 PASS 转 FAIL"的**归因**另见 qsh-test-compare §5 —— 框架级改动（日志文法统一 / 单出口 / `LOG_INF` 路径）会改变跨核 dispatcher 时延，**时序敏感用例**（固定 `k_sleep` 抢窗口，如 `broadcast_nack_recovery`）的翻转在排除前**不得记为驱动回归**（KNOWN_ISSUES #98 增补段）。
+> **归因纪律（非判定语义变更）**：本表冻结的是**判定语义**；"结果由 PASS 转 FAIL"的**归因**另见 qsh-test-compare §5 —— 框架级改动（日志文法统一 / 单出口 / `LOG_INF` 路径）会改变跨核 dispatcher 时延，**时序敏感用例**（固定 `k_sleep` 抢窗口，如 `broadcast_nack_recovery`）的翻转在排除前**不得记为驱动回归**（KNOWN_ISSUES #98 增补段）。
 
 **明确不做（防反复重提）**
 
@@ -478,14 +478,14 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 3. **`SKIP` 计入"确定结果"（G3）** —— 主动跳过 ≠ 无证据。
 4. **Z 族的"部分证据"不收紧（Z5）** —— 无 mem 通道，NOT_RUN 结构不可达。
 5. **`eth_test` 的 mem 合并跳过 NOT_RUN（E4）** —— 现状保留，缺项会落成 MISSING；R5 起该路径受 E6 独立性门约束。
-6. ~~**"某一核整核 mem 兜底"不收紧（D6 的反面）** —— `tgt_all_missing_mem_ok` 是 R3 有意保留的合法路径；R7 只堵"**整个 case 零 token**"（G9）。再提此议须先推翻 R7 的判据口径。~~ **【R8（2026-09-21）撤销本条】** —— 用户裁定 2026-09-20「B 严：mem 一律不算证据」⇒ `tgt_all_missing_mem_ok`（某一核整核由 mem 补回）**不再合法**，一律按 G10 判 FAIL。R7 的"只堵整个 case"口径**已被 R8 取代**（R8 下沉到逐项）；本条不再作为"明确不做"项保留，**反向重提须先推翻 R8**（= 推翻用户裁定）。
+6. ~~**"某一核整核 mem 兜底"不收紧（D6 的反面）** —— `tgt_all_missing_mem_ok` 是 R3 有意保留的合法路径；R7 只堵"**整个 case 零 token**"（G9）。再提此议须先推翻 R7 的判据口径。~~ **【R8撤销本条】** —— 用户裁定 「B 严：mem 一律不算证据」⇒ `tgt_all_missing_mem_ok`（某一核整核由 mem 补回）**不再合法**，一律按 G10 判 FAIL。R7 的"只堵整个 case"口径**已被 R8 取代**（R8 下沉到逐项）；本条不再作为"明确不做"项保留，**反向重提须先推翻 R8**（= 推翻用户裁定）。
 
 ### 6.3 问题记录规范
 
 - 定位闭环的问题写 `<BUG>_<SUMMARY>.md` 总结（现象/根因/证据/修复/验证/通用教训）存档供后续避坑；调试中的状态记 `<NAME>_STATUS.md` 并维护状态表。
 - 新建工程先读样板 `projects/i3c_dualcore_test/tests/` 下已有问题总结，确认不会重犯。
 - **沉淀准则**：只沉淀"会反复遇到"的坑（环境/工具链/方法学，如连接残留、I-cache、ISR 禁 LOG）进 `KNOWN_ISSUES.md` 或对应 skill；**一次性问题**（修复后不再遇到的具体 bug）只写 .md 存档，不加入 `KNOWN_ISSUES.md`/skill。判断标准：换机器/测试/驱动会不会再踩？不会再踩就不沉淀。
-- **模块内容归属（2026-11-04）**：模块自身的事实与记录（硬件地址/分区、寄存器怪癖、引脚/接线、
+- **模块内容归属**：模块自身的事实与记录（硬件地址/分区、寄存器怪癖、引脚/接线、
   已知缺陷、测试预期、实测数值）写入该工程 `projects/<p>/tests/COVERAGE.md`；全局文档
   （`KNOWN_ISSUES.md` / `OPEN_ITEMS.md` / skill）只保留**跨工程规则与索引**，不重复模块细节。
 
@@ -522,7 +522,7 @@ CPU2 MASTER / CPU1 SLAVE ...                    # 角色 banner，保留，角�
 - 旧格式目录（`reports/<date>/`，无 idx）不再产生，历史归档保持原样可读。
 - 单次 `dbg_run.py`（调试）不归档，只归档一键回归。
 - `reports/module/` 已在 `.gitignore`（单模块报告不入库）；全量报告路径维持现状。
-- **交付物落点（2026-11-05 用户裁定）**：`tmp/` 用户不会查看且会被定期清理；
+- **交付物落点（用户裁定）**：`tmp/` 用户不会查看且会被定期清理；
   **需要给用户看的报告 / 结果 / 结论必须写入 `reports/<会话>/<工程>_<case>/<工程>_report.md`**
   （单模块写 `reports/module/<会话>/<工程>_<case>/`），不得只放在 `tmp/`。
   `tmp/` 仅保留过程日志、脚本、临时构建。⚠️ `tmp/` 可能被**整目录清空（含
@@ -567,7 +567,7 @@ OVERALL: PASS
 
 #### 6.4.3 内存兜底合并规则（串口缺项自动补）
 
-> **★ 2026-09-22 用户裁定：批量路径不再调用本条**（`run_all.py` / `run_test.py` 稳定优先、只认
+> **用户裁定：批量路径不再调用本条**（`run_all.py` / `run_test.py` 稳定优先、只认
 > token；`common/acquire.py` 三个取数点已写死 `mem=None`）。**机制本身保留**，仅供 `dbg_run.py`
 > （调试）/ 人工按需使用；原则与边界见 §6.4.10。以下描述的合并/哨兵门语义对"**显式提供 mem
 > payload**"的场景仍逐字适用（判定侧 R8 早已否掉 mem 的证据资格，见 §6.2.4）。
@@ -580,11 +580,11 @@ OVERALL: PASS
 | 串口缺但内存有值 | 用内存值（来源=mem，报告标注） |
 | 两者都无（数组 -1） | NOT_RUN，case 判 FAIL |
 | 内存读取失败（连接残留等） | 容忍：标记 `mem-unavailable`，不阻断回归 |
-| 哨兵门非 `ok`（`no_sentinel_symbol`/`invalid`，★ 2026-09-18） | 该核结果**清空**（消费者按 MISSING 处理，fail-closed）；状态进报告的 `mem_state`，三态判据与动作见 §6.2.2 |
+| 哨兵门非 `ok`（`no_sentinel_symbol`/`invalid`） | 该核结果**清空**（消费者按 MISSING 处理，fail-closed）；状态进报告的 `mem_state`，三态判据与动作见 §6.2.2 |
 
 内存兜底在 case 跑完后立即执行（目标仍在，interrupt 可读）；`dump_results.py` 必须支持 `--json`（输出 `{"CTRL": {...}, "TGT": {...}, "reasons": {...}}` 或单核版 `{"TGT": {...}}`）；`TEST_NAMES` 必须按 **ztest_unit_test 链接序**（SORT_BY_NAME，KNOWN_ISSUES #27）与 glue 记账 idx 对齐。
 
-- **TEST_NAMES 双份同步（★ 2026-09-09）**：run 脚本（run_test.py）与 dump_results.py **各自硬编码一份** `TEST_NAMES`（都是链接序，非 protocol.h 枚举序）。增删测试项必须同步两份：新项插在链接序前部会让未同步的旧列表整体错位一格，mem 兜底结果张冠李戴/假 MISSING。构建后 `nm --numeric-sort <elf> | grep z_ztest_unit_test` 复核全序，并同步更新两处注释里的实测序清单。
+- **TEST_NAMES 双份同步**：run 脚本（run_test.py）与 dump_results.py **各自硬编码一份** `TEST_NAMES`（都是链接序，非 protocol.h 枚举序）。增删测试项必须同步两份：新项插在链接序前部会让未同步的旧列表整体错位一格，mem 兜底结果张冠李戴/假 MISSING。构建后 `nm --numeric-sort <elf> | grep z_ztest_unit_test` 复核全序，并同步更新两处注释里的实测序清单。
 
 #### 6.4.4 summary.md 索引（会话目录最外层，行粒度 = case）
 
@@ -607,7 +607,7 @@ python regression/run_all.py --no-erase     # 跳过全量前 flash 全片擦除
 python regression/run_all.py --dry-run      # 只列启用 case 与映射脚本
 ```
 
-- **两级清单（2026-09-22 起）**：
+- **两级清单（起）**：
 
   | 层 | 文件 | 内容 |
   |---|---|---|
@@ -642,8 +642,8 @@ python regression/run_all.py --dry-run      # 只列启用 case 与映射脚本
   该工程所有 case 恒 `FAIL 0/0`，所以刻意做成派生而非外部表）。
 - 流程（按 run_all.py 代码实际顺序）：读清单 → **flash 全片擦除一次**（`--erase-only`，DebugServer 互斥退出后重启，用户 #6；失败=环境 FAIL 批量中止）→ **分配会话目录**（§6.4.1）→ 环境预检（§6.4.6，报告写入该会话目录 `precheck_report.md`；可 `--no-precheck` 跳过）→ **每 case 前置 DebugServer 存活检查**（E-2，§6.2.3 第 6 条：不活则复用 acquire 自愈链拉起，起不来记 `ENV` 并跳过该 case、不烧录）→ 逐 case 调对应工程 run 脚本（`--case` + `--session-dir`）→ 每 case 日志独立存 `session/logs/` → 结束总表 + 退出码（全 PASS=0；有 FAIL **或 ENV**=1；预检 FAIL=2）。
 - **单 case FAIL 不阻断后续 case**（日志记 FAIL 继续跑完）。
-- **双核 UART 由 run_all.py 配置区显式注入**（COM15/COM16，`--ctrl-uart/--tgt-uart` 传参）——双核 run 脚本**必须显式 UART**，不支持自动发现（2026-08-29 实测）。
-- **i3c skip-build 优化**：同会话首个 i3c case 触发构建，后续 6 个 case `--skip-build`。**勘误（2026-08-31 实测）**：首个 case 实际只构建它自己（run 脚本 per-case 构建粒度），并非"全量构建 7 个"——后续 case 会跑上次全量回归的旧镜像；同会话内固件源码未变时无害，**动过固件源码后必须先对 i3c 工程单独全量构建再跑 run_all**（KNOWN_ISSUES #88 勘误，勿依赖 skip-build 假设）。**2026-09-18 起该路径已自动化（哨兵守卫）**：`run_all.py` 仅在该 case **自己的** ELF 含有效性哨兵 `test_results_valid` 时才 `--skip-build`，否则强制重建 + 告警；并在 case 循环前 `audit_stale_elves()` 列出全部缺哨兵的旧镜像（缺符号 = 哨兵加入前编译的旧构建，内存兜底会对它 fail-closed 成 `no_sentinel_symbol`）。
+- **双核 UART 由 run_all.py 配置区显式注入**（COM15/COM16，`--ctrl-uart/--tgt-uart` 传参）——双核 run 脚本**必须显式 UART**，不支持自动发现（实测）。
+- **i3c skip-build 优化**：同会话首个 i3c case 触发构建，后续 6 个 case `--skip-build`。**勘误（实测）**：首个 case 实际只构建它自己（run 脚本 per-case 构建粒度），并非"全量构建 7 个"——后续 case 会跑上次全量回归的旧镜像；同会话内固件源码未变时无害，**动过固件源码后必须先对 i3c 工程单独全量构建再跑 run_all**（KNOWN_ISSUES #88 勘误，勿依赖 skip-build 假设）。**起该路径已自动化（哨兵守卫）**：`run_all.py` 仅在该 case **自己的** ELF 含有效性哨兵 `test_results_valid` 时才 `--skip-build`，否则强制重建 + 告警；并在 case 循环前 `audit_stale_elves()` 列出全部缺哨兵的旧镜像（缺符号 = 哨兵加入前编译的旧构建，内存兜底会对它 fail-closed 成 `no_sentinel_symbol`）。
 - 批量全程脚本自驱（构建/烧录/采集/归档/自愈在各 run 脚本内），agent 只负责启动与失败后介入。
 
 #### 6.4.6 环境预检（`regression/precheck/run_precheck.py`，链路级）
@@ -656,7 +656,7 @@ python regression/precheck/run_precheck.py [--session-dir <dir>] [--timeout 40]
 - **任一 FAIL → 退出码 2**，批量（§6.4.5）中止，交 agent 排查（qsh-debug）；预检可独立运行；预检报告写入会话目录 `precheck_report.md`。
 - 环境变量：`PRE_CTRL_UART`（默认 COM15）/ `PRE_TGT_UART`（默认 COM16）。
 
-#### 6.4.7 原始串口归档与离线重放（★ 2026-09-20）
+#### 6.4.7 原始串口归档与离线重放
 
 **动机（用户裁定）**：判定层消费的是**串口原始行**（`parse_ztest(lines, …)` / 各家族行解析），
 而报告只落**派生结果**（`.md`/`.json`）。没有原始行，任何"只改脚本"的改动都无法离线验证，
@@ -686,7 +686,7 @@ python regression/precheck/run_precheck.py [--session-dir <dir>] [--timeout 40]
 
 **重放入口 = `regression/replay.py`（不碰板子、不构建、不烧录）**：
 
-> ⚠️ **"不碰板子"有已知漏洞（2026-09-24）**：隔离网的三张屏蔽名单**未收 `ensure_debugserver_alive`**，
+> ⚠️ **"不碰板子"有已知漏洞**：隔离网的三张屏蔽名单**未收 `ensure_debugserver_alive`**，
 > 而它是 **11 个 PORTS_DICT 族工程**（`trng` / `i2cf` / `spi*` / `spif` / `spid` / `otbn*` / `mbedtls` /
 > `rtc_ls` / `rtc_timer_ls` / `io_probe`）的**每 case 前置** ⇒ 对这些工程做离线重放**可能真探 1025、
 > 必要时重启 DebugServer**（**既有缺陷、非本次引入**）。范围、证据与待裁定见 `OPEN_ITEMS` **O-40**。
@@ -703,7 +703,7 @@ python regression/replay.py --session reports/<会话> \
 python regression/replay.py --session reports/<会话> --render-from-json   # 用 .json 反推 .md（校验）
 ```
 
-> **★ 证据与语料口径（2026-11-04）**
+> **★ 证据与语料口径**
 > - `reports/`（含 `reports/module/`）是**可删除的临时归档**，**不得作为问题记录的证据**；
 >   本仓已多次清理，留存范围不作硬承诺。
 > - 命令示例统一用 `reports/<会话>` 占位；需要区分类型时写 `reports/<会话>`（全量）或
@@ -717,7 +717,7 @@ python regression/replay.py --session reports/<会话> --render-from-json   # �
   （`preflight_gdb` / `clean_gdb_residue` / `restart_debugserver`）换成替身**。
   23 份脚本的采集函数签名不同 ⇒ 需一层**接线**（`regression/replay.py` 的适配器），
   **接线层不含任何判定逻辑**。
-  > **2026-09-20 A1 更新**：判定 → 渲染 → 落盘已收敛到 `common/process.py`（§6.4.8），
+  > ** A1 更新**：判定 → 渲染 → 落盘已收敛到 `common/process.py`（§6.4.8），
   > 适配器现在**只用于替换 L1 采集层**。另新增 `--l2-direct`：读归档后**直接**调
   > `process.process_archive()`，完全不经 `main()`、不猴补丁 —— 这是"L1/L2 边界变成
   > 接口"之后的直接形态，产出与 `main()` 路径逐字节相同（§6.4.9）。
@@ -743,7 +743,7 @@ python regression/replay.py --session reports/<会话> --render-from-json   # �
   `_split_lines()`** 还原成逐行文本，保证归档内容与判定实际消费的行一致；
   该工程报告的核×类别矩阵模板（§6.4.2 例外项）不在重放"统一"范围内。
 
-#### 6.4.7.1 问题记录的证据口径（★ 2026-11-04）
+#### 6.4.7.1 问题记录的证据口径
 
 - **`reports/` 是临时归档，可被随时删除（含 `reports/module/`），不得作为问题记录的证据。**
 - 适用范围：`KNOWN_ISSUES.md` / `OPEN_ITEMS.md` / `projects/*/tests/COVERAGE.md` /
@@ -756,7 +756,7 @@ python regression/replay.py --session reports/<会话> --render-from-json   # �
   `grep -nE "reports/[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]+" <文件>`，应无命中（命令示例除外）。
 - 已清理的报告**不得重建、不得推测其内容**；确需复核时按结论重跑，而不是找回旧报告。
 
-#### 6.4.8 分层原子化：L1/L2 边界与处理层契约（★ 2026-09-20 A1）
+#### 6.4.8 分层原子化：L1/L2 边界与处理层契约（A1）
 
 **目标（用户裁定原话）**：「尽量将脚本原子化…每一层脚本都隔离，捕获串口脚本只负责捕
 串口的输出然后输出数据出来，整理数据的脚本、调用全部测试的脚本，每个脚本应当独立，
@@ -851,12 +851,12 @@ python regression/replay.py --session reports/<会话> --project <p> --l2-direct
 
 两条路径的产出**逐字节相同**（已验，见 §6.4.9）。
 
-> **⚠ 主路径自 E-2 起不再是纯离线（2026-09-22 实测）**：`main()` 现在含 **DebugServer 前置检查**
+> **⚠ 主路径自 E-2 起不再是纯离线（实测）**：`main()` 现在含 **DebugServer 前置检查**
 > （`ensure_debugserver_alive`，§6.2.3 第 6 条）⇒ 不带 `--l2-direct` 就不是"不碰环境"：DS 未起时
 > **每个 case 白等自愈超时（实测 51.7s）且不产出任何报告**（`tmp/replay/<会话>/` 只建目录、无文件）。
 > **离线重放一律用 `--l2-direct`**（0.0s/case）；用法口径与症状速查见 `qsh-test-compare` §4。
 
-#### 6.4.9 「凭什么抽样就够」——可操作的判据（★ 2026-09-20 A1）
+#### 6.4.9 「凭什么抽样就够」——可操作的判据（A1）
 
 **先说清楚一条**：**逐字节比对只证"输出没变"，不证"输出仍对"** —— 新旧代码若犯同一个
 错，比对必然通过。下表的"证据强度"一列就是这个意思。
@@ -894,7 +894,7 @@ python regression/replay.py --session reports/<会话> --project <p> --l2-direct
 
 **第 1 档的状态矩阵（每个工程各跑一遍，`tmp/a1/synthgen.py` 生成）**：
 
-> ⚠️ **`tmp/a1/synthgen.py` 未迁、不建议复跑（2026-09-24）**：它 `import harness`，而 `harness` / `abrun`
+> ⚠️ **`tmp/a1/synthgen.py` 未迁、不建议复跑**：它 `import harness`，而 `harness` / `abrun`
 > 的 `after` 子树**会落到真硬件入口**（见 §6.4.9 ⑥ 注）⇒ 归"**依赖被否模块**"一类。下表是**当年的产出
 > 记录**，**不是"照着跑一遍"的指令**。
 
@@ -921,7 +921,7 @@ mbedtls 的 `_own_port` BOOT 门直接 `CAPTURE FAILED`；② `rtc_ls` 缺 `CPU1
 相同的观测**。**历史结果**：24 个工程全部 ≥ 4 种不同观测，空转嫌疑 0 个
 （`tmp/a1/coverage_table.md`）。
 
-> ⚠️ **口径更正（2026-09-24）：`coverage.py` 不是纯离线，该自检今天跑不绿。** 其 `:59` 调
+> ⚠️ **口径更正：`coverage.py` 不是纯离线，该自检今天跑不绿。** 其 `:59` 调
 > `harness.drive(..., "after")` ⇒ 走 **11 个 PORTS_DICT 族工程**的**真硬件入口**，与 `O-40`
 > **同一根因**（`ensure_debugserver_alive` 不在隔离网内）⇒ 这些工程**必 `CAPTURE FAILED`**。
 > **旧结论只作留痕，不得当作"今天可复跑"的承诺**；脚本与 `coverage_table.md` **未迁**
@@ -936,7 +936,7 @@ mbedtls 的 `_own_port` BOOT 门直接 `CAPTURE FAILED`；② `rtc_ls` 缺 `CPU1
 |---|---|
 | **G-A 分支覆盖表**（"每条公共分支 ← 由哪个 case/合成输入触发"） | ✅ 本步给出（第 1 档状态矩阵 + `coverage_table.md`） |
 | **G-B 未归档 case 的合成输入**（12 个无串口归档的工程） | ✅ 本步给出（240 个合成归档覆盖全部 24 个工程） |
-| **G-C 独立预期真源**（"输出仍**对**"的判据，而非"没变"） | ✅ **已落地**（2026-09-21）：`common/expect_check.py` + 各工程 `tests/COVERAGE.md` 的 `expect` 块，文法/判定/纪律见 **§6.5.6**。**剩余缺口量化**（`--audit`，2026-09-21）：全库 **407** 项中已建模 **152**、**有独立预期 151（37.1%）**，其中**强预期仅 72（17.7%）**；**弱预期 79 = 已覆盖项的 52.0%**（`contract`/`driversrc` —— 只证"没变"不证"仍对"）。⇒ "判定仍正确"目前**只有约 1/5 的行有强独立支撑**，其余靠弱预期 + §6.2.4 冻结总表兜底。 |
+| **G-C 独立预期真源**（"输出仍**对**"的判据，而非"没变"） | ✅ **已落地**：`common/expect_check.py` + 各工程 `tests/COVERAGE.md` 的 `expect` 块，文法/判定/纪律见 **§6.5.6**。**剩余缺口量化**（`--audit`）：全库 **407**项中已建模 **152**、**有独立预期 151（37.1%）**，其中**强预期仅 72（17.7%）**；**弱预期 79 = 已覆盖项的 52.0%**（`contract`/`driversrc` —— 只证"没变"不证"仍对"）。⇒ "判定仍正确"目前**只有约 1/5 的行有强独立支撑**，其余靠弱预期 + §6.2.4 冻结总表兜底。 |
 
 **⑥ 本步的量化结论**（全部可复跑，命令见 §6.4.8）：
 
@@ -951,7 +951,7 @@ mbedtls 的 `_own_port` BOOT 门直接 `CAPTURE FAILED`；② `rtc_ls` 缺 `CPU1
 
 一键复跑：`bash tmp/a1/verify_all.sh`（原注"全部离线，不碰板子" —— **⚠️ 该自述已证伪，见下**）。
 
-> ⚠️ **`tmp/a1/verify_all.sh`（含 `abrun.py` / `harness.py`）自述"离线、不碰板子"与实测不符（2026-09-24）**：
+> ⚠️ **`tmp/a1/verify_all.sh`（含 `abrun.py` / `harness.py`）自述"离线、不碰板子"与实测不符**：
 > 实测其 **`after` 子树会走到真硬件入口** —— 在 PORTS_DICT 族工程上触发 `DebugServer 前置检查` 与
 > `[run] CAPTURE FAILED`（**路径是通的**；本次未真正拉起 DS）。另**第 7 步的输入 `reports/2026-09-20-4`
 > 已不可得** ⇒ "一键复跑全绿"的语义**已经破了**。**勿据其自述在无人看管时运行。**
@@ -969,10 +969,10 @@ mbedtls 的 `_own_port` BOOT 门直接 `CAPTURE FAILED`；② `rtc_ls` 缺 `CPU1
 
 > 断言（可被上表推翻）：**只要改动不落到"L1 采集段 / mem 兜底 / 固件"三者之一，就不需要上板**。
 > `bash tmp/a1/verify_all.sh` 全绿 = 该断言在本仓库当前状态下成立。
-> ⚠️ **但这一行今天已不成立（2026-09-24）** —— 该脚本会碰真硬件入口（自述"离线"证伪）+ 第 7 步输入
+> ⚠️ **但这一行今天已不成立** —— 该脚本会碰真硬件入口（自述"离线"证伪）+ 第 7 步输入
 > 已不可得 ⇒ **"全绿"语义已破**，勿据其自述无人看管地跑（详见 §6.4.9 ⑥ 的 ⚠️ 注）。
 
-#### 6.4.10 L1 采集层契约（★ 2026-09-20 A2）
+#### 6.4.10 L1 采集层契约（A2）
 
 A1 把 **L2**（判定 → 渲染 → 落盘）提到了 `common/process.py`（§6.4.8）。本步把
 **它之前的那一段**提到 `common/acquire.py`：**构建 → 烧录 → 串口采集 → 落 L0 归档 →
@@ -1030,7 +1030,7 @@ L2 处理（纯离线）  common/process.py 的 run() / process_archive()（§6.
 以及各处的 `time.sleep`。
 > 写包参数 `16384` 是**逐字搬运值**（单核路径仍设）；但"包长决定吞吐"不成立 —— 设了就恒
 > 41 KB/s（链路瓶颈），判吞吐看 gdb 的 `Transfer rate: N KB/sec`，**别从 `N bytes/write` 反推**
-> （2026-09-21 实测口径见 `qsh-debug` §3.1 / `KNOWN_ISSUES.md` #23）。
+> （实测口径见 `qsh-debug` §3.1 / `KNOWN_ISSUES.md` #23）。
 
 **为什么不是"一个通用采集脚本"**：23 份的采集差异分 5 个**真实语义形态**（差异是两遍
 烧录 / 单核 hold cpu2 / mbox 字节块 / iwdg 双 pass / rtc_ls 无 hold 这类**真实差异**，
@@ -1051,7 +1051,7 @@ L2 处理（纯离线）  common/process.py 的 run() / process_archive()（§6.
 | `common/process.py`（L2） | 可离线重放（§6.4.8） | — |
 | 固件 `.c/.h` | **必须全量** | 输出会变 |
 
-**A2 自证证据**（**离线四件套现于 `scripts/`** —— 2026-09-24 由 `tmp/a2/` 迁入：`equiv.py` /
+**A2 自证证据**（**离线四件套现于 `scripts/`** —— 由 `tmp/a2/` 迁入：`equiv.py` /
 `l1survey.py` / `dump.py` / `normgroup.py` + 快照 `scripts/equiv_before/`；**`tmp/a2/hw_cmp.py`
 （自述"抽样上板"）未迁**。⚠️ `tmp/a2/patch_equiv{1..4}.py` **无 `__main__` 守卫、会改写公共源码**，
 **不要搬运、不要 `import`** —— 详见 `FRAMEWORK_MAP.md` §2 注）
@@ -1088,7 +1088,7 @@ A1 的离线重放靠**猴补丁工程模块上的 L1 名字**（`mod.run_case` 
 （不在 A2 写域内）；**B1 已按 §6.10.1 接线**（补丁目标由 `mod.<名>` 改为 `acquire.<名>`
 + `_guard_acquire()` 隔离网）。
 
-**批量路径职责边界：稳定优先，不为单个失败自动定位（★ 2026-09-22 用户裁定）**
+**批量路径职责边界：稳定优先，不为单个失败自动定位（用户裁定）**
 
 裁定原话：「**批量驱动测试时，需要确保稳定性，不应当因为其中某一个测试失败，而额外花费
 时间以及调试带来的风险去定位问题**」。
@@ -1104,32 +1104,32 @@ A1 的离线重放靠**猴补丁工程模块上的 L1 名字**（`mod.run_case` 
 - 批量路径**仍保留**的失败证据 = **串口原始行归档**（`_archive_failure`，纯写文件、不起 gdb）；
   **仍保留**的稳定性机制 = 每 case 前置 DS 存活预检（E-2）、自愈重试 1 次、残留清理 ——
   这些是"**保稳定**"，不是"定位问题"，**不要动**。
-- **报告里的 `内存兜底: 不可用（未执行）` + `来源=missing` 是本裁定的预期形貌，不是采集故障（★ 2026-09-23，G-TRI-2）**：
+- **报告里的 `内存兜底: 不可用（未执行）` + `来源=missing` 是本裁定的预期形貌，不是采集故障（G-TRI-2）**：
   批量路径一律不取 mem ⇒ 报告头部按 §6.4.2 渲染 `不可用（…）`、来源列按 §6.4.2 词表落 `missing`
   （语义 = "该核**既无 token 也无 mem**"，**不是**"结果被采集链路弄丢"）。实测群体现象：
   `reports/2026-09-21-1` 有 **0/50** 个 case 标"不可用"（裁定生效前），`2026-09-22-1` / `2026-09-23-1`
   各 **29/50**（裁定生效后**全体**如此，**非**某 case 特有异常）。⇒ 排查时**勿**把 `missing` 当故障、
   去查串口/管道。判定中性已由上述 51-case 重放实测证（取与不取 PASS/FAIL 完全相同）。见 KNOWN_ISSUES #114。
 
-> **与 §6.2.4 R8 同源**：R8（用户裁定 2026-09-20）管"内存兜底取到的项**算不算证据**"
+> **与 §6.2.4 R8 同源**：R8（用户裁定）管"内存兜底取到的项**算不算证据**"
 > （答：不算，落 `MEM_NOEVID`）；本条是它的**实现侧落地**，管"**取不取**"（答：批量不取）。
 > 两条同源于同一句裁定「**内存兜底只在调试时候使用，测试结果必须以 token 为判断标准**」，
 > 分工是**判定侧（R8）vs 采集侧（本条）**。**取与不取，PASS/FAIL 完全相同**（R8 早已否掉
 > mem 的证据资格），故本条不改任何判定结果，只去掉批量路径上无谓的 gdb attach。
 >
-> **"取与不取 PASS/FAIL 完全相同"已实测（2026-09-22，判定中性）**：全文
+> **"取与不取 PASS/FAIL 完全相同"已实测（判定中性）**：全文
 > `replay.py --l2-direct --freeze-time` 重放 `reports/2026-09-21-1`（51 case），逐 case 比对
 > `report.json` 的 `cases[*].result` 与 `overall` ⇒ **一致 51 / 不一致 0 / 缺失 0**。
 > 结构性旁证：51 份归档里**只有 1 个 case 含 mem 项**（`i3c_i2c_switch_test_case_switch_core`，
 > 11 项里 1 项）且它本就 FAIL ⇒ 按 §6.2.4 **G10**「mem 项不得判 PASS」，**移除 mem 不可能翻转任何 verdict**。
 
-**PC 快照调用范围（★ 2026-09-22，G-PCSNAP-1）**
+**PC 快照调用范围（G-PCSNAP-1）**
 
-`common/acquire.py::capture_pc_snapshot()` **已不在批量路径调用**（2026-09-22 用户裁定，
+`common/acquire.py::capture_pc_snapshot()` **已不在批量路径调用**（用户裁定，
 见上条原则）—— **是设计上不做，不是修顺序**。函数本体保留，**供人工 / 调试按需调用**
 （怎么人工抓 + 两条约束见 `qsh-debug` §6）。
 
-- **DS 1025 不支持并发 gdb 客户端（实测，2026-09-22）**：旧 gdb（`test.sh -r`，`RUN_TIMEOUT=0`
+- **DS 1025 不支持并发 gdb 客户端（实测）**：旧 gdb（`test.sh -r`，`RUN_TIMEOUT=0`
   下活到 `case_timeout`）仍在 `continue` 时，新 gdb 连接即报
   `Remote communication error. Target disconnected: error while writing: No such file or directory.`
   + `No stack.` ⇒ 拿到的是错误串、**不是现场**。实测 A/B（唯一变量 = 旧 gdb 是否 kill）：
@@ -1196,7 +1196,7 @@ A1 的离线重放靠**猴补丁工程模块上的 L1 名字**（`mod.run_case` 
 rtc_set_get_roundtrip: (g.tm_mday not equal to s.tm_mday)`。
 **判定要求**：断言必须用**带值对比的 zassert 宏**（`zassert_equal` / `zassert_within` / `zassert_mem_equal` / `zassert_false` 等），使失败文本含期望/实际值（`ret:1 != -EINVAL` 类），**禁止**只写"data mismatch"这类无信息文本；串口缺项时内存兜底 reason 为 glue 统计文本（`ztest fail_count=%u`，§6.1.5）。
 
-#### 6.5.6 独立预期（机器可读 `expect` 块，G-C 落地，★ 2026-09-21）
+#### 6.5.6 独立预期（机器可读 `expect` 块，G-C 落地）
 
 **解决什么**：逐字节比对只证"输出**没变**"，不证"输出**仍对**"（新旧代码犯同一个错时比对必然通过）。
 本节定义"仍对"的**独立证据源**：每个测试项从 `projects/<proj>/tests/COVERAGE.md` 末尾的
@@ -1336,13 +1336,13 @@ python common/expect_check.py --audit --json                             # 机�
 
 | 模式 | cpu1 | cpu2 | 操作 |
 |---|---|---|---|
-| **XIP 标准组合（默认 XIP 场景）** | flash `0x08000000`（XIP 变体构建，XIP 执行 + boot 引导） | flash `0x08100000`（**标准 2os 构建的 RAM 固件**，由 cpu1 boot 搬运启动） | cpu1 用 `@2os_cpu1_xip` 构建、cpu2 用 `@2os` 构建；两个 bin 一次会话烧进 flash（KNOWN_ISSUES #14），`--reset-and-run` 复位后 cpu1 XIP boot 统一引导。<br>⚠️ **2026-10-23 实测更正**：`@2os_xip/lsqsh/cpu1` 实际是 **RAM 执行**（其 overlay 未改 `zephyr,flash`）；真 XIP 的 cpu1 target 是 `@2os_cpu1_xip/lsqsh/cpu1`（`.text @0x08010120`）。`@2os/lsqsh/cpu1_xip` 不是合法 target。 |
+| **XIP 标准组合（默认 XIP 场景）** | flash `0x08000000`（XIP 变体构建，XIP 执行 + boot 引导） | flash `0x08100000`（**标准 2os 构建的 RAM 固件**，由 cpu1 boot 搬运启动） | cpu1 用 `@2os_cpu1_xip` 构建、cpu2 用 `@2os` 构建；两个 bin 一次会话烧进 flash（KNOWN_ISSUES #14），`--reset-and-run` 复位后 cpu1 XIP boot 统一引导。<br>⚠️ **实测更正**：`@2os_xip/lsqsh/cpu1` 实际是 **RAM 执行**（其 overlay 未改 `zephyr,flash`）；真 XIP 的 cpu1 target 是 `@2os_cpu1_xip/lsqsh/cpu1`（`.text @0x08010120`）。`@2os/lsqsh/cpu1_xip` 不是合法 target。 |
 | 全 RAM（单核或双核，默认测试） | RAM（`load` ELF@0x100c0000） | RAM（`restore bin@0x10000000`） | 不烧 flash，直接 CKLink GDB load（现有两遍烧录法） |
 
 要点：
 - **没有"一个核烧 flash、另一个核 GDB load RAM"的混合模式**：涉及 XIP 就全烧 flash（cpu2 烧的是标准 2os 构建的 RAM 固件 bin，§6.7.4）；纯 RAM 才走 CKLink
 - **cpu2 的标准 2os 构建也会产出 `zephyr_flash_*.bin`**（flash 段镜像），烧录就用它，不是 zephyr.bin
-- **★ 2os bootrom 只引导 cpu1 —— 烧进 flash ≠ 会自动起（2026-09-20，G-HW5-4）**：cpu2 镜像须**先
+- **★ 2os bootrom 只引导 cpu1 —— 烧进 flash ≠ 会自动起（G-HW5-4）**：cpu2 镜像须**先
   staging 进 RAM**（GDB `restore` 或 cpu1 的 boot 搬运代码）。cpu1 build 若
   `# CONFIG_CPU2_IMAGE_HEADER is not set`，`boot_cpu2()` 只 `app_cpu_dereset_by_addr(
   CONFIG_CPU2_BOOT_ADDR)`、**不搬运镜像** ⇒ cpu2 RAM 里是上次残留（GDB 读 `0x10000000` 的
@@ -1351,7 +1351,7 @@ python common/expect_check.py --audit --json                             # 机�
   （KNOWN_ISSUES #102 / qsh-debug `ref-flash-variants.md` §2）。
 - **1os 只有 cpu1**：1os_xip 固化只烧 `0x08000000`；2os XIP 标准组合才需要 cpu1+cpu2 两个区
 - 固化前确认：本 case 是否涉及 XIP → 涉及则列出**全部核**的构建变体与 flash 地址并一次会话烧录；纯 RAM 则照常 GDB。地址写进 test.sh 头注释与运行记录，避免"以为在跑 flash 镜像其实跑的是 RAM 旧镜像"
-- **多核调试通道（★ 2026-09-21）**：DebugServer 为 **cpu2 另开 GDB 端口 `1026`**（cpu1 = 1025），
+- **多核调试通道**：DebugServer 为 **cpu2 另开 GDB 端口 `1026`**（cpu1 = 1025），
   `target remote 127.0.0.1:1026` 可对 cpu2 下断点 / 看现场（前提：DS 启动时 cpu2 已脱离复位 ——
   **让 1026 出现 = 先跑起 cpu2 → 重启 DebugServer 让调试器重枚举核（软件动作，可自动化；非物理操作），配方为用户提供，见 `qsh-debug` §6**）。
   **凡碰过 1026，下一次批跑前必须重启 DebugServer**（该访问把 cpu2 留在 halted ⇒ 后续 cpu2 侧全不运行）。
@@ -1372,7 +1372,7 @@ west build -p auto -b lsqsh_evb@2os_cpu1_xip/lsqsh/cpu1 -d build_xip_cpu1 .
 west build -p auto -b lsqsh_evb@2os/lsqsh/cpu2 -d build_cpu2 .
 ```
 
-- XIP board 名（2026-10-23 实测更正）：
+- XIP board 名（实测更正）：
   - cpu1 / 1os：`lsqsh_evb@1os_xip/lsqsh/cpu1`
   - **cpu1 / 2os：`lsqsh_evb@2os_cpu1_xip/lsqsh/cpu1`**（`@2os_xip/lsqsh/cpu1` 是 RAM，不是 XIP）
   - cpu2 / 2os：`lsqsh_evb@2os_xip/lsqsh/cpu2`（其 overlay 已改 `zephyr,flash` 到 XIP 分区）
@@ -1446,8 +1446,8 @@ python tests/scripts/dbg_run.py --xip --bins ... --no-reset-run --gdb-reset
 7. 汇总总表（见 §6.8.4）
 ```
 
-> **`--dry-run` 不能替代哨兵审计（★ 2026-09-18）**：`run_all.py --dry-run` 在 `main()` 的 `args.dry_run` 处即 `return 0`（`:425`），而 `audit_stale_elves()` 在 `_run_all()` 内（`:495`，**全片擦除之后**）⇒ **`--dry-run` 看不到哨兵清单**。想核旧镜像哨兵只能实际跑 run_all（含全片擦除）或直接 `import` 调 `audit_stale_elves(read_cases())`（§6.4.5 / KNOWN_ISSUES #88）。
-> **⚠ 且 `audit_stale_elves()` 只据"哨兵符号是否存在"判新旧**（★ 2026-09-20，G-FAMFILL-1）：**"含哨兵但源码已改"的陈旧 ELF 不在它清单内**，会被 `--skip-build` 静默复用 ⇒ 假 FAIL / 假 PASS。核产物新鲜度须比对 build mtime vs 源 mtime，不能只数符号（KNOWN_ISSUES #88 姊妹形态 / §6.2.2）。
+> **`--dry-run` 不能替代哨兵审计**：`run_all.py --dry-run` 在 `main()` 的 `args.dry_run` 处即 `return 0`（`:425`），而 `audit_stale_elves()` 在 `_run_all()` 内（`:495`，**全片擦除之后**）⇒ **`--dry-run` 看不到哨兵清单**。想核旧镜像哨兵只能实际跑 run_all（含全片擦除）或直接 `import` 调 `audit_stale_elves(read_cases())`（§6.4.5 / KNOWN_ISSUES #88）。
+> **⚠ 且 `audit_stale_elves()` 只据"哨兵符号是否存在"判新旧**（G-FAMFILL-1）：**"含哨兵但源码已改"的陈旧 ELF 不在它清单内**，会被 `--skip-build` 静默复用 ⇒ 假 FAIL / 假 PASS。核产物新鲜度须比对 build mtime vs 源 mtime，不能只数符号（KNOWN_ISSUES #88 姊妹形态 / §6.2.2）。
 
 **STRATEGY_DEBUG（单项调试）**
 ```text
@@ -1596,7 +1596,7 @@ else:
   新建 state
 ```
 
-### 6.9 固件测试日志标准（统一 token 契约 + 双核单出口，★ 2026-09-20 A3）
+### 6.9 固件测试日志标准（统一 token 契约 + 双核单出口，A3）
 
 **用户裁定**：固件日志「**全部统一**」；双核中不适合输出 token 的一核可**经 mbox 把结果送另一核，
 由单核统一输出**；**测试结果必须以 token 为判断标准**，读 mem 只用于驱动调试。
@@ -1739,7 +1739,7 @@ struct rlog_frame {
 5. `rtc_ls_test` 私有 parser 是否收敛到 `parse_ztest`（属 A2/L2 域，本任务未动）。
 6. `i3c_i2c_switch_test` 是否启用单出口（建议暂不启用）。
 
-#### 6.9.8 落地登记（B2，2026-09-20）：文法统一 + 严格单出口
+#### 6.9.8 落地登记（B2）：文法统一 + 严格单出口
 
 **§6.9.7 的未验证项已实测确认以下两条**（其余各条状态见下表）：
 
@@ -1752,7 +1752,7 @@ struct rlog_frame {
 
 | 落点 | 改动 | 证据 |
 |---|---|---|
-| `common/ztest_report.py` | `_NATIVE_RESULT_RE` / `_NATIVE_INFO_RE` 前缀从硬编码改**登记白名单** `NATIVE_PREFIXES = (I3C_I2C_TEST, RTC_TEST, MBOX_TEST)` | 314 份真/合成归档 A/B：差异**只有** `RTC_TEST` 行被新认领，零丢失、其余逐字不变（`scripts/ab_prefix.py`，2026-09-24 由 `tmp/b2/` 迁入） |
+| `common/ztest_report.py` | `_NATIVE_RESULT_RE` / `_NATIVE_INFO_RE` 前缀从硬编码改**登记白名单** `NATIVE_PREFIXES = (I3C_I2C_TEST, RTC_TEST, MBOX_TEST)` | 314 份真/合成归档 A/B：差异**只有** `RTC_TEST` 行被新认领，零丢失、其余逐字不变（`scripts/ab_prefix.py`，由 `tmp/b2/` 迁入） |
 | `projects/rtc_ls_test/cpu1_rtc_test` | `main.c` 首行 `zt_init("TGT")`；`CMakeLists.txt` 补编 `common/ztest_glue.c`（该工程原先**刻意不编**，故为全仓最后一个无 `ZT_BOOT` 者） | 上板 15/15 PASS，归档出现 `ZT_BOOT TGT` |
 | `projects/mbox_test` | 逐项改走 D2 结果 token `MBOX_TEST:<core>:(PASS\|FAIL):<name>[:<明细>]`；收尾去冒号；observe/guard 留在 INFO 类别；`tests/run_test.py` 同步 | 上板 `case_mbox_basic` 5/5、`case_mbox_invalid` 7/7（observe/guard 正常呈现） |
 
@@ -1776,7 +1776,7 @@ struct rlog_frame {
 2. **`mbox_test` 的报告模板例外保持不动**（§6.4.2）。
 3. **已知危害**：主核的 `printk`（转发）与 deferred log 线程在 UART 上非原子交错，偶发把紧邻 token 的 ANSI 转义**截断**，`ANSI_RE` 会连带吞掉 token 首字母（实测 `\x1b[1;3I3C_I2C_TEST:…` ⇒ 吃掉 `I`）。该 CTRL 项由 §6.4.3 内存兜底补齐（判定不变），但 `src` 由 `token` 变 `mem`。彻底修需控制台级互斥（超出本步写域）。
 
-### 6.10 L1 补丁契约与 INFO kv 解析（B1，2026-09-20）
+### 6.10 L1 补丁契约与 INFO kv 解析（B1）
 
 #### 6.10.1 离线重放的补丁目标 = `common/acquire.py` 的**模块全局名**
 
@@ -1787,7 +1787,7 @@ struct rlog_frame {
 之后，23 份薄壳只剩 `acquire.<策略>(spec)`，`mod.run_case` 之类的名字**已不存在**。
 
 * **失效模式**：补丁打空 ⇒ 重放**静默落到真硬件**（占板子 / 起 DebugServer）。
-* **⚠️ 已知实例（2026-09-24，本节的判据不能只靠自检）**：屏蔽名单**漏收 `ensure_debugserver_alive`**
+* **⚠️ 已知实例（本节的判据不能只靠自检）**：屏蔽名单**漏收 `ensure_debugserver_alive`**
   ⇒ **PORTS_DICT 族 11 个工程**的离线重放会**真探 1025 / 可能拉起 DebugServer**。
   **教训**：判据必须**枚举 `acquire` 的全部硬件入口**（可对照 `scripts/audit_patch_targets.py` 的
   "补丁目标必须是既有全局名"），**不能拿"自检 PASS"当"补丁打严了"** —— `scripts/guard_demo.py` 的
@@ -1797,8 +1797,8 @@ struct rlog_frame {
   未预期触达 ⇒ **抛异常中止整批**（不静默跳过）。
 * **判据**：`scripts/guard_demo.py`（逐策略：本策略入口=替身、其余 4 个采集入口=绊线；
   烧录/构建/起 gdb/起 test.sh/开串口/pyserial 全部拦截）；`scripts/audit_patch_targets.py`
-  （补丁目标必须都是 `acquire` 的**既有**全局名）。**两者均于 2026-09-24 由 `tmp/b1/` 迁入 `scripts/`。**
-  > ⚠️ **自检 PASS ≠ 隔离网无洞（2026-09-24）**：`guard_demo.py` 的 `FORBIDDEN` 是**手写 7 条**，
+  （补丁目标必须都是 `acquire` 的**既有**全局名）。**两者均于 由 `tmp/b1/` 迁入 `scripts/`。**
+  > ⚠️ **自检 PASS ≠ 隔离网无洞**：`guard_demo.py` 的 `FORBIDDEN` 是**手写 7 条**，
   > **不会自动收编后来新加的入口** —— 实测漏了 `ensure_debugserver_alive`（见 §6.10.1 失效模式注
   > 与 `OPEN_ITEMS` **O-40**）。判据要**枚举 `acquire` 的全部硬件入口**，别把"自检过了"当成"补丁打严了"。
   > **推论（通用）**：**文件头自述两个方向都不可信** —— 可能**夸大**（`tmp/a2/hw_cmp.py` 自述"抽样上板"，
@@ -1815,7 +1815,7 @@ INFO 值串的分隔符**同时**容忍逗号与空白（`rtc_ls` 用逗号；`i
 * 唯一实现：`common/ztest_report.parse_kv`。`common/expect_check.expand_kv` 已收敛到它
   （禁止再留第二套规则）。
 * 判定/渲染是 L2 路径 ⇒ 改动须按 §6.4.9 用真归档重放验证：**只有原本被吞掉的键新出现**，
-  其余零变化（证据：`scripts/kv_before_after.py` —— 2026-09-24 由 `tmp/b1/` 迁入、其输入数据
+  其余零变化（证据：`scripts/kv_before_after.py` —— 由 `tmp/b1/` 迁入、其输入数据
   `scripts/io_probe_run1_uart.txt` 同步迁入；另一处证据 `tmp/b1/io_probe_ab.py` **未迁且已不可用** ——
   它依赖的工程 `projects/io_probe_test/` **已被删除**，跑起来即 `FileNotFoundError`（**记载保留、不删**；
   该结论以上一个脚本为准））。
@@ -1825,7 +1825,7 @@ INFO 值串的分隔符**同时**容忍逗号与空白（`rtc_ls` 用逗号；`i
   按 `mbedtls_test/src/ecc_test.c::ecdsa_curve_once(ztest_name, …)` 的既有写法，
   把名字作为参数传入、在 `ZTEST` 处写字面量。
 
-### 6.11 B2-fix：管道/转义/新鲜度/烧录窗口（2026-09-20）
+### 6.11 B2-fix：管道/转义/新鲜度/烧录窗口
 
 #### 6.11.1 stdout=PIPE 必须从 Popen 那刻起持续排空（同族第 4 处）
 
@@ -1844,7 +1844,7 @@ KNOWN_ISSUES #101）。已排空清单（`ast` 全仓扫描，`common/**` + `reg
 * **可执行防线**（防第 5 处）：`scripts/scan_pipes.py` —— 扫出所有
   `stdout=PIPE` 且所在函数内**没有**任何 `.stdout` / `.communicate` 用法的调用点，
   非零退出视为缺陷（**退出码 = LIVE 缺陷处数**）。新增任何 `Popen` 后跑一次即可。
-  > **2026-09-24 已迁入 `scripts/`**（原 `tmp/b2fix/scan_pipes.py`）—— 此前"`tmp/` 一旦被清理，
+  > **已迁入 `scripts/`**（原 `tmp/b2fix/scan_pipes.py`）—— 此前"`tmp/` 一旦被清理，
   > 这条**必做防线**会**静默消失**"。迁移只改根目录推导（`parents[2]` → `parents[1]`），
   > **新旧输出逐字一致**（98 文件 / 73 个 `stdout=PIPE` 调用点 / 0 处 LIVE，rc 均为 0）。
   > `--all` 语义不变（仍列 `tests/tmp/` 的非 live 遗留）。
@@ -1907,7 +1907,7 @@ controller bin restore）实测 **17～50s** 才落地 ⇒ "烧录正常但慢"�
 > 实测：修前端到端 2/3（`i3c_dualcore_test` 假 FAIL），修后 3/3。
 > 实现见 `common/acquire.py` 的 d3 reader。
 
-> ⚠️ **第三条同族陷阱：首条 stdout 之前不得有慢操作**（★ 2026-09-21，O-24）。
+> ⚠️ **第三条同族陷阱：首条 stdout 之前不得有慢操作**（O-24）。
 > `_LoadWatch` 的进度信号是 `proc_lines` 增长，而 `load_and_run` 在打出第一行加载横幅
 > **之前**还会跑一次产物新鲜度扫描（`scripts/test_common.sh::warn_if_build_stale`）。
 > 该扫描耗时且**不产出 stdout** ⇒ 窗口自 spawn 起算却始终"零输出" ⇒ 同样判 `load_fail`，
@@ -1924,7 +1924,7 @@ controller bin restore）实测 **17～50s** 才落地 ⇒ "烧录正常但慢"�
 > 排查提示：本族三条陷阱（drain 未排空 / 按行读漏 `\r` / 首条 stdout 前有慢操作）
 > **症状完全一致**，定位时须逐条验，不能只看串口表现。
 
-#### 6.11.5 单出口适用范围（§6.9.3 补充裁定，2026-09-20）
+#### 6.11.5 单出口适用范围（§6.9.3 补充裁定）
 
 `mbox_test` **接受排除**（被测对象就是 mbox，用被测通道传结果 = 自我污染，技术硬阻塞）。
 `i3c_dualcore_test` / `i2c_pure_test` / `app_iwdg_cpu2_test` **可行性评估结论：不需
@@ -1939,7 +1939,7 @@ controller bin restore）实测 **17～50s** 才落地 ⇒ "烧录正常但慢"�
 实测的"收尾一次性 ~14 帧"负载不同，`RLOG_RETRY_MS=2 × 200` 的背压是否够**须上板实测**。
 建议先在 `i2c_pure_test`（1 项、无高速时序）试点。
 
-#### 6.11.6 严格单出口推到 **ztest 型从核**（B2-impl，2026-09-20 落地）
+#### 6.11.6 严格单出口推到 **ztest 型从核**（B2-impl，落地）
 
 §6.11.5 的可行性结论已实施：`i2c_pure_test`（试点）/ `app_iwdg_cpu2_test` /
 `i3c_dualcore_test` 三者的 TGT 核**不再往自己的串口打 token**，逐项证据经 RLOG
@@ -1969,7 +1969,7 @@ controller bin restore）实测 **17～50s** 才落地 ⇒ "烧录正常但慢"�
    另外 `tx_send` 现在**行首换行也剥掉**：ztest 的断言行走
    `PRINT_DATA("\n    Assertion failed at …")`，行首换行若留着，中继的信封只加在
    第一段上，第二段（真正的断言文本）会掉出分拣范围而留在主核归档里。
-   > **⚠ 2026-09-23 补记（G-TRI-3）：抬高必须逐个工程做，适用面扩大后漏抬的工程已在截断。**
+   > **⚠ 补记（G-TRI-3）：抬高必须逐个工程做，适用面扩大后漏抬的工程已在截断。**
    > 上述"长长的两个工程"= `i3c_dualcore_test` / `app_iwdg_cpu2_test`（全仓**仅**这两个工程的各核
    > CMakeLists 定义了 `RLOG_TEXT_MAX=118`）；而 **`i3c_i2c_switch_test`（命令通道型，由 `43b232e` 起单出口）
    > 与 `i2c_pure_test`（ztest 型，§6.11.6 起单出口）两者都启用了单出口、却仍跑默认 54B**，
@@ -2002,7 +2002,7 @@ DONE、或 `rlog_lost() != 0` ⇒ 显式判负（`SECONDARY_SILENT` / `SECONDARY
 
 **背压（先测后改，§6.11.5 的第一风险）**：从核侧的发送重试/阻塞由
 `rlog_stat_tx_*` 全局符号量化（GDB 直读，不依赖调试信息，见
-`scripts/read_rlog_stats.py`（2026-09-24 由 `tmp/b2impl/` 迁入））。**实测无阻塞**：试点 `i2c_pure_test` 单次上电
+`scripts/read_rlog_stats.py`（由 `tmp/b2impl/` 迁入））。**实测无阻塞**：试点 `i2c_pure_test` 单次上电
 `tx_lines=9, retries=0, max_retry=0, max_block_ms=0, lost=0`，主核接收环高水位
 4/24（环 24 行）。结构性解释：主核 RX ISR 把帧从 mbox FIFO（8 深）搬进环
 （24 行）⇒ 从核要连发 >32 帧且主核线程不 drain 才可能被压住；ztest 的逐项输出

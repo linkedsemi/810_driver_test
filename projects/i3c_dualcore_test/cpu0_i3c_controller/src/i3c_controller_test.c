@@ -757,6 +757,108 @@ ZTEST(i3c,ibi)
 }
 #endif /* I3C_TEST_EN_IBI */
 
+#if I3C_TEST_EN_IBI_STOP_NO_CB
+/*
+ * ibi_stop_no_cb：驱动 STOP 分支改为"IBI/HJ 终态 STOP 不上抛 stop_cb"。
+ * target 侧探针：raise_ibi() 发起 IBI 前武装 stop_cb 隔离探针；IBI 终态
+ * STOP 若被误上抛，stop_cb 会记 seen=1。本项触发一次 IBI，再读回探针值，
+ * 断言必须为 0（IBI STOP 未走 stop_cb）。
+ *
+ * 时序注意：SET_READ_LEN 是一笔普通写，其 STOP 正常上抛 stop_cb。若放在
+ * "武装探针之后、读探针之前"，它的 STOP 会被误记成 seen=1。故读长度在
+ * 触发 IBI 之前下发，确保武装之后到读探针之间没有其它普通写 STOP。
+ */
+ZTEST(i3c,ibi_stop_no_cb)
+{
+	uint8_t rd = 0xFF;
+
+	if (!ctrl_test_begin(I3C_TEST_IBI_STOP_NO_CB)) {
+		ctrl_test_end();
+		return;
+	}
+
+	/* 确保 INTR IBI 事件使能（ccc_basic 的 DISEC 可能已关） */
+	struct i3c_ccc_events ibi_evt = { .events = I3C_CCC_EVT_INTR };
+	int en_ret = i3c_ccc_do_events_set(target_desc, true, &ibi_evt);
+	CTRL_EXPECT(en_ret == 0, "ENEC INTR failed: %d", en_ret);
+
+	/* 读长度先下发（该普通写的 STOP 在武装探针之前完成） */
+	int ret = ctrl_set_read_len(1);
+	CTRL_EXPECT(ret == 0, "set read len failed: %d", ret);
+
+	/* 触发 target 发起 IBI；target 在 raise_ibi() 内武装探针 */
+	ibi_received = false;
+	ibi_payload_len = 0;
+	ret = ctrl_send_cmd((const uint8_t[]){ CMD_TRIGGER_IBI }, 1);
+	CTRL_EXPECT(ret == 0, "IBI trigger failed: %d", ret);
+	k_sleep(K_MSEC(30));
+	CTRL_EXPECT(ibi_received, "IBI not received");
+
+	/* 读探针：写 {Q,0}，target 回填上次 STOP 是否走 stop_cb，再读 1 字节。
+	 * 该写自身的 STOP 已在 read 子命令 handler 里清 armed，不计入。 */
+	ret = ctrl_send_cmd((const uint8_t[]){ CMD_STOP_PROBE, 0 }, 2);
+	CTRL_EXPECT(ret == 0, "stop probe read cmd failed: %d", ret);
+	k_sleep(K_MSEC(1));	/* 等 target stop_cb 完成 TX FIFO 预填 */
+
+	size_t actual = 0;
+	ret = i3c_read_actual(target_desc, &rd, 1, &actual);
+	CTRL_EXPECT(ret == 0, "probe read failed: %d", ret);
+	CTRL_EXPECT(actual == 1, "probe read actual %zu != 1", actual);
+	ZT_INFO("ibi_stop_no_cb", "probe=%u", rd);
+	/* 用 CTRL_EXPECT（而非直接 zassert_equal）：断言失败后仍发 'E'，
+	 * 让 target 侧 validate/SUMMARY 也跑出来（双核同名判定），最终由
+	 * ctrl_test_end 的 zassert_false 统一收口。 */
+	CTRL_EXPECT(rd == 0,
+		    "IBI STOP reached target stop_cb (probe=%u, expected 0)", rd);
+
+	ctrl_test_end();
+}
+#endif /* I3C_TEST_EN_IBI_STOP_NO_CB */
+
+#if I3C_TEST_EN_NORMAL_STOP_CB
+/*
+ * normal_stop_cb：普通私有传输的 STOP 仍必须上抛 target stop_cb（不被
+ * IBI 隔离逻辑误伤）。先写 {Q,1} 武装探针，让这笔写自己的 STOP 触发
+ * stop_cb；再写 {Q,0} 读回探针值，断言为 1。
+ */
+ZTEST(i3c,normal_stop_cb)
+{
+	uint8_t rd = 0xFF;
+
+	if (!ctrl_test_begin(I3C_TEST_NORMAL_STOP_CB)) {
+		ctrl_test_end();
+		return;
+	}
+
+	/* 让就绪 IBI 的终态 STOP 在 target 侧处理完（清 EVDET），再发 arm 写，
+	 * 避免两者 STOP 合并被误分类成 ibi_done。 */
+	k_sleep(K_MSEC(2));
+
+	/* 武装探针：本次写的 STOP（普通私有传输）应触发 stop_cb → seen=1 */
+	int ret = ctrl_send_cmd((const uint8_t[]){ CMD_STOP_PROBE, 1 }, 2);
+	CTRL_EXPECT(ret == 0, "stop probe arm cmd failed: %d", ret);
+	k_sleep(K_MSEC(2));	/* 让该写 STOP / stop_cb 落地 */
+
+	ret = ctrl_set_read_len(1);
+	CTRL_EXPECT(ret == 0, "set read len failed: %d", ret);
+
+	ret = ctrl_send_cmd((const uint8_t[]){ CMD_STOP_PROBE, 0 }, 2);
+	CTRL_EXPECT(ret == 0, "stop probe read cmd failed: %d", ret);
+	k_sleep(K_MSEC(1));	/* 等 target stop_cb 完成 TX FIFO 预填 */
+
+	size_t actual = 0;
+	ret = i3c_read_actual(target_desc, &rd, 1, &actual);
+	CTRL_EXPECT(ret == 0, "probe read failed: %d", ret);
+	CTRL_EXPECT(actual == 1, "probe read actual %zu != 1", actual);
+	ZT_INFO("normal_stop_cb", "probe=%u", rd);
+	CTRL_EXPECT(rd == 1,
+		    "normal STOP did not reach target stop_cb (probe=%u, expected 1)",
+		    rd);
+
+	ctrl_test_end();
+}
+#endif /* I3C_TEST_EN_NORMAL_STOP_CB */
+
 #if I3C_TEST_EN_HOT_JOIN
 ZTEST(i3c,hot_join)
 {
@@ -1676,7 +1778,7 @@ void test_main(void)
 	 * 信号，只能由 controller 收尾时经总线通知。
 	 *
 	 * 时序论证（Task 8 Critical 1）：必须放在 zt_run_all() 返回之后——
-	 * 此时 35 项 ZTEST 已全部断言完（ztest KERNEL main 在 test_main()
+	 * 此时 36 项 ZTEST 已全部断言完（ztest KERNEL main 在 test_main()
 	 * 返回后才打印 PROJECT EXECUTION，故本命令严格晚于全部测试项）；
 	 * 绝不能放 ZTEST_SUITE after 钩子（本树 after 是 per-test 钩子，
 	 * ztest.c:708-710，会提前/多发 → target 端伪失败）。

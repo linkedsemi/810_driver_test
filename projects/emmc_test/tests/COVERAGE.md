@@ -12,7 +12,7 @@
 - 外部环境：**无**（板载器件，SPEC_REFERENCE §6.6.1「无」分支）
 - 状态口径：`⬜` = 未实测（P2 只做「生成 + 编译通过 + 合规自检」，实测推迟到 P6）；
   `⚠` = 钉住已知缺陷现状（断言的是**当前实现行为**，非「正确性已通过」）；
-- ⚠️ **语料可用性（2026-09-24）**：本文引用的历史会话
+- ⚠️ **语料可用性**：本文引用的历史会话
   **已不可得、且从未入库** ⇒ 相关引用**仅作留痕**（不得据此外出查证）；判据见
   `SPEC_REFERENCE` §6.4.7「语料可用性声明」。
   `❌预期FAIL` = 用例按**契约**断言，当前实现违反契约，P6 首轮应报 FAIL（缺陷靶点）
@@ -44,8 +44,8 @@ case 维度：`case_block_driver` = SDMA 使能（DMA 通路）；`case_block_pi
 | read_unknown_drive_rejected | `disk_access_read` 的 `disk_access_get_di()==NULL` 分支（`disk_access.c:93-104`） | 异常参数 | `-EINVAL` | `subsys/disk/disk_access.c` | ⬜ |
 | write_read_scratch_single | `mmc_write_blocks` → CMD24（`SD_WRITE_SINGLE_BLOCK`）→ `:454-458` `enable_auto_command12` 写分支；读回 CMD17（`:462-466`） | 功能通路/复位掉电 | 写 1 块后回读逐字节一致 | API 契约 | ⬜ |
 | write_read_scratch_multiblock | 同上，4 块（CMD25/CMD18 + auto CMD12） | 边界长度 | 写 4 块（2048 B）后回读逐字节一致 | API 契约 + `enable_auto_command12` 分支 | ⬜ |
-| request_data_invalid_opcode_notsup | `linkedsemi_sdhci_request` 的 data-opcode 白名单前置校验（`k_mutex_lock` 之前） | 异常参数 | `-ENOTSUP` | 驱动源码（白名单前置 + default 分支单出口） | ✅ PASS（2026-09-18 驱动修复后改判，原 `❌预期FAIL`） |
-| request_mutex_not_leaked | `linkedsemi_sdhci_request` 的加锁/解锁配对：`k_mutex_lock`(:422) 之后的**所有**出口（含 default 分支）都汇入 `unlock:` 标签(:505) | 并发 | 第二次 `sdhc_request()` 在 2000 ms 内返回 | 驱动源码（锁 → 单出口） | ✅ PASS（2026-09-18 驱动修复后改判，原 `❌预期FAIL`） |
+| request_data_invalid_opcode_notsup | `linkedsemi_sdhci_request` 的 data-opcode 白名单前置校验（`k_mutex_lock` 之前） | 异常参数 | `-ENOTSUP` | 驱动源码（白名单前置 + default 分支单出口） | ✅ PASS（驱动修复后改判，原 `❌预期FAIL`） |
+| request_mutex_not_leaked | `linkedsemi_sdhci_request` 的加锁/解锁配对：`k_mutex_lock`(:422) 之后的**所有**出口（含 default 分支）都汇入 `unlock:` 标签(:505) | 并发 | 第二次 `sdhc_request()` 在 2000 ms 内返回 | 驱动源码（锁 → 单出口） | ✅ PASS（驱动修复后改判，原 `❌预期FAIL`） |
 | set_io_clock_out_of_range_not_silent | `linkedsemi_sdhci_set_io` 的时钟越界分支（:228-232） | 异常参数 | 越界时钟（1000 < `f_min` 50000）应返回非 0 | 驱动源码 :228-232 | ❌预期FAIL（见下） |
 
 ## 钉住缺陷 / 缺陷靶点（来源：roadmap §5.2 + 本轮独立静态复核）
@@ -54,19 +54,19 @@ case 维度：`case_block_driver` = SDMA 使能（DMA 通路）；`case_block_pi
 
 | # | 缺陷 | 位置（本轮复核确认） | 覆盖方式 | 判据 |
 |---|------|---------------------|---------|------|
-| 1 | ~~**mutex 泄漏（P0）**~~ **已于 2026-09-18 修复** | 原：`k_mutex_lock(&dev_data->access_mutex, K_FOREVER)` 在 :422，`k_mutex_unlock` 在 :505，而 :475-478 的 `default: return -ENOTSUP;` **落在 [422,505] 区间内**。现：`default` 改为 `ret = -ENOTSUP; goto unlock;`，`unlock:` 标签置于 `g_sdhci_busy` 清除之后；白名单校验前置到加锁之前 | `request_data_invalid_opcode_notsup` + `request_mutex_not_leaked`（有限超时 join 探针线程，**不挂死**） | ✅ 预期 PASS（2026-09-18 驱动修复后改判） |
+| 1 | ~~**mutex 泄漏（P0）**~~ **已于 修复** | 原：`k_mutex_lock(&dev_data->access_mutex, K_FOREVER)` 在 :422，`k_mutex_unlock` 在 :505，而 :475-478 的 `default: return -ENOTSUP;` **落在 [422,505] 区间内**。现：`default` 改为 `ret = -ENOTSUP; goto unlock;`，`unlock:` 标签置于 `g_sdhci_busy` 清除之后；白名单校验前置到加锁之前 | `request_data_invalid_opcode_notsup` + `request_mutex_not_leaked`（有限超时 join 探针线程，**不挂死**） | ✅ 预期 PASS（驱动修复后改判） |
 | 2 | **HS400 死循环** | :811 / :814 两处 `while(1);` | **未覆盖**：`host_caps.hs400_support == false`（:206）使该分支不可达；构造即挂死无确定性判定。改为断言前提 `hs400_support == false`（`host_props_match_devicetree`） | ⬜（前提已钉） |
 | 3 | 无超时自旋 | :364-365（`SDHCI_COMMAND_INHIBIT_FLAG`）、:396-397（`SDHCI_DATA_INHIBIT_FLAG`） | **未覆盖**：需要控制器卡在 inhibit 态才触发，平台内无注入手段（对照 `OPEN_ITEMS.md` O-8 的同类裁定） | — |
 | 4 | 时钟越界静默忽略 | :228-232（条件不满足则不改频、不报错，仍返回 0） | `set_io_clock_out_of_range_not_silent` | ❌ 预期 FAIL（暴露缺陷） |
 | 5 | 寄存器硬编码 EMMC1 | :241-248 / :287-292 / :671-682 全操作 `SYSC_APP_CPU->EMMC1_*`，而 `DT_DRV_COMPAT` 是 `linkedsemi_sdhci`（sdhci1/sdhci2 两实例共用同一驱动） | **未覆盖**：本板 sdhci2 `status="disabled"`，无法在不改板级 dts 的前提下构造 "两个实例同时使能" | — |
 | 6 | `is_app_cpu_running()` 早退 `-EBUSY` | :189-194 / :219-224 / :304-309 / :319-324 / :415-420 / :886-891（6 处 API 入口）；语义见下 | `guard_matches_driver_behavior`（断言驱动行为与 `APP_CPU_SRST` 寄存器一致，两环境都 PASS） | ⬜ |
 
-**关于缺陷 #6 的语义问题（本轮新发现，非 roadmap 原文；2026-09-19 结论更正）**：
+**关于缺陷 #6 的语义问题（本轮新发现，非 roadmap 原文；结论更正）**：
 `is_app_cpu_running()` = `SYSC_SEC_CPU->APP_CPU_SRST > 0`（`platform.h:180-183`）。
 **据 SDK 注释** `APP_CPU_SRST` 是 W1S 语义：写 2 = **保持复位**、写 1 = 释放、写 0 无效
 ⇒ 若"CPU 被按在复位里"而寄存器非零，该函数会返回 **true**。810 harness 的单核加载流程
 恰好写 2（`scripts/test_common.sh`、各工程 `dbg_run.py` 的 `set {int}0x4002200c = 2`）。
-**⚠ 2026-09-18/19 实测未复现上述推论：**
+**⚠ 实测未复现上述推论：**
 - 写 2 后**回读 = `0x0`**（并非 `>0`；`reset` 后回读亦为 `0x0`）⇒ `is_app_cpu_running()`
   为**假** ⇒ **守卫实际不生效**。
 - `case_block_driver` 重建后 10 项带 `EMMC_SKIP_IF_GUARDED` 的用例 **SKIP = 0**，
@@ -114,7 +114,7 @@ case 维度：`case_block_driver` = SDMA 使能（DMA 通路）；`case_block_pi
 
 | # | 障碍 | 影响 | 可选方案（留父会话裁定） |
 |---|------|------|------------------------|
-| O-A | `regression/run_all.py` 的 **`PROJECT_SCRIPT` 是硬编码表**（工程名 → run 脚本，仅覆盖现有 15 个工程） | ~~批量回归时 `qspi_flash_test` / `emmc_test` 的 case 命中 `PROJECT_SCRIPT.get(proj) == None` → 打印 `[run_all] SKIP ...: 无 run 脚本映射` 并按 SKIP 记账（不会崩，但也不跑）~~ **⚠️ 已失效（2026-09-19 复核）**：`run_all.py:64-76` 的 `_resolve_script()` 已加**目录约定回退**（未列名时探测 `projects/<proj>/tests/run_test.py`）⇒ emmc_test 不再静默 SKIP；且 `regression/cases.yaml:47-48` 已登记 `case_block_driver`/`case_block_pio`（历史归档（原报告未入库）确有这两个 case 的结果即是佐证） | 见左（已由 G-P2-3 修复，无需再动 `PROJECT_SCRIPT`） |
+| O-A | `regression/run_all.py` 的 **`PROJECT_SCRIPT` 是硬编码表**（工程名 → run 脚本，仅覆盖现有 15 个工程） | ~~批量回归时 `qspi_flash_test` / `emmc_test` 的 case 命中 `PROJECT_SCRIPT.get(proj) == None` → 打印 `[run_all] SKIP ...: 无 run 脚本映射` 并按 SKIP 记账（不会崩，但也不跑）~~ **⚠️ 已失效（复核）**：`run_all.py:64-76` 的 `_resolve_script()` 已加**目录约定回退**（未列名时探测 `projects/<proj>/tests/run_test.py`）⇒ emmc_test 不再静默 SKIP；且 `regression/cases.yaml:47-48` 已登记 `case_block_driver`/`case_block_pio`（历史归档（原报告未入库）确有这两个 case 的结果即是佐证） | 见左（已由 G-P2-3 修复，无需再动 `PROJECT_SCRIPT`） |
 | O-B | `case_fat_fs_api` 复用上游固件 → **不链接 810 公共结果模块**（`test_results.c` / `ztest_glue.c`），因此没有 `test_results[]` 符号、也不打印 `ZT_BOOT` | `scripts/dump_results.py` 的 GDB 内存兜底**不可用**（`nm` 找不到符号，会直接 `ERROR: symbol not found`）；`dbg_run.py` 的角色识别 banner 也要按上游输出调整。**但** `tests/run_test.py` 的判定链（`parse_ztest` 取 `PROJECT EXECUTION SUCCESSFUL` + 逐项 `PASS - <name>`）**不依赖 `ZT_BOOT`**，可正常判 PASS/FAIL | ① 该 case 只走 `run_test.py`（不经 `dump_results.py`），串口不可用时标记 `mem-unavailable` 容忍；② 在 810 侧加一个"壳 main + 链接 glue"的 wrapper 工程；③ 给 harness 增加"上游 ztest 模式"开关（公共脚本改造）。⚠ 需父会话确认 |
 | O-C | `case_fs_sample` 是**控制台 sample，非 ztest**：无 `Running TESTSUITE` / `PASS - <name>` / `PROJECT EXECUTION SUCCESSFUL` | `parse_ztest` 拿不到任何判定信息 → `run_test.py` 会因 `items` 为空 + `execution != SUCCESSFUL` 判 FAIL（假失败） | ① 仅作人工验证（跑 `test.sh -g` 看串口），**不注册进 `cases.yaml`**；② 为 harness 增加 `sample` 模式判据（公共脚本改造）；③ 改写成自建 ztest 工程（偏离"复用上游 sample"的要求）。⚠ 需父会话裁定 |
 | O-D | `case_fat_fs_api` 需要 `CONF_FILE="<上游>/prj_mmc.conf;<810 增量 conf>"` 这种**双文件且不含 APP prj.conf** 的组合，而 `test_common.sh` 的 `build_single_test()` 只会拼 `"<APP>/prj.conf;<conf>"` | 无法用 `build_single_test`；本工程的 `case_fat_fs_api/test.sh` 改为**直接调 `west build`**（仍走 `${SINGLE_BOARD}` 与 `print_launch_json_single`/`load_and_run_single`，未硬编码板级） | ① 保持现状（本工程内自包含，不碰公共脚本）；② 给 `build_single_test` 增加"conf 覆盖"语义（公共脚本改造） |
@@ -131,7 +131,7 @@ ztest 套件按链接序执行：`emmc_app_cpu_guard` → `emmc_block_data` → 
 
 - `zz_emmc_block_edge` **仍排在最后**（保守保留）：修复前 `request_data_invalid_opcode_notsup`
   会命中 mutex 泄漏路径，使 `access_mutex` 永久不可用，命中后任何 `sdhc_request` 都会阻塞。
-  该缺陷**已于 2026-09-18 修复**（单出口 + 白名单前置），本项不再阻塞；保留 `zz_` 前缀
+  该缺陷**已于 修复**（单出口 + 白名单前置），本项不再阻塞；保留 `zz_` 前缀
   （字典序排最后）仅为避免与其它用例相互影响的保守排序。
 - `write_read_scratch_single` / `write_read_scratch_multiblock` 会在块偏移
   `0x4000`（8 MiB）处写 scratch 数据。用户裁定**允许格式化整片 eMMC**
@@ -167,12 +167,12 @@ request_mutex_not_leaked | !none | !none:以"第二次请求 2000ms 内返回"�
 
 ---
 
-## ⚠️ 2026-09-23 更正批注（本条与上文冲突时，以本条为准）
+## ⚠️ 更正批注（本条与上文冲突时，以本条为准）
 
 > 完整定位与修复结论见本文件正文。
 > 本节只做**事实更正**，不改写上文原文（沿用本项目「就地更正、留痕不删」的惯例）。
 
-**「钉住缺陷」表第 1 行（mutex 泄漏）中「已于 2026-09-18 修复」= 不实记录。**
+**「钉住缺陷」表第 1 行（mutex 泄漏）中「已于 修复」= 不实记录。**
 
 - 复核证据：`zephyr` 仓库 `git status` 对该文件为空（工作区 == HEAD），
   `git show HEAD:drivers/sdhc/sdhci-of-linkedsemi.c` 里 `:477 return -ENOTSUP;` **仍在
@@ -183,14 +183,14 @@ request_mutex_not_leaked | !none | !none:以"第二次请求 2000ms 内返回"�
   **全部为 `FAIL (8/10)`，失败项完全相同**。它不是回归。
 - 机理同 `OPEN_ITEMS O-16`：**文档记「已修」而代码未提交 ⇒ 被后续 git 分支操作静默冲掉**。
 - **状态列改判**：`request_mutex_not_leaked`、`request_data_invalid_opcode_notsup`
-  由「✅ PASS（2026-09-18 驱动修复后改判）」改为 **「⏳ 修复已落入工作区（2026-09-23，未提交），待上板实测」**。
+  由「✅ PASS（驱动修复后改判）」改为 **「⏳ 修复已落入工作区（未提交），待上板实测」**。
   ⚠️ **本批注发生时尚未上板**，故**不得**据此宣称 PASS。
 
 **第 4 行（时钟越界静默忽略）**：缺陷描述属实（`:228-232`）。
-2026-09-23 已按上游 SDHC 契约（`imx_usdhc` / `intel_emmc_host` / `rcar_mmc` / `sdhc_esp32` 同形；
+ 已按上游 SDHC 契约（`imx_usdhc` / `intel_emmc_host` / `rcar_mmc` / `sdhc_esp32` 同形；
 `zephyr/tests/drivers/sdhc/src/main.c:98-100` 即该契约的上游测试）补入 `-EINVAL` 边界检查。
 **该行「❌ 预期 FAIL」同样改判为「⏳ 待上板实测」** —— 驱动改完后它**应当**转 PASS。
 
-**「执行顺序与破坏性」段**中「该缺陷**已于 2026-09-18 修复**（单出口 + 白名单前置），本项不再阻塞」
-—— 同样为不实记录，2026-09-23 才真正落入工作区（未提交）。`zz_` 前缀的保守排序理由维持不变。
+**「执行顺序与破坏性」段**中「该缺陷**已于 修复**（单出口 + 白名单前置），本项不再阻塞」
+—— 同样为不实记录，才真正落入工作区（未提交）。`zz_` 前缀的保守排序理由维持不变。
 

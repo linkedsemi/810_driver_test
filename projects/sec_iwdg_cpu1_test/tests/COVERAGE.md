@@ -5,7 +5,7 @@
 > （外加 `pmu_iwdg` 第二实例）。两套 suite 名成对：
 > `sec_iwdg` / `sec_iwdg_boundary` ↔ `app_iwdg` / `app_iwdg_quick` 等。
 > 工程目录 `projects/sec_iwdg_cpu1_test/`、固件目录 `cpu1_sec_iwdg_test/`
-> （2026-10-29 由 `wdt_test/`、`cpu1_wdt_test/` 改名；源文件名 `wdt_test.c` 等
+> （由 `wdt_test/`、`cpu1_wdt_test/` 改名；源文件名 `wdt_test.c` 等
 > 与 `LOG_MODULE_REGISTER(wdt_test)` 保持原样，避免动用例与日志解析）。
 >
 > 被测驱动：`zephyr/drivers/watchdog/wdt_iwdg_ls.c`（`linkedsemi,ls-watchdog`）。
@@ -17,7 +17,7 @@
 >
 > 状态列口径：`✅ 待实测` = 用例已实现且编译通过，P6 首次实机回归后对表；
 > `⬜ 未覆盖` = 本驱动路径当前无用例触及（**未验证**，非"判断不会发生"）；
-> `⚠` = 已有用例但断言薄弱（2026-09-18 F1 波补齐后本节已无此类项；口径保留备用）。
+> `⚠` = 已有用例但断言薄弱（F1 波补齐后本节已无此类项；口径保留备用）。
 
 ## 1. 用例清单与运行方式
 
@@ -75,12 +75,12 @@
 
 > `IWDT_LOAD` 通过 `DT_REG_ADDR(DT_NODELABEL(sec_iwdg)) + 0x0` 读回：驱动
 > `install_timeout` 只写不读，API 层无法取得换算结果，故该项为白盒断言
-> （2026-09-18 起 `case_non_destructive` 的 `wdt_test.c` 亦用同一手法回读
+> （起 `case_non_destructive` 的 `wdt_test.c` 亦用同一手法回读
 > `IWDT_LOAD` / `IWDT_CTRL`，见 §4）。
 > `test_setup_without_timeout_enotsup` 亦直接写 `IWDT_LOAD/CTRL` 复现"未安装超时"
 > 前置态，使该项与套件内其它用例的执行顺序解耦。
 >
-> **换算语义（`wdt_iwdg_ls.c:43-51`，2026-09-18 修复后）**
+> **换算语义（`wdt_iwdg_ls.c:43-51`，修复后）**
 >
 > ```c
 > uint64_t ticks = (uint64_t)timeout_ms * frequency / 1000;
@@ -106,7 +106,7 @@
 > ⚠ **历史沿革（已作废的旧表述）**：修复前 `timeout_ms * frequency` 是两个
 > `uint32_t` 先在 **32 位内回绕**、再赋给 `uint64_t`，饱和判据恒假（死分支），
 > 实测值为 `4294934 / 0 / 4294934`。该缺陷（`wdt_iwdg_ls.c:45` 缺 `(uint64_t)` 提升）
-> **已于 2026-09-18 修复**，本节 3 个饱和区用例同步改判为 64 位语义；
+> **已于 修复**，本节 3 个饱和区用例同步改判为 64 位语义；
 > 旧描述里的"死代码 / 不可达 / 未修 / 32 位回绕周期 131072 ms"**一并作废**。
 
 ### 2.3 复位路径（破坏性 case，单独运行）
@@ -159,14 +159,14 @@ Phase 2 只负责让状态回到可跑 Phase 0。
 | `app_iwdg_reset`（cpu2 侧 app_iwdg 复位并上报 `APP_IWDT_HART_RESET`） | 结构性 | `app_iwdg` 的复位原因由 **cpu2** 侧 `reset_reason_init()` 的 `SYSC_APP_PER` 分支产生，cpu1 读不到。要做需给本工程新增 `cpu2_*` 固件目录 → 工程分型由**单核变双核**（SPEC_REFERENCE §6.1.10），与既有 `case_non_destructive` 的 1os 分型（不得修改）冲突 | 用户裁定是否允许本工程转双核（现由 `app_iwdg_cpu2_test` 覆盖，不重复造） |
 | `app_iwdg` 的 `HAL_IWDG_IS_MATCH` / 生命周期 | 未覆盖 | 同上：`app_iwdg` 由 `lsqsh_evb_cpu2.dts` 使能，cpu1 板级未使能；从 cpu1 跨核操作 cpu2 外设属自造用法，未验证 | 同上的双核裁定 |
 | `iwdt_ls_isr` 回调分支（`data->callback != NULL` 时调用回调） | 平台无法确定性判定 | 驱动 `setup` 恒置 `IWDT_RST_EN=1`，超时必走复位而非仅中断；回调是否在复位前被触发属硬件行为，无硬件无法确认。写死断言 = 假断言 | P6 实机 + 示波器/GDB 观测 |
-| ~~`iwdt_calculate_load` 的 **饱和分支**（`ticks > UINT32_MAX`）~~ | ~~源码可证不可达~~ **已覆盖** | 2026-09-18 驱动修复为 64 位乘法后，该分支**可达**，由 `test_load_ticks_saturation_boundary` / `test_load_ticks_uint32_max_timeout` 覆盖（见 §2.2） | 无（已闭环） |
+| ~~`iwdt_calculate_load` 的 **饱和分支**（`ticks > UINT32_MAX`）~~ | ~~源码可证不可达~~ **已覆盖** | 驱动修复为 64 位乘法后，该分支**可达**，由 `test_load_ticks_saturation_boundary` / `test_load_ticks_uint32_max_timeout` 覆盖（见 §2.2） | 无（已闭环） |
 | `iwdt_calculate_load` 的换算主体（未饱和区 + 饱和区） | — | 已全覆盖（1 / 1000 / 131071999 / 131072000 / 0xFFFFFFFF ms） | — |
 | `iwdt_init` `quick_enable` 分支（`quick_timeout_ms == 0` → -EINVAL；正常 quick 启动） | 未覆盖（**本工程内**） | 板级 dts 未设 `quick-enable`，且既有 `prj.conf` 不得修改（"只增不改"），本批不引入新配置。**已由新开的独立工程 `app_iwdg_cpu2_test` 在 cpu2 侧覆盖**（`case_quick_enable` / `case_quick_invalid`，本案新增工程） | 无需在本工程内做 |
 | `iwdt_init` `CONFIG_WDT_DISABLE_AT_BOOT` 分支 | 未覆盖 | 既有 `prj.conf` 为 `=n`（不得修改）；改配置会影响既有 case | 单独 case + 自有 conf |
 | `reset_reason_consistency`（独立 case：自造复位源校验上报一致性） | 无确定性判据 | 与 §2.3 两条破坏性 case 的复位原因断言重叠；独立 case 需自造复位源（`sys_reboot`），其映射到的枚举值（`SOFT_FULL_RESET` vs `SOFT_HART_RESET`）在无硬件条件下无法确认 | P6 实机确认映射后再决定是否立项 |
 | 其余非看门狗复位原因枚举（PWR/SOFT/CPU/EXT/EMUL） | 未覆盖 | 不属 WDT 驱动职责范围；本工程只测看门狗触发的复位 | — |
 
-## 4. `case_non_destructive` 的断言强化（2026-09-18 F1 波，已修）
+## 4. `case_non_destructive` 的断言强化（F1 波，已修）
 
 > 背景：测试有效性审计发现 `case_non_destructive` 有 3 项"**不可能 FAIL**"的空壳
 > （零断言或丢弃结果）。一个永远 PASS 的用例比没有更糟 —— 它给人虚假的安全感。

@@ -1,4 +1,4 @@
-# I3C 传输路径错误处理与计数缺陷修复汇总（2026-08-24）
+# I3C 传输路径错误处理与计数缺陷修复汇总
 
 > 由 6 个新增主机临界测试（read_underrun/nack_bad_addr/back_to_back 等）暴露并驱动修复。
 > 全部修复在 `zephyr/drivers/i3c/i3c_linkedsemi.c`。验证：6 case × 23 项双核双 PASS。
@@ -50,7 +50,7 @@
   RXFNE||RXCOUNT 有界排空（irq_lock 与 ISR 互斥）→ 在读消息落账。
   ③`ls_i3c_drain_rx_fifo` 加越界防护（超出 len 的字节丢弃不计数）。
 
-### 4.5 isr_tx 给读消息填 TX FIFO（multi_msg_4 测试暴露，2026-08-25）
+### 4.5 isr_tx 给读消息填 TX FIFO（multi_msg_4 测试暴露）
 
 - **现象**：4 段复合帧（W+R8+W+R8）中，第二个写段发出了垃圾字节 0xAA
   （而非 0xA5），第一个读段数据整体错位。

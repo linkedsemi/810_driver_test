@@ -1,6 +1,6 @@
 # mbedtls SM4 硬件加速包装层吞掉 HAL 错误码 根因与修复
 
-> 定位闭环：2026-09-16。现象：4 个 mbedtls case 同时 FAIL，且**唯一失败项都是**
+> 定位闭环：。现象：4 个 mbedtls case 同时 FAIL，且**唯一失败项都是**
 > `sm4_bad_params`。修复后 4 个 case 全 PASS，并在后续**全量回归的正常流程中独立确认**
 > （非定向复跑），全量 29/29 PASS。
 

@@ -1,6 +1,6 @@
 # DW DMA 块长掩码变体漏划 + TFR 未解除屏蔽致状态机不复位 根因与修复
 
-> 定位闭环：2026-09-16。现象：`dma_test/tests/case_destructive`（套件 `dma_destructive`）
+> 定位闭环：。现象：`dma_test/tests/case_destructive`（套件 `dma_destructive`）
 > 稳定 3/6 FAIL。修复后 6/6 PASS（连跑两次一致），`case_default` 4/4 无回归，
 > 全量回归 29/29 PASS 确认。
 >

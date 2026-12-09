@@ -1,6 +1,6 @@
 # SPI DW RDSR/WREN 字宽缺陷（spi_flash 写失败根因）
 
-- **日期**：2026-10-27
+- **日期**：
 - **状态**：已在本地修复（**未提交**）
 - **文件**：`zephyr/drivers/spi/spi_dw.c`
 - **函数**：`spi_dw_wip_only()`、`spi_dw_wait_wip_and_wren()`
@@ -58,7 +58,7 @@ cfg_single.operation |= (8U << SPI_WORD_SIZE_SHIFT);
 - `810_driver_test/wsl_environment/wsl_new/logs/gdb_load_20261028_100650.log`
 - `810_driver_test/wsl_environment/wsl_new/logs/gdb_load_20261028_104625.log`
 
-> **证据缺口说明**：修复前参考样 `FAIL malloc verify len=36 ret=-5` 是 2026-10-27
+> **证据缺口说明**：修复前参考样 `FAIL malloc verify len=36 ret=-5` 是 
 > 的现场串口观察，当时未单独归档该次日志（串口日志随后被新一轮运行覆盖）；
 > 修复后的 24/24 PASS 有归档日志；参考样 len=36 通过为现场观察，未单独归档。
 > 若需逐字节证据链，可临时回退本修复、重建参考样并复跑 len=36 归档。

@@ -1,6 +1,6 @@
 # I3C write_read 16/17/32 读段差 1/1/15 字节根因与修复
 
-> 定位闭环：2026-08-24。现象：`write_read_1/15` PASS，`write_read_16/17/32` FAIL
+> 定位闭环：。现象：`write_read_1/15` PASS，`write_read_16/17/32` FAIL
 > （controller "read actual 0"——读不足，`num_xfer` 保持 0）。修复后 5/5 双核双 PASS。
 
 ## 现象
