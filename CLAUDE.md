@@ -8,6 +8,14 @@
 > **强制 Skill 调用**：硬件/调试问题 → 先 Read `qsh-debug/SKILL.md`；测试问题 → `qsh-test-run`；
 > 工程生成 → `qsh-test-gen`；调试方法论 → `embedded-debug`。禁止自行摸索。
 
+> **知识文档位置**：本工程的知识文档统一在
+> [`810_driver_test/.claude/knowledge/`](.claude/knowledge/)
+> （入口 [`.claude/knowledge/index.md`](.claude/knowledge/index.md)），包含
+> `KNOWN_ISSUES` / `OPEN_ITEMS` / `SPEC_REFERENCE` / `FRAMEWORK_MAP` / `HARDWARE_SETUP` /
+> `DEFECT_ANALYSIS_2026-09-17` / `TRIAGE_*`。
+> 从工作区根 `D:\zephyr4_0` 层的会话（非 810 子目录里的 agent）访问时，路径为
+> `810_driver_test/.claude/knowledge/`。
+
 ## 1. 硬件环境
 
 **板卡**：`lsqsh_evb@2os`（双核 AMP）
@@ -112,6 +120,7 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | 主题 | 文档 | 何时查阅 |
 |------|------|---------|
 | **工程集门面** | [`README.md`](README.md) | 工程清单 + 外部接线登记 + 构建/运行命令（人读） |
+| **知识包入口** | [`.claude/knowledge/index.md`](.claude/knowledge/index.md) | 技能/文档关联入口（含全部知识文档，根目录已不再放这些文件） |
 | **未决项台账** | [`OPEN_ITEMS.md`](.claude/knowledge/OPEN_ITEMS.md) | **开工前先看**：待拍板/待验证项；每轮回复末尾须附其未决清单 |
 | 硬件接线/环境配置 | [`HARDWARE_SETUP.md`](.claude/knowledge/HARDWARE_SETUP.md) | 初次搭建（硬件环境唯一源） |
 | **固件规范完整版** | [`SPEC_REFERENCE.md`](.claude/knowledge/SPEC_REFERENCE.md) | **编写/修改固件时必读** |
