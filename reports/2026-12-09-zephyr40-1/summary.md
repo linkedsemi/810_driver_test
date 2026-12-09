@@ -78,6 +78,6 @@
 | [sec_iwdg_cpu1_test_case_non_destructive](sec_iwdg_cpu1_test_case_non_destructive/sec_iwdg_cpu1_test_report.md) | PASS | 5/5 |
 | [spi_spif_test_case_default](spi_spif_test_case_default/spi_spif_test_report.md) | PASS | 54/54 |
 | [spid_test_case_default](spid_test_case_default/spid_test_report.md) | PASS | 10/10 |
-| [trng_test_case_default](trng_test_case_default/trng_test_report.md) | PASS | 23/23 |
+| [trng_test_case_default](trng_test_case_default/trng_test_report.md) | PASS | 24/24 |
 
 **共 77 个测试，通过 77 个，失败 0 个**
