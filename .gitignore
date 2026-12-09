@@ -124,3 +124,7 @@ integrated/
 
 # itest-sync 工具本地三方合并状态（baseline/state），不共享
 .itest-sync/
+
+# .claude 本地临时区（skills 随仓库分发入库；tmp_work/work-flow 不入库）
+.claude/tmp_work/
+.claude/work-flow/

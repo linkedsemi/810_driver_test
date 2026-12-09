@@ -118,5 +118,13 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | 已知坑完整清单 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | 遇到问题时 |
 | **框架分层索引** | [`FRAMEWORK_MAP.md`](FRAMEWORK_MAP.md) | 改框架前查"改哪层要验什么" |
 | Supervisor agent | `.claude/agents/runner.md` | 理解路由逻辑 |
-| Skill 清单 | `../.claude/TOOLS_AND_SKILLS.md` | 需要特定 skill |
-| 文档规范 | `.claude/DOC_EDIT_RULES.md` | 编辑 CLAUDE.md/skill 前必读 |
+| Skill 清单 | `.claude/skills/`（本仓内置 qsh + core 技能） | 需要特定 skill |
+| 文档规范 | `.claude/skills/doc-writing/references/writing-spec.md` | 写文档/改文档前必读 |
+
+## 7. 临时产物与目录纪律（用户裁定）
+
+- **构建 / 运行 / 调试的临时产物一律放 `tmp_work/`**（本工程 `.claude/tmp_work/` 或当前
+  target 的 `.claude/tmp_work/`）；不得落在工程根、`apps/`、`projects/` 等目录。
+- **不允许自动新建目录**（工程根 / 仓库根 / 工作区根）；确需新目录先说明用途并征得用户同意。
+- `.claude/skills/`、`.claude/agents/` 是随仓库分发的技能/子代理副本（可入库）；
+  `.claude/tmp_work/`、`.claude/work-flow/` 是本机临时区，不入库。
