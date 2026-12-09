@@ -14,7 +14,7 @@
 - cpu1 = target (uart1), cpu2 = controller (uart5)
 - 接线：I3C5 ↔ I3C6 跨核对连；CKLink 连 JTAG
 
-**串口**：非固化，需动态识别（MCP2200=cpu2, CH342=cpu1）。详见 [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md)。
+**串口**：非固化，需动态识别（MCP2200=cpu2, CH342=cpu1）。详见 [`HARDWARE_SETUP.md`](.claude/knowledge/HARDWARE_SETUP.md)。
 
 ## 2. 测试工程
 
@@ -60,7 +60,7 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 
 ## 4. 核心规范速查（必读）
 
-> 完整规范见 [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md)。
+> 完整规范见 [`SPEC_REFERENCE.md`](.claude/knowledge/SPEC_REFERENCE.md)。
 
 ### 4.1 固件编写
 
@@ -87,8 +87,8 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | 规则 | 说明 |
 |------|------|
 | **结果判定** | 单核=全项 PASS + SUCCESSFUL；双核=同名项双核 PASS |
-| **判定细节** | ⚠️ 各族口径**不完全相同**（23 份 `run_test.py` 分 **7 个**判定家族）。**改判定前先看 [SPEC_REFERENCE §6.2.4 判定规则总表（冻结）](SPEC_REFERENCE.md#624-判定规则总表冻结2026-09-18)** —— 那是唯一真源，含各族规则 + 「明确不做」清单 |
-| **改哪一层要验什么** | 框架已分层（L3 编排 / L1 采集 / L0 契约 / L2 处理）。**改前先看 [FRAMEWORK_MAP.md](FRAMEWORK_MAP.md)** —— 它给出"改哪层只需离线重放、改哪层必须上板"的判据 |
+| **判定细节** | ⚠️ 各族口径**不完全相同**（23 份 `run_test.py` 分 **7 个**判定家族）。**改判定前先看 [SPEC_REFERENCE §6.2.4 判定规则总表（冻结）](.claude/knowledge/SPEC_REFERENCE.md#624-判定规则总表冻结2026-09-18)** —— 那是唯一真源，含各族规则 + 「明确不做」清单 |
+| **改哪一层要验什么** | 框架已分层（L3 编排 / L1 采集 / L0 契约 / L2 处理）。**改前先看 [FRAMEWORK_MAP.md](.claude/knowledge/FRAMEWORK_MAP.md)** —— 它给出"改哪层只需离线重放、改哪层必须上板"的判据 |
 | **串口无输出兜底** | `python scripts/dump_results.py --json` GDB 读内存。⚠️ 兜底有**独立性门**：`mem_state==ok` **且** 串口见 `ZT_BOOT`，缺一则 mem 项被剔除（防读到上一轮 RAM 残留） |
 | **log 门禁** | load 后几秒内无输出直接判失败 |
 
@@ -105,18 +105,18 @@ python scripts/dbg_run.py --case case_<name> --timeout 35  # 单 case 调试
 | **合并 set 里 peer 组全塌**：`i3c_*` 0/35、pinmux `peer refused I2C mode`、`peer otbn` `rc=-28`、`fifo full, channel: 9` | ① 会话中做过**恢复性复位**（`--erase-only --reset-and-run` / GDB reset）⇒ cpu2 不消费 mbox；② 本 boot 的 `itest peer otbn` 没返回过 `rc=0`（`mode_thread` 被占）；③ 跑过 `iopmp`（固件要求它独占 boot） | 三条都**重烧两 bin** 再跑（单纯复位不够）；`iopmp` 排最后一组（KNOWN_ISSUES #137 · `qsh-test-run` §4.2/§5） |
 | **代理/委派操作（如 flash1 erase）延迟 11~18 s** | ztest 线程默认**协作式 -1 不可抢占**，与 system workqueue 同为 -1；长 CPU 侧计算（OTBN keygen/safegcd）不让出 ⇒ 委派 work 被饿死 | 吞吐/代理类测试设 `CONFIG_ZTEST_THREAD_PRIORITY=5`（可抢占）；可用 cpu1 空闲的 flash-only 用例对照（≈17.8 ms） |
 
-完整清单：[`KNOWN_ISSUES.md`](KNOWN_ISSUES.md)
+完整清单：[`KNOWN_ISSUES.md`](.claude/knowledge/KNOWN_ISSUES.md)
 
 ## 6. 文档索引
 
 | 主题 | 文档 | 何时查阅 |
 |------|------|---------|
 | **工程集门面** | [`README.md`](README.md) | 工程清单 + 外部接线登记 + 构建/运行命令（人读） |
-| **未决项台账** | [`OPEN_ITEMS.md`](OPEN_ITEMS.md) | **开工前先看**：待拍板/待验证项；每轮回复末尾须附其未决清单 |
-| 硬件接线/环境配置 | [`HARDWARE_SETUP.md`](HARDWARE_SETUP.md) | 初次搭建（硬件环境唯一源） |
-| **固件规范完整版** | [`SPEC_REFERENCE.md`](SPEC_REFERENCE.md) | **编写/修改固件时必读** |
-| 已知坑完整清单 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | 遇到问题时 |
-| **框架分层索引** | [`FRAMEWORK_MAP.md`](FRAMEWORK_MAP.md) | 改框架前查"改哪层要验什么" |
+| **未决项台账** | [`OPEN_ITEMS.md`](.claude/knowledge/OPEN_ITEMS.md) | **开工前先看**：待拍板/待验证项；每轮回复末尾须附其未决清单 |
+| 硬件接线/环境配置 | [`HARDWARE_SETUP.md`](.claude/knowledge/HARDWARE_SETUP.md) | 初次搭建（硬件环境唯一源） |
+| **固件规范完整版** | [`SPEC_REFERENCE.md`](.claude/knowledge/SPEC_REFERENCE.md) | **编写/修改固件时必读** |
+| 已知坑完整清单 | [`KNOWN_ISSUES.md`](.claude/knowledge/KNOWN_ISSUES.md) | 遇到问题时 |
+| **框架分层索引** | [`FRAMEWORK_MAP.md`](.claude/knowledge/FRAMEWORK_MAP.md) | 改框架前查"改哪层要验什么" |
 | Supervisor agent | `.claude/agents/runner.md` | 理解路由逻辑 |
 | Skill 清单 | `.claude/skills/`（本仓内置 qsh + core 技能） | 需要特定 skill |
 | 文档规范 | `.claude/skills/doc-writing/references/writing-spec.md` | 写文档/改文档前必读 |
