@@ -202,25 +202,25 @@
       "mb_s_256k": "10.8306"
     },
     "cpu1::aes128_cfb128": {
-      "mb_s_256k": "10.9473"
+      "mb_s_256k": "11.0483"
     },
     "cpu1::aes128_cfb128_dec": {
-      "mb_s_256k": "11.2682"
+      "mb_s_256k": "11.2687"
     },
     "cpu1::aes128_cfb8": {
-      "mb_s_256k": "0.6459"
+      "mb_s_256k": "0.6352"
     },
     "cpu1::aes128_cfb8_dec": {
-      "mb_s_256k": "0.6494"
+      "mb_s_256k": "0.6409"
     },
     "cpu1::aes128_ctr": {
       "mb_s_256k": "16.7804"
     },
     "cpu1::aes128_ecb": {
-      "mb_s_256k": "9.7695"
+      "mb_s_256k": "8.9116"
     },
     "cpu1::aes128_ecb_dec": {
-      "mb_s_256k": "8.2420"
+      "mb_s_256k": "7.6322"
     },
     "cpu1::aes128_ofb": {
       "mb_s_256k": "11.5112"
@@ -229,7 +229,7 @@
       "mb_s_256k": "9.9391"
     },
     "cpu1::aes128_xts_dec": {
-      "mb_s_256k": "8.3926"
+      "mb_s_256k": "8.3924"
     },
     "cpu1::aes256_cbc": {
       "mb_s_256k": "11.4508"
@@ -241,31 +241,31 @@
       "mb_s_256k": "8.8475"
     },
     "cpu1::aes256_cfb128_dec": {
-      "mb_s_256k": "8.9441"
+      "mb_s_256k": "8.9475"
     },
     "cpu1::aes256_cfb8": {
-      "mb_s_256k": "0.5295"
+      "mb_s_256k": "0.5302"
     },
     "cpu1::aes256_cfb8_dec": {
-      "mb_s_256k": "0.5269"
+      "mb_s_256k": "0.5274"
     },
     "cpu1::aes256_ctr": {
       "mb_s_256k": "13.4062"
     },
     "cpu1::aes256_ecb": {
-      "mb_s_256k": "8.1139"
+      "mb_s_256k": "7.5111"
     },
     "cpu1::aes256_ecb_dec": {
-      "mb_s_256k": "5.8853"
+      "mb_s_256k": "5.5618"
     },
     "cpu1::aes256_ofb": {
       "mb_s_256k": "9.1000"
     },
     "cpu1::aes256_xts": {
-      "mb_s_256k": "8.2503"
+      "mb_s_256k": "8.2604"
     },
     "cpu1::aes256_xts_dec": {
-      "mb_s_256k": "5.9651"
+      "mb_s_256k": "5.9695"
     },
     "cpu1::sm4_ctr": {
       "mb_s_256k": "20.8365"
@@ -277,85 +277,85 @@
       "mb_s_256k": "44.0208"
     },
     "cpu1::sm4_ecb_dec": {
-      "mb_s_256k": "44.0208"
+      "mb_s_256k": "44.0282"
     },
     "cpu1::sm4_gcm_dec": {
-      "mb_s_256k": "6.6517"
+      "mb_s_256k": "6.6478"
     },
     "cpu1::sm4_gcm_enc": {
-      "mb_s_256k": "6.6436"
+      "mb_s_256k": "6.6394"
     },
     "cpu1::sha256": {
-      "mb_s_step1k": "33.0406",
-      "mb_s_step2k": "48.1794",
-      "mb_s_step4k": "62.6389",
-      "mb_s_step8k": "61.0489",
-      "mb_s_step16k": "68.2844",
-      "mb_s_step32k": "72.5960",
-      "mb_s_step64k": "74.9411",
-      "mb_s_step128k": "76.0940",
-      "mb_s_step256k": "76.5384"
+      "mb_s_step1k": "31.8522",
+      "mb_s_step2k": "46.9961",
+      "mb_s_step4k": "61.6519",
+      "mb_s_step8k": "60.1800",
+      "mb_s_step16k": "67.5281",
+      "mb_s_step32k": "71.8991",
+      "mb_s_step64k": "74.3039",
+      "mb_s_step128k": "75.4806",
+      "mb_s_step256k": "75.9178"
     },
     "cpu1::sha256_unaligned": {
-      "mb_s_step1k": "12.7285",
-      "mb_s_step2k": "12.8044",
-      "mb_s_step4k": "12.8502",
-      "mb_s_step8k": "12.8957",
-      "mb_s_step16k": "12.9186",
-      "mb_s_step32k": "12.9301",
-      "mb_s_step64k": "12.9358",
-      "mb_s_step128k": "12.9384",
-      "mb_s_step256k": "12.9396"
+      "mb_s_step1k": "12.7508",
+      "mb_s_step2k": "12.8194",
+      "mb_s_step4k": "12.8628",
+      "mb_s_step8k": "12.9065",
+      "mb_s_step16k": "12.9281",
+      "mb_s_step32k": "12.9390",
+      "mb_s_step64k": "12.9447",
+      "mb_s_step128k": "12.9473",
+      "mb_s_step256k": "12.9486"
     },
     "cpu1::sha512": {
-      "mb_s_step1k": "67.4933",
-      "mb_s_step2k": "130.6800",
-      "mb_s_step4k": "200.5692",
-      "mb_s_step8k": "251.0958",
-      "mb_s_step16k": "287.4386",
-      "mb_s_step32k": "309.8629",
-      "mb_s_step64k": "322.0442",
-      "mb_s_step128k": "328.9134",
-      "mb_s_step256k": "332.2484"
+      "mb_s_step1k": "64.2667",
+      "mb_s_step2k": "123.8866",
+      "mb_s_step4k": "190.7889",
+      "mb_s_step8k": "243.4020",
+      "mb_s_step16k": "282.1787",
+      "mb_s_step32k": "306.6012",
+      "mb_s_step64k": "320.4694",
+      "mb_s_step128k": "328.0901",
+      "mb_s_step256k": "331.8278"
     },
     "cpu1::sha512_unaligned": {
-      "mb_s_step1k": "30.4182",
-      "mb_s_step2k": "30.9570",
-      "mb_s_step4k": "31.1928",
-      "mb_s_step8k": "31.3157",
-      "mb_s_step16k": "31.3719",
-      "mb_s_step32k": "31.4020",
-      "mb_s_step64k": "31.4171",
-      "mb_s_step128k": "31.4246",
-      "mb_s_step256k": "31.4284"
+      "mb_s_step1k": "30.2183",
+      "mb_s_step2k": "30.6386",
+      "mb_s_step4k": "30.8079",
+      "mb_s_step8k": "30.8841",
+      "mb_s_step16k": "30.9314",
+      "mb_s_step32k": "30.9461",
+      "mb_s_step64k": "30.9607",
+      "mb_s_step128k": "30.9643",
+      "mb_s_step256k": "30.9716"
     },
     "cpu1::sm3": {
-      "mb_s_step1k": "33.3347",
-      "mb_s_step2k": "48.4197",
-      "mb_s_step4k": "62.7739",
-      "mb_s_step8k": "61.0489",
-      "mb_s_step16k": "68.3022",
-      "mb_s_step32k": "72.5759",
-      "mb_s_step64k": "74.9411",
-      "mb_s_step128k": "76.0940",
-      "mb_s_step256k": "76.5384"
+      "mb_s_step1k": "32.1176",
+      "mb_s_step2k": "47.2076",
+      "mb_s_step4k": "61.8118",
+      "mb_s_step8k": "60.2768",
+      "mb_s_step16k": "67.5803",
+      "mb_s_step32k": "71.9583",
+      "mb_s_step64k": "74.3249",
+      "mb_s_step128k": "75.4806",
+      "mb_s_step256k": "75.9178"
     },
     "cpu1::sm3_unaligned": {
-      "mb_s_step1k": "12.7403",
-      "mb_s_step2k": "12.8100",
+      "mb_s_step1k": "12.7527",
+      "mb_s_step2k": "12.8200",
       "mb_s_step4k": "12.8533",
-      "mb_s_step8k": "12.8976",
-      "mb_s_step16k": "12.9192",
-      "mb_s_step32k": "12.9307",
-      "mb_s_step64k": "12.9256",
-      "mb_s_step128k": "12.9390",
-      "mb_s_step256k": "12.9403"
+      "mb_s_step8k": "12.9065",
+      "mb_s_step16k": "12.9281",
+      "mb_s_step32k": "12.9390",
+      "mb_s_step64k": "12.9447",
+      "mb_s_step128k": "12.9473",
+      "mb_s_step256k": "12.9486"
     },
     "cpu1::trng0_throughput": {
-      "mb_s_4k": "0.1212"
+      "mb_s_4k": "0.0203"
     },
     "cpu1::trng1_throughput": {
-      "mb_s_32k": "5.2818"
+      "mb_s_32k": "4.0524"
     }
   },
   "board": null

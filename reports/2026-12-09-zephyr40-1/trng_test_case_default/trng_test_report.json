@@ -3,7 +3,7 @@
   "case": "case_default",
   "board": "lsqsh_evb@1os/lsqsh/cpu1",
   "env": "tgt_uart=COM31, timeout=300s",
-  "timestamp": "2026-12-04T14:04:38",
+  "timestamp": "2026-12-09T17:11:46",
   "execution": "SUCCESSFUL",
   "mem_state": "unavailable",
   "mem_note": "内存兜底未执行（gdb/dump 失败、超时或符号解析失败）。",
@@ -14,7 +14,7 @@
     "apb_invalid_args": "PASS",
     "apb_isr_busywait": "PASS",
     "apb_large_1024": "PASS",
-    "apb_monobit_8k": "SKIP",
+    "apb_monobit_8k": "PASS",
     "apb_not_all_ff": "PASS",
     "apb_not_all_zero": "PASS",
     "apb_throughput": "PASS",
@@ -36,24 +36,24 @@
   },
   "infos": {
     "apb_monobit_8k": {
-      "ones": "42089",
-      "percent": "64.22"
+      "ones": "32724",
+      "percent": "49.93"
     },
     "apb_throughput": {
       "bytes": "4096",
-      "us": "32218",
-      "mb_s": "0.1271",
-      "kb_s": "127.13",
-      "mbps": "1.02"
+      "us": "201569",
+      "mb_s": "0.0203",
+      "kb_s": "20.32",
+      "mbps": "0.16"
     },
     "autocorr_8k": {
-      "max_abs_r": "0.00758",
-      "lag": "3",
+      "max_abs_r": "0.00484",
+      "lag": "5",
       "gate": "0.02344"
     },
     "block_freq_8k": {
       "blocks": "128",
-      "chi_square": "136.18",
+      "chi_square": "120.30",
       "lo": "32.0",
       "hi": "224.0"
     },
@@ -68,22 +68,22 @@
     },
     "long_seq_1m": {
       "bytes": "1048576",
-      "us": "299965",
-      "ones_pct": "50.003"
+      "us": "313825",
+      "ones_pct": "50.000"
     },
     "monobit_8k": {
-      "ones": "32593",
-      "percent": "49.73"
+      "ones": "32652",
+      "percent": "49.82"
     },
     "runs_8k": {
-      "runs": "32900",
-      "pi": "0.49599",
-      "z": "0.741"
+      "runs": "32733",
+      "pi": "0.50110",
+      "z": "0.192"
     },
     "throughput_64k": {
       "bytes": "65536",
-      "us": "13224",
-      "mbps": "39.65"
+      "us": "14054",
+      "mbps": "37.31"
     }
   },
   "reasons": {},
@@ -93,7 +93,7 @@
     "apb_invalid_args": "src=token",
     "apb_isr_busywait": "src=token",
     "apb_large_1024": "src=token",
-    "apb_monobit_8k": "src=token(skip)",
+    "apb_monobit_8k": "src=token",
     "apb_not_all_ff": "src=token",
     "apb_not_all_zero": "src=token",
     "apb_throughput": "src=token",

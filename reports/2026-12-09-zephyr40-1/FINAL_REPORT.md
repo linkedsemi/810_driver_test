@@ -1,7 +1,7 @@
 # 全工程回归报告（WSL）
 
-- 会话: `wsl_environment/reports/2026-12-03-zephyr40-1`
-- 日期: 2026-12-04 14:05:05
+- 会话: `wsl_environment/reports/2026-12-09-zephyr40-1`
+- 日期: 2026-12-09 17:35:12
 - 串口: TGT/安全核=COM31，CTRL/业务核=COM14
 - DebugServer: 172.24.48.1:1025
 
@@ -25,7 +25,7 @@
 | i2cf_test | case_default | PASS | 18/18 | [报告](i2cf_test_case_default/i2cf_test_report.md) [日志](logs/i2cf_test_case_default.log) |
 | i2cf_test | case_enum_matrix | PASS | 19/19 | [报告](i2cf_test_case_enum_matrix/i2cf_test_report.md) [日志](logs/i2cf_test_case_enum_matrix.log) |
 | i2cf_test | case_scan_burst | PASS | 19/19 | [报告](i2cf_test_case_scan_burst/i2cf_test_report.md) [日志](logs/i2cf_test_case_scan_burst.log) |
-| trng_test | case_default | PASS | 23/23 | [报告](trng_test_case_default/trng_test_report.md) [日志](logs/trng_test_case_default.log) |
+| trng_test | case_default | PASS | 24/24 | [报告](trng_test_case_default/trng_test_report.md) [日志](logs/trng_test_case_default.log) |
 | otbn_test | case_default | PASS | 52/52 | [报告](otbn_test_case_default/otbn_test_report.md) [日志](logs/otbn_test_case_default.log) |
 | otbn_keygen_test | case_default | PASS | 27/27 | [报告](otbn_keygen_test_case_default/otbn_keygen_report.md) [日志](logs/otbn_keygen_test_case_default.log) |
 | otbn_selftest | case_default | PASS | 30/30 | [报告](otbn_selftest_case_default/otbn_selftest_report.md) [日志](logs/otbn_selftest_case_default.log) |
