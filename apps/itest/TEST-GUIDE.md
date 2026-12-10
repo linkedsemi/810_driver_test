@@ -164,12 +164,12 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 
 ## 5. 当前测试组（driver_test / cpu1 侧视角）
 
-> **当前计数（构建定稿，`registration.json` 权威）**：cpu1 **30 套件 / 324 用例**（ROM
-> 642,816 B，RAM **208/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **71 套件 / 265 用例**
-> （ROM 364/412 KiB，RAM 288/348 KiB）。对 prot 余量：cpu1 248→**40**、cpu2 `ram_ro`
-> 376→12、`ram` 384→96 KiB。`crypto_api` 停用；cpu2 = `mbedtls_hw`(套件 `hash_hw`，7) +
-> `sm4_hw`(9)，cipher 29 暂缓。覆盖登记见 [COVERAGE.md](COVERAGE.md)，当轮明细见
-> [docs/releases/2026-11-27/](docs/releases/2026-11-27/)。
+> **当前计数（构建定稿，`registration.json` 权威，1.1.3）**：cpu1 **31 套件 / 335 用例**
+> （ROM 655,104 B，RAM **208/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **70 套件 / 254 用例**
+> （ROM 348/412 KiB，RAM 292/348 KiB）。`crypto_api` 停用；1.1.3 起 AES/SM4 硬件路径在 cpu1：
+> cpu1 `mbedtls`（cipher 20 个 AES 走硬件 AES ALT）+ `sm4_hw`(9)；cpu2 = `mbedtls_hw`(套件
+> `hash_hw`，7，hash-only)。覆盖登记见 [COVERAGE.md](COVERAGE.md)，当轮明细见
+> [docs/releases/2026-12-09/](docs/releases/2026-12-09/)。
 
 | 组（selection_id） | 内容 | 类 |
 |---|---|---|

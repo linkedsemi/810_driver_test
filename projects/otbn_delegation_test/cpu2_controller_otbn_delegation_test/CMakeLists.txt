@@ -38,6 +38,11 @@ elseif(OTBN_DELEG_SLOT)
     # TU so its s* link order is independent of the default t* matrix.
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot.c)
+elseif(OTBN_DELEG_PROXY_TIMEOUT)
+    # case_proxy_session_timeout (-DOTBN_DELEG_PROXY_TIMEOUT=1): client side of
+    # the proxy session-timeout test; own TU so its p* items stand alone.
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_proxy_timeout.c)
 else()
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_test.c)
@@ -119,4 +124,9 @@ endif()
 # test_main register slot 0 before ztest starts. Passed to BOTH cores.
 if(OTBN_DELEG_SLOT)
     target_compile_definitions(app PRIVATE OTBN_DELEG_SLOT=1)
+endif()
+# case_proxy_session_timeout (-DOTBN_DELEG_PROXY_TIMEOUT=1): see the cpu1
+# CMakeLists; the same flag selects the shared proxy-timeout TU on both cores.
+if(OTBN_DELEG_PROXY_TIMEOUT)
+    target_compile_definitions(app PRIVATE OTBN_DELEG_PROXY_TIMEOUT=1)
 endif()

@@ -15,7 +15,7 @@
 /*
  * 测试项全集（各 case 经 prj.conf 路由后子集编译，条件编译门控见各 .c）：
  *   hash   sha224_kat / sha256_kat / sha384_kat / sha512_kat / sm3_kat
- *   cipher aes128_cbc / sm4_ecb(SM4 HW) / sm4_cbc(SM4 HW)
+ *   （2026-12-09：cpu2 只保留 hash；cipher 源码/向量已删，AES/SM4 迁到 cpu1）
  *   ecc    p256_kat / p256_keygen / p384_keygen / sm2_keygen(SM2 curve)
  *   rsa    rsa2048_modexp / rsa2048_keygen
  */
@@ -37,9 +37,9 @@ enum mbedtls_test_item {
 	MT_T_COUNT
 };
 
-/* 确定性测试预期向量（§13.2：来源注释在各头文件内） */
+/* 确定性测试预期向量（§13.2：来源注释在各头文件内）
+ * 2026-12-09：cipher_vectors.h 已随 cipher 源码删除（AES/SM4 迁到 cpu1）。 */
 #include "hash_vectors.h"
-#include "cipher_vectors.h"
 #include "ecdsa_vectors.h"
 #include "rsa_vectors.h"
 

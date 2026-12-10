@@ -18,9 +18,10 @@ set(DRIVER_TEST_PACKS_cpu1
         iopmp_probe     # 跨核越权功能探针（cpu2 主动触发 IOPMP 错误，手动）
         app_iwdg_reset  # app_iwdg 复位核对（破坏性）
         uart            # 链路自检
-        mbedtls         # 2026-11-18 从 crypto_test 并入（OTBN ALT）
+        mbedtls         # 2026-11-18 从 crypto_test 并入（OTBN ALT + 硬件 AES ALT）
         otbn_selftest   # 2026-11-18 从 crypto_test 并入（mbedtls selftest）
         otbn_scheme     # 2026-11-27 从 projects/otbn_scheme_test 并入（ECDSA/SM2 scheme）
+        sm4_hw          # 2026-12-09 从 cpu2 迁入：SM4 硬件 ALT 功能面（9 例）
         )
 
 set(DRIVER_TEST_PACKS_cpu2
@@ -31,8 +32,8 @@ set(DRIVER_TEST_PACKS_cpu2
         dma
         spi_spif
         pwm
-        mbedtls_hw      # 2026-11-27 hash-only（SHA/SM3 硬件 ALT）；cipher 因 prot 376K 代码区暂缓，见包 suite.yaml
-        sm4_hw          # 2026-11-27 SM4 硬件 ALT 功能面（9 例）；cipher 全量的 ROM 不够，只保留 SM4
+        mbedtls_hw      # hash-only（SHA/SM3 硬件 ALT）；2026-12-09 撤销 cipher 源码/AES/SM4 ALT
+        # sm4_hw        # 2026-12-09 迁到 cpu1（安全核）：AES/SM4 硬件路径统一在 cpu1
         # crypto_api    # 未启用：用户 2026-11-27 决定不再测试 Zephyr crypto 驱动接口（包目录保留）
         )
 

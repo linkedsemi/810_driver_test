@@ -29,12 +29,12 @@
 |---|---|
 | `projects/` 工程数 | 28 |
 | itest 包（cpu1 / cpu2） | 以 `driver_test/packs.cmake` 为准（本轮 `crypto_api` 停用；新增 `sm4_hw`、`mbedtls_hw`(套件名 `hash_hw`) 等） |
-| 套件 / 用例（cpu1） | **30 套件 / 324 用例**（`registration.json`）；ROM 642,816 B；RAM **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
-| 套件 / 用例（cpu2） | **71 套件 / 265 用例**（`registration.json`）；ROM **364 / 412 KiB（88.35%）**；RAM **288 / 348 KiB**；`_image_ram_end=0x100AF000` |
+| 套件 / 用例（cpu1） | **31 套件 / 335 用例**（`registration.json`，1.1.3）；ROM 655,104 B；RAM **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
+| 套件 / 用例（cpu2） | **70 套件 / 254 用例**（`registration.json`，1.1.3，hash-only）；ROM **348 / 412 KiB（84.47%）**；RAM **292 / 348 KiB**；`_image_ram_end=0x100AF000` |
 | 对 prot 包络余量 | cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余 **12 KiB**；`ram` 384 → 余 **96 KiB** |
 | 明确不并入的工程 | 6 个工程 + 若干部分用例/暂缓项（见 §5） |
 | 本轮压缩/优化 | cpu1：trng 共享、栈/heap/arena 下调、cipher 大缓冲改 malloc；cpu2：大 rodata→RAM 段 53,732 B。详见 §4 |
-| 上板 `itest run all`（final_acceptance_5） | **pass=20 fail=1 incomplete=1 not run=4**（两遍干净 boot 与 acceptance_4 逐项一致、无压缩回归）；fail=1=`trng0`(B2)，incomplete=1=`otbn_deleg 34/47`(13 角色 SKIP、0 FAIL)，not run=4=破坏性/手动/`otbn_race` |
+| 上板 `itest run all`（1.1.3，2026-12-09） | **pass=20 fail=2 incomplete=0 not run=3**。crypto 全 PASS（`mbedtls` 61/61、`sm4_hw` 9/9、`mbedtls_hw` 7/7、`otbn_deleg` 48/48）；fail=2 = `i2c`/`i3c`（本机未接跨核外部跳线，见下方与 README §4）；not run=3 = `app_iwdg_reset`/`iopmp_probe`/`sec_iwdg_reset`（manual/destructive） |
 
 ---
 
@@ -54,7 +54,7 @@
 | 10 | `i3c_dualcore_test` | `test_i3c_controller`（cpu1）+ `test_i3c_target`（cpu2） | 改写并入 | 框架化 + 协议头；35 个宏用例 + `i3c_pins` |
 | 11 | `i3c_i2c_switch_test` | — | 不并入 | 无 itest 包（见 §5） |
 | 12 | `iopmp_test` | `test_iopmp_probe`（cpu1，manual） | 部分并入 | 寄存器级用例**不并入**（cpu2 启动后 IOPMP 锁定，cpu1 不能再改配置）；保留 cpu2 主动触发越权错误的探针 `iopmp_probe`（manual，会复位 cpu2，不进 run all） |
-| 13 | `mbedtls_test` | `test_mbedtls`（cpu1，OTBN ALT）+ `test_mbedtls_hw`（cpu2，套件 `hash_hw`，7 例）+ `test_sm4_hw`（cpu2，9 例） | 部分并入 | cpu1：hash/cipher/ecc/rsa/pointops/robustness/thread_safety + `ecdsa_alt`（8）；cpu2：`hash_hw`(7，HW SHA) + `sm4_hw`(9，SM4 HW ALT)。**cpu2 cipher 29 例暂缓**（源码/向量保留、编译期关闭；ROM 下限约 76K，prot 376K 放不下，恢复条件见 §5）。ECC/RSA/robustness 不上 cpu2（无硬件 ALT / 需软件 RSA+熵源） |
+| 13 | `mbedtls_test` | `test_mbedtls`（cpu1，OTBN ALT + 硬件 AES ALT）+ `test_mbedtls_hw`（cpu2，套件 `hash_hw`，7 例）+ `test_sm4_hw`（cpu1，9 例） | 部分并入 | cpu1：hash/cipher/ecc/rsa/pointops/robustness/thread_safety + `ecdsa_alt`（8）；**1.1.3 起 cipher 的 20 个 AES 用例走硬件 AES ALT**、`sm4_hw`(9, SM4 HW ALT) 也迁到 cpu1；cpu2：仅 `hash_hw`(7，HW SHA)。cpu2 的 cipher 源码/向量已于 1.1.3 删除（AES/SM4 覆盖迁到 cpu1）。ECC/RSA/robustness 不上 cpu2（无硬件 ALT / 需软件 RSA+熵源） |
 | 14 | `mbox_test` | `test_mbox`（cpu1）+ `test_mbox_controller`（cpu2） | 改写并入 | 原工程非 ztest（case-id + 协议），重写为 ztest；本轮 **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；**未删例**） |
 | 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入 |
 | 16 | `otbn_keygen_test` | — | 不并入 | 无 itest 包（见 §5） |
@@ -84,8 +84,8 @@
 | `otbn_slot` | cpu1 **18**（含 `s12_server_race`） + cpu2 **17** |
 | `rtc_ls` | cpu1，`rtc_timer` selection 内，9 例 |
 | `mbox` | **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；未删例） |
-| `sm4_hw` | cpu2，独立 selection，9 例（SM4 硬件 ALT） |
-| `mbedtls_hw` | cpu2，套件名 **`hash_hw`**，7 例（HW SHA） |
+| `sm4_hw` | **cpu1**（1.1.3 从 cpu2 迁入），独立 selection，9 例（SM4 硬件 ALT） |
+| `mbedtls_hw` | cpu2，套件名 **`hash_hw`**，7 例（HW SHA，1.1.3 起 hash-only） |
 
 ### 移除
 
@@ -97,7 +97,7 @@
 
 | 项 | 原因 / 恢复条件 |
 |---|---|
-| cpu2 mbedtls `cipher` **29 例** | 源码/向量保留、编译期关闭；ROM 下限约 76K，prot `ram_ro` 376K 放不下；见 §5.2 恢复条件 |
+| cpu2 mbedtls `cipher` **29 例** | **1.1.3 已删除**（用户决策）；AES 20 例由 cpu1 `test_mbedtls/cipher` 以硬件 AES ALT 覆盖，SM4 9 例由 cpu1 `sm4_hw` 覆盖 |
 
 ### 修复
 
@@ -188,7 +188,7 @@
 
 | 项 | 处理 / 替代覆盖 / 恢复条件 |
 |---|---|
-| cpu2 mbedtls `cipher` **29 例** | **暂缓**：ROM 下限约 76K，prot `ram_ro` 376K 放不下；源码/向量保留、编译期关闭；恢复条件 = 代码区腾出 ≥76K，或裁 cipher 向量/代码（**功能核心，需用户确认**） |
+| cpu2 mbedtls `cipher` **29 例** | **1.1.3 迁移而非暂缓**：源码/向量删除；AES 20 例在 cpu1 `test_mbedtls/cipher` 走硬件 AES ALT（同源向量），SM4 9 例在 cpu1 `sm4_hw`。功能覆盖不丢，且不再占 cpu2 代码区 |
 | `dma_test` `dma_destructive` 9 例 | 破坏性，`run all` 不调度；standalone 覆盖 |
 | `app_iwdg` `quick*` 2 例 | 互斥启动期 DT 配置；保留 `projects/app_iwdg_cpu2_test` standalone（[ITERATION.md](ITERATION.md) §4.2） |
 | `otbn_deleg` 压力/bench 8 例 | 时间/资源；保留 25 功能面 + `otbn_slot` 18 |
@@ -196,8 +196,9 @@
 
 ### 5.3 功能缺口登记（本轮更新）
 
-- **SM4**：已覆盖（`sm4_hw` 9）。
-- **cpu2 mbedtls cipher**：29 暂缓（见 §5.2）。
+- **SM4**：已覆盖（`sm4_hw` 9，1.1.3 起在 cpu1）。
+- **AES**：已覆盖（cpu1 `test_mbedtls/cipher` 20，1.1.3 起走硬件 AES ALT）。
+- **cpu2 mbedtls cipher**：1.1.3 已迁移到 cpu1（见 §5.2），不再占 cpu2。
 - **t16d / t90**：不启用（理由见当轮记录）。
 
 ---

@@ -93,7 +93,11 @@ ZTEST(cipher, aes128_cbc)
 	zassert_equal(ret, 0, "aes128_cbc ret=%d", ret);
 }
 
-#if defined(CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT)
+/* 2026-12-09：SM4 硬件用例已迁到独立 sm4_hw 包（cpu1/src/test_sm4_hw），
+ * 与本包内同一组 9 例重复（sm4_ecb/.../sm4_gcm_contract）。cipher 套件只保留
+ * AES，避免与 sm4_hw 选择项重复注册。恢复：删除 sm4_hw 包，并把下面 #if 0
+ * 改回 defined(CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT)。 */
+#if 0
 /* ---- SM4-ECB：draft-ribose-cfrg-sm4-10 A.2.1.1（加密向量 + 解密回环） ----
  * sm4_alt 硬件路径按 uint32_t 访问缓冲 → 缓冲 4 字节对齐。 */
 ZTEST(cipher, sm4_ecb)
@@ -670,7 +674,7 @@ ZTEST(cipher, sm4_gcm_contract)
 	zassert_true(empty_ok, "gcm length=0 with NULL buffers rejected");
 	zassert_true(valid_ok, "gcm valid call failed");
 }
-#endif /* CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT */
+#endif /* 0：SM4 用例已迁至 cpu1/src/test_sm4_hw（详见块首注释） */
 
 /* ---- AES-128-CTR：NIST SP800-38A F.5.1（4 块，加密向量 + 解密回环） ---- */
 ZTEST(cipher, aes128_ctr)

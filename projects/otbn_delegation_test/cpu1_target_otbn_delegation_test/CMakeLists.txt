@@ -27,6 +27,11 @@ elseif(OTBN_DELEG_SLOT)
     # case_slot (-DOTBN_DELEG_SLOT=1): private-key slot item set (own TU).
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot.c)
+elseif(OTBN_DELEG_PROXY_TIMEOUT)
+    # case_proxy_session_timeout (-DOTBN_DELEG_PROXY_TIMEOUT=1): server holds
+    # the local OTBN session while the client's proxied request times out.
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_proxy_timeout.c)
 else()
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_test.c)
@@ -105,4 +110,10 @@ endif()
 # registration in test_main. Passed to BOTH cores.
 if(OTBN_DELEG_SLOT)
     target_compile_definitions(app PRIVATE OTBN_DELEG_SLOT=1)
+endif()
+# case_proxy_session_timeout (-DOTBN_DELEG_PROXY_TIMEOUT=1): selects the proxy
+# session-timeout TU. Passed to BOTH cores; the server holds the local OTBN
+# session, the client asserts the proxied call fails fast and recovers.
+if(OTBN_DELEG_PROXY_TIMEOUT)
+    target_compile_definitions(app PRIVATE OTBN_DELEG_PROXY_TIMEOUT=1)
 endif()

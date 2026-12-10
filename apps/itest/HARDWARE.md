@@ -56,8 +56,8 @@
 
 | 核 | RAM 已用 / 容量 | ROM 已用 / 分区 | 备注 |
 |---|---|---|---|
-| cpu1 | **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） | **642,816 B** / 960 KB | acceptance #5（cpu1 第二轮压缩后） |
-| cpu2 | **288 / 348 KiB** | **364 / 412 KiB（88.35%）** | `_image_ram_end=0x100AF000`（`PFR_TPM` `0x100B1000` 下方 4 KiB） |
+| cpu1 | **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） | **655,104 B** / 960 KB | 1.1.3（AES/SM4 HW ALT + sm4_hw 迁入 cpu1） |
+| cpu2 | **292 / 348 KiB** | **348 / 412 KiB（84.47%）** | 1.1.3（sm4_hw/cipher 移除，hash-only）；`_image_ram_end=0x100AF000` |
 
 **对 prot 包络的余量（构建实测）**：cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余
 **12 KiB**；`ram` 384 → 余 **96 KiB**。
@@ -96,9 +96,9 @@
 
 ### 2.4 结论
 
-- **已达标**：cpu1 本轮 **208 / 512 KiB（40.63%）**，对 prot **248 KiB** 余 **40 KiB**；cpu2
-  **288 / 348 KiB**、ROM 364/412（88.35%），对 prot `ram_ro` 376 余 **12 KiB**、`ram` 384
-  余 **96 KiB**。cpu1 两轮压缩后余量充足。
+- **已达标**：cpu1 **208 / 512 KiB（40.63%）**，对 prot **248 KiB** 余 **40 KiB**；cpu2
+  **292 / 348 KiB**、ROM 348/412（84.47%），对 prot `ram_ro` 376 余 **28 KiB**、`ram` 384
+  余 **92 KiB**（1.1.3 移出 sm4_hw/cipher 后 cpu2 代码余量回升至 28 KiB）。
 - **本轮已完成压缩**（详见 [COVERAGE.md](COVERAGE.md) §4）：
   cpu1 —— 第一轮：trng 8K 共享（−16K）、selftest heap 32→16K、i2c 512→256、otbn_deleg 共享
   arena（server −41.6K / client −23.6K + s12 8K）、cipher 3×8K→malloc（−24K）、main 栈
@@ -106,7 +106,7 @@
   8192→4096、thread_safety 栈 ×2 6144→4096、LOG 16384→8192（dropped 58/60）、shell 栈
   4096→2048、cipher/trng 并发栈 ×4 2048→1024、ztest 栈 8192→6144、mbedtls heap 16384→14336、
   malloc arena 26624→25600、系统堆 4096→0。cpu2 —— 大 rodata→RAM 段 53,732 B（ROM 392→352，
-  加 sm4 后 364）、main 栈 10240→2048、`mbedtls_hw` `CONFIG_CRYPTO=n`。
+  加 sm4 后 364；1.1.3 移出 sm4_hw/cipher 后 348）、main 栈 10240→2048、`mbedtls_hw` `CONFIG_CRYPTO=n`。
 - **acceptance #2 修复**：RTC 归属（PMU RTC 归 cpu1，cpu2 `mbox_controller` 不开 `&rtc`，
   避免 cpu2 RTC ISR 抢清 IRQ16）、otbn 结构（**对称注册** `#else ztest_test_skip`，SKIP 计入
   组结论；`otbn_deleg` peer/safe 进 run all、SKIP 使组判 INCOMPLETE 0 FAIL；s12 于 并回 `otbn_slot`）、结果面传输（`mbox_set_enabled` 只调一次 + 重试 200×2ms）。
@@ -128,7 +128,7 @@
 | RAM | `0x100C0000`..`0x10140000`（`&sram` 512 KB；`&sram_ro` disabled） | `cpu1/app.overlay` |
 | test_scratch | flash1 `0x00200000`+`0x00080000`（512 KB） | `cpu1/app.overlay` |
 | 烧录地址 | `0x08000000`（`zephyr_flash_bram_xip_*.bin`，合并 header/pad/payload）；本轮 sha256 `afbeff97…`（大小以构建产物为准） | TEST-GUIDE §3 |
-| 本轮实测 | ROM **642,816 B** / a_sec 960 KB；RAM **208 / 512 KiB** | 构建 `zephyr.map`（acceptance #5） |
+| 本轮实测 | ROM **655,104 B** / a_sec 960 KB；RAM **208 / 512 KiB** | 构建 `zephyr.map`（1.1.3） |
 
 ### 3.2 cpu2
 
@@ -139,17 +139,19 @@
 | 窗口终点 | 止于 SHMEM `0x100BE000`（`768 − sram_ro − 4 − 4`） | `cpu2/app.overlay` |
 | 镜像来源 | 从 flash 槽 `0x08100000` 载入 SRAM（不用 flash 分区） | `boot_cpu2()` |
 | 烧录地址 | `0x08100000`（**plain bin**，本轮 **476,596 B**，sha256 `110a90f1…`；cpu2 源未变，bin 仅构建 ID 不同） | TEST-GUIDE §3 |
-| 本轮实测 | ROM **364 / 412 KiB（88.35%）**；RAM **288 / 348 KiB**；`_image_ram_end=0x100AF000` | 构建 `zephyr.map` |
+| 本轮实测 | ROM **348 / 412 KiB（84.47%）**；RAM **292 / 348 KiB**；`_image_ram_end=0x100AF000` | 构建 `zephyr.map`（1.1.3） |
 
 **大 rodata → RAM 段（本轮 ROM 收敛的关键）**：`cpu2/src/cpu2_ram_rodata.ld` 用
 `zephyr_linker_sources(ROM_SECTIONS ...)` + `GROUP_LINK_IN(RAM)` 把只读大块放进 RAM 段：
 ecp_curves 5.7K + `itest_logic` catalog 21.6K + spif 12.6K + i2cf 10.7K = **53,732 B**；
-ROM 由 392→352 KiB，加 `sm4_hw` 后 364/412。`_image_ram_end=0x100AF000`（`PFR_TPM`
+ROM 由 392→352 KiB；加入 `sm4_hw` 时一度 364/412，1.1.3 把 `sm4_hw`/`cipher` 移出后
+回落 **348/412（84.47%）**。`_image_ram_end=0x100AF000`（`PFR_TPM`
 `0x100B1000` 下方 4 KiB）。链接加 `-Wl,--no-relax-gp`（`zephyr_link_libraries`，规避 gp 松弛）。
 
-**cpu2 cipher 29 例暂缓**：加入 `cipher_test.c`（≈77 KiB code + ≈18 KiB 向量 rodata + ≈35 KiB
-静态 bss）会 `rodata will not fit in region ROM`、且 `noinit` 顶进 `PFR_TPM`；源码/向量保留、
-**编译期关闭**。最终形态 = `mbedtls_hw` 套件 `hash_hw`(7) + `sm4_hw`(9)，cipher 待压缩后再
+**cpu2 cipher 29 例已于 1.1.3 删除并迁到 cpu1**：历史上加入 `cipher_test.c`（≈77 KiB code +
+≈18 KiB 向量 rodata + ≈35 KiB 静态 bss）会 `rodata will not fit in region ROM`，故曾编译期关闭。
+1.1.3 按用户决策删除源码/向量，AES 20 例改由 cpu1 `test_mbedtls/cipher` 走硬件 AES ALT、
+SM4 9 例由 cpu1 `sm4_hw` 覆盖；cpu2 最终形态 = `mbedtls_hw` 套件 `hash_hw`(7)。以下历史记录保留备查：
 并入（恢复条件见 [COVERAGE.md](COVERAGE.md) §5.2）。
 
 > **prot 包络下的关键推论**：prot cpu2 是 **896 KiB sram 窗口**（`memory@10000000`

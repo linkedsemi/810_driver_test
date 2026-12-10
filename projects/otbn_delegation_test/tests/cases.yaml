@@ -30,3 +30,4 @@ cases:
   - case_alt_via_proxy
   - case_rsa_delegation
   - case_slot
+  - case_proxy_session_timeout

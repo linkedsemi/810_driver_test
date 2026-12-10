@@ -4,6 +4,38 @@
 发布检查单见 [`framework/docs/RELEASE.md`](framework/docs/RELEASE.md)。
 两核套件/用例计数以构建期 `registration.json` 为准。
 
+## [1.1.3] - 2026-12-09
+
+> 两核计数（构建定稿，`registration.json`）：cpu1 **31 套件 / 335 用例**、
+> cpu2 **70 / 254 用例**。本版把 AES/SM4 硬件路径从 cpu2 整体迁到 cpu1（安全核），
+> 未改任何判据/阈值，未删除既有已验覆盖（SM4 9 例随包整体迁移）。
+
+> 板级实测（冷启动一次 `run all`）：**pass=20 fail=2 incomplete=0 not run=3**。
+> 全部 crypto 组 PASS：`mbedtls` 61/61（cipher 20/20 AES 走硬件 AES ALT、含 `aes_alt_null_params`；
+> robustness `sm4_bad_params` 随 SM4 ALT 生效而编入并 PASS）、`sm4_hw` **9/9**、`mbedtls_hw`
+> （`hash_hw`）**7/7**、`otbn_deleg` 48/48、`otbn_scheme` 36/36、`otbn_selftest` 13/13。
+> fail=2 为 `i2c`（0/47）/`i3c`（0/67），原因是本机未接 README §4 要求的跨核外部跳线
+> （I3C5_SCL(PJ10)↔I3C6_SCL(PJ08)、I3C5_SDA(PJ11)↔I3C6_SDA(PJ09)），现象为 `i2c_write @0x58`
+> 首次即 -EIO(NACK)、i3c "target not discovered"(-ENODEV)，整组全失败、重跑复现；与本次改动无关
+> （diff 不触及 i2c/i3c 引脚/驱动）。not run=3 = `app_iwdg_reset`/`iopmp_probe`/`sec_iwdg_reset`（manual/destructive）。
+
+### 变更
+
+- **AES/SM4 硬件路径迁到 cpu1（安全核）**：
+  - `sm4_hw` 包整目录 `cpu2/src/` → `cpu1/src/`（9 个 SM4 HW 用例 + conf + `&sm4` overlay），
+    `packs.cmake` 从 cpu2 栏移到 cpu1 栏。
+  - cpu1 `test_mbedtls/conf/mbedtls.conf` 打开 `CONFIG_MBEDTLS_CIPHER_AES_LINKEDSEMI=y`：
+    `cipher` 套件 19→20 个 AES 用例（新增 `aes_alt_null_params`）改走硬件 AES ALT（LSCRYPT）。
+  - cpu1 `sm4_hw.conf` 的 `CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT=y` 实际生效；
+    `robustness/sm4_bad_params` 随之编入（335 = 324 + 9 + 1 + 1）。
+  - cpu1 `cipher_test.c` 内 SM4 块整块 `#if 0`（避免与 `sm4_hw` 选择项重复注册），
+    恢复方式见块首注释。
+  - 时钟：复用 `cpu1/src/glue/soc_clock_hook.c`（已开 CALC_SHA/SHA512/CRYPT/SM4/TRNG）。
+- **cpu2 撤销**：删除 `test_mbedtls_hw` 的 `cipher_test.c` 与 `cipher_vectors*.h`；
+  `suite.yaml` sources 只留 hash；`mbedtls_hw.conf` 去掉 AES/SM4 ALT；`overlay` 去掉 `&sm4`；
+  `mbedtls_test_protocol.h` 去掉 `cipher_vectors.h` include。cpu2 = `hash_hw` 7 例。
+  `test_crypto_api` 目录保留（不装配，用户 2026-11-27 决定）。
+
 ## [1.1.2] - 
 
 > 两核计数：cpu1 **30 套件 / 324 用例**、cpu2 **71 / 263 用例**（registration.json）。

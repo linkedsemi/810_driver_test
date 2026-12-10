@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# sm4_hw（driver_test / cpu1）—— SM4 硬件 ALT 功能核心。
+# 2026-12-09 从 cpu2 迁到 cpu1：AES/SM4 硬件路径统一由 cpu1（安全核，
+# 可访问 calc 引擎、负责加密时钟）承担；cpu2 只留 hash 硬件 ALT。
+# 源码从 test_mbedtls_hw/cipher_test.c 抽取，测试逻辑/判据逐字保留。
+
+schema: itest-suite/1
+id: sm4_hw
+selection_id: sm4_hw
+name: sm4_hw
+command: sm4_hw
+description: |
+  cpu1 SM4 硬件路径（LinkedSemi sm4_alt）功能用例 9 个：ECB/CBC/CTR 基础 KAT、
+  ECB/CTR 长度与状态契约、CTR nc_off 越界守卫、SM4-GCM KAT/in-place/参数契约。
+  只带 SM4 向量，不带 AES（AES 由 cpu1 test_mbedtls/cipher 以硬件 AES ALT 覆盖）。
+  独立小包，避免把整份 cipher（含 AES/框架 catalog 大头）拉进同一选择项。
+core: primary
+sources:
+  - sm4_hw_test.c
+includes:
+  - .
+conf:
+  - conf/sm4_hw.conf
+overlay:
+  - overlay/sm4_hw.overlay
+defines: []
+capabilities: []
+
+suites:
+  - name: sm4_hw
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 120000
+
+status: ready
+# 2026-11-30 cpu2 上板验证：v1.1.0 final_acceptance_5 全组通过。
+# 2026-12-09 迁到 cpu1（安全核）：CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT=y
+# 由本包 conf 打开，cpu1 glue 的 soc_peripheral_clock_init_hook 已就绪 SM4 时钟。
+# 装配元数据（下游用）：SM4 硬件引擎的驱动层与 ALT 层不能同时装；
+# 本包还依赖 mbedtls 的 SM4 新接口（setkey_enc/crypt_ecb/crypt_ctr/sm4_gcm_*）。
+interface_rev:
+  mbedtls: sm4-new-api
+exclusive_engine: [sm4]
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 32
+  ram_kb: 4
+  stack_bytes: 4096
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 从 test_mbedtls_hw/cipher_test.c 抽取 9 个 SM4 ZTEST（sm4_ecb / sm4_cbc / sm4_ctr / sm4_ecb_contract / sm4_ctr_contract / sm4_ctr_nc_off_guard / sm4_gcm_kat / sm4_gcm_inplace / sm4_gcm_contract）；断言、向量、计时与 ZT_INFO 字段逐字保留。
+  - 只带 SM4 相关向量（cipher_vectors_sm4_gcm.h + SM4 ECB/CBC/CTR 基础 key/iv/pt/ct），全部 static const，落 rodata；不带 AES 向量。
+  - 本包自带 static sm4_unhexify / sm4_assert_mem_eq，不复制 mbedtls_test_common.c，避免两包同时启用时 mt_unhexify 等全局符号重复定义。
+  - conf 只开 CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT，并显式 CONFIG_CRYPTO=n：Zephyr SM4 驱动与 mbedtls ALT 会同时操作同一引擎/IRQ，本包只用 mbedtls ALT。
+  - CONFIG_SM4_LINKEDSEMI_NO_CLOCK_RESET 属于 Zephyr crypto 驱动（depends on CRYPTO_LINKEDSEMI_SM4），CONFIG_CRYPTO=n 下不可选；sm4_alt 自身不访问 CCTL/RCTL，时钟由 cpu1 glue 的 soc_peripheral_clock_init_hook 预先打开（CALC_SM4_CLOCK/CALC_SM4_RESET）。
+  - 2026-12-09 迁到 cpu1 后：cpu1 的 test_mbedtls/cipher_test.c 里同一组 9 个 SM4 ZTEST 已整块 `#if 0` 停编，避免与本包重复注册（cipher 套件只保留 AES）。恢复方式：删除本包并把 cipher_test.c 的 `#if 0` 改回 CONFIG_MBEDTLS_SM4_LINKEDSEMI_HARDWARE_ALT。
+  - cpu1 XIP 代码区（a_sec_image_partition 960 KB）远大于原 cpu2 412 KB，本包不再受原 cpu2 体积裁剪顺序约束；如将来搬回受限核，沿用原“功能优先”裁剪顺序。

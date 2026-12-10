@@ -114,23 +114,17 @@ apps/itest/
 
 ## 当前版本与验收
 
-- **版本**：以 [VERSION](VERSION) 为准（`1.1.1`）。交付包
-  `itest_handoff-v1.1.1-2026-11-30.zip` + `.sha256`（sha256 以同名 `.sha256` 为准）。
-  1.1.1 相对 1.1.0 为**平台耦合修复 + 交付/装配元数据**，并把 s12 并回 `otbn_slot`（`otbn_race` 包删除，用例数守恒），
-  详见 [docs/releases/2026-11-30/](docs/releases/2026-11-30/) 与 [CHANGELOG.md](CHANGELOG.md)。
-- **构建定稿计数**（`registration.json`）：cpu1 **30 套件 / 324 用例**（RAM **208/512 KiB**）；
-  cpu2 **71 套件 / 265 用例**（ROM 364/412 KiB、RAM 288/348 KiB）。对 prot 余量：cpu1 248→**40**、
-  cpu2 `ram_ro` 376→12、`ram` 384→96 KiB（cpu1 完成第二轮压缩）。
-- **上板 summary（1.1.0 final_acceptance_5，两遍干净 boot 与 acceptance_4 逐项一致）**：**`pass=20 fail=1 incomplete=1
-  not run=4`**。fail=1 = `trng0`（B2 共享树）；incomplete=1 = `otbn_deleg 34/47`（13 角色 SKIP、
-  0 FAIL）；not run=4 = 破坏性/手动（`app_iwdg_reset`/`iopmp_probe`/`sec_iwdg_reset`）；s12 已并回 `otbn_slot`，不再单独占组。
-  `fifo full` 每轮 cpu2 16（含 ch6 2 条 + ch9 14 条）；`hello=-116` 无。
-- **1.1.1 上板证据范围**：平台耦合改动（flash/sec_iwdg/pwm）后复测记录为
-  `itest run trng`（trng0 **8/9 FAIL** = `apb_monobit_8k` ones≈64%，B2 驱动缺陷；
-  trng1 15/15 PASS）。**1.1.1 未随版重跑全量 `run all`**——发布口径引用
-  1.1.0 final_acceptance_5，见 [docs/releases/2026-11-30/](docs/releases/2026-11-30/)。
+- **版本**：以 [VERSION](VERSION) 为准（`1.1.3`）。1.1.3 把 AES/SM4 硬件路径从
+  cpu2 整体迁到 cpu1（安全核）：`sm4_hw`(9) 迁至 cpu1、cpu1 `cipher` 20 个 AES 用例走硬件
+  AES ALT、cpu2 `mbedtls_hw` 只留 `hash_hw`(7)。详见 [CHANGELOG.md](CHANGELOG.md) 与
+  [docs/releases/2026-12-09/](docs/releases/2026-12-09/)。
+- **构建定稿计数**（`registration.json`，1.1.3）：cpu1 **31 套件 / 335 用例**（ROM 655,104 B、
+  RAM **208/512 KiB**）；cpu2 **70 套件 / 254 用例**（ROM 348/412 KiB、RAM 292/348 KiB）。
+- **上板 summary（1.1.3，2026-12-09 冷启动一次 `run all`）**：**`pass=20 fail=2 incomplete=0 not run=3`**。
+  全部 crypto 组 PASS（`mbedtls` 61/61、`sm4_hw` 9/9、`mbedtls_hw` 7/7、`otbn_deleg` 48/48）。
+  fail=2 = `i2c`(0/47)/`i3c`(0/67)：本机未接 README §4 要求的跨核外部跳线
+  （I3C5_SCL(PJ10)↔I3C6_SCL(PJ08)、I3C5_SDA(PJ11)↔I3C6_SDA(PJ09)），现象为 `i2c_write @0x58`
+  首次即 -EIO(NACK)、i3c target not discovered(-ENODEV)，与本次改动无关。not run=3 = 破坏性/手动。
 - **计数权威**：两核构建期 `registration.json` 的 `suite_total` / `test_total`；
   README/TEST-GUIDE/COVERAGE 的数字必须与之相同。
-- **本轮验证细节与环境 blocker**：见当轮记录
-  [docs/releases/2026-11-27/](docs/releases/2026-11-27/)、
-  [docs/releases/2026-11-30/](docs/releases/2026-11-30/) 与 CHANGELOG。
+- **本轮验证细节与环境 blocker**：见 [docs/releases/2026-12-09/](docs/releases/2026-12-09/)。

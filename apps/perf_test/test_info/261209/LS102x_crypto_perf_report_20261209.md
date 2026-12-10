@@ -593,10 +593,8 @@ RSA 密钥生成耗时由素数搜索决定，分布高度偏斜，因此逐轮�
 | mem2mem | 1 KB | 23.8140 |
 | mem2mem | 4 KB | 24.2367 |
 | mem2mem | 16 KB | 24.4173 |
-| TRNG0 APB | 4 KB | 0.0203（单核各档 20.29~20.32 KB/s） |
-| TRNG1 DW | 32 KB | hw_ram 4.0539/4.9656 / hw_xip 3.3413/3.3719 / otbn_ram 4.1489 / otbn_xip 2.3908 |
-
-> mem2mem 在双核配置下测得；TRNG 在单核配置下测得。表中 mem2mem 指内存到内存的 DMA 拷贝。
+| TRNG0 APB | 4 KB | 0.0203 |
+| TRNG1 DW | 32 KB | 4.0539 |
 
 ### 附录 C 数据说明
 

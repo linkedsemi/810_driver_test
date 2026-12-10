@@ -237,6 +237,26 @@ TEST_NAMES_BY_CASE = {
         "s17_p384_32b_server_rng",
         "s18_sign_slot_ex_status",
     ],
+    # case_proxy_session_timeout (own TU, tests/src/otbn_delegation_proxy_timeout.c).
+    # p01 runs on BOTH cores (server holds the engine / client asserts the busy
+    # request fails fast); p02 runs on BOTH cores (client recovers after release,
+    # server checks a local sign still works).
+    "case_proxy_session_timeout": [
+        "p01_session_busy_timeout",
+        "p02_recover_after_release",
+        "p03_soak",
+    ],
+}
+
+# Per-case default case_timeout (seconds). The batch wrapper (regression/
+# run_all.py) invokes this script per case without --case-timeout, so a case
+# that legitimately runs longer than the 60 s default (the proxy soak) must
+# carry its own bound here. An explicit --case-timeout or I3C_CASE_TIMEOUT still
+# wins. Keep this next to TEST_NAMES_BY_CASE: both describe a case's test
+# surface.
+CASE_TIMEOUT_DEFAULTS = {
+    # p01/p02 ~10-20 s + p03 soak (20 client rounds, 36 server cycles) ~100 s.
+    "case_proxy_session_timeout": 180,
 }
 
 
@@ -661,8 +681,9 @@ def main() -> int:
     parser.add_argument(
         "--case-timeout",
         type=int,
-        default=int(os.environ.get("I3C_CASE_TIMEOUT", "60")),
-        help="Seconds per case run (default: 60; 仅兜底——正常由 10s 静默判据提前结束)",
+        default=None,
+        help="Seconds per case run (default: per-case map, else I3C_CASE_TIMEOUT, else 60; "
+             "仅兜底——正常由 10s 静默判据提前结束)",
     )
     parser.add_argument(
         "--no-archive",
@@ -696,6 +717,18 @@ def main() -> int:
     if not cases:
         print(f"ERROR: no cases found in {TESTS_DIR}", file=sys.stderr)
         return 1
+
+    # Resolve the case timeout: explicit flag > I3C_CASE_TIMEOUT env >
+    # per-case default > 60 s. Only meaningful for a single-case invocation
+    # (the batch wrapper calls us once per case).
+    if args.case_timeout is None:
+        env_timeout = os.environ.get("I3C_CASE_TIMEOUT")
+        if env_timeout:
+            args.case_timeout = int(env_timeout)
+        elif len(cases) == 1:
+            args.case_timeout = CASE_TIMEOUT_DEFAULTS.get(cases[0].name, 60)
+        else:
+            args.case_timeout = 60
 
     print(f"Cases: {[c.name for c in cases]}")
     print(f"Controller UART: {ctrl_port}")
