@@ -63,7 +63,7 @@ python scripts/flash_program.py \
   一次干净 boot `itest run all` = `pass=20 fail=1 incomplete=1 not run=4`；唯一 FAIL 为
   B2（`trng0/apb_monobit_8k`），`otbn_deleg` INCOMPLETE 34/47（角色 SKIP，0 FAIL）。
 - **OTBN 超时统一（2026-11-30-7）**：代理与 session 请求统一为
-  `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`；`r90_rsa_mailbox_bound` 实测
+  `CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS=120000`；`r90_rsa_mailbox_bound` 实测
   `elapsed_ms=120020` PASS，`otbn_deleg` 组 132.4 s（< 300 s suite timeout）。
   下游若自行改该配置，需同步 `suite.yaml` 的单包 timeout（框架上限 300 s）。
 - **全量实测已补（2026-11-30-11，最终镜像）**：在 30 套件形态（s12 已并入 `otbn_slot`）上冷启动跑完整

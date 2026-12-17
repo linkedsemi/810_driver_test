@@ -4,10 +4,10 @@
 # What is tested:
 #   A proxied OTBN request must fail fast when the serving core's engine is held
 #   by a LOCAL long operation, instead of waiting for
-#   CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS (120 s). The new
-#   CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS (default 1000 ms) bounds only the
-#   delegation server's session acquire; the client's outer reply wait keeps the
-#   long dead-peer bound.
+#   CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS (120 s). The new
+#   CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS (default 2000 ms; this case pins
+#   1000 ms in target.conf) bounds only the delegation server's session acquire;
+#   the client's outer reply wait keeps the long dead-peer bound.
 #
 #   p01 -- cpu1 runs a dedicated holder thread that acquires the local OTBN
 #          session and keeps it for P01_HOLD_MS (models a local RSA keygen).

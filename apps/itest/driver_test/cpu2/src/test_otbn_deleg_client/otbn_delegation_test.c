@@ -930,10 +930,10 @@ ZTEST(otbn_deleg, t16d_mbedtls_and_explicit_agree)
  * it FAILS -- which is exactly the "client blocks forever" defect.
  */
 /* Normal proxy round-trip must answer quickly; the masked-channel bound
- * follows the platform request timeout (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS). */
+ * follows the platform request timeout (CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS). */
 #define PROXY_PROBE_TIMEOUT_MS 3000
-#ifdef CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
-#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS)
+#ifdef CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS
+#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS)
 #else
 #define OTBN_PROXY_BOUND_MS 120000
 #endif
@@ -1018,7 +1018,7 @@ ZTEST(otbn_deleg, t80_proxy_responds_within_timeout)
  *      is off; asserted at compile time below), so the crypto cannot be local OTBN.
  *   2. With the client's otbn_crypto channel masked, the plain-name genkey must
  *      NOT succeed: the forwarder blocks on the reply until
- *      CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS and then returns non-zero, whereas software
+ *      CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS and then returns non-zero, whereas software
  *      ECDSA would return a valid key at once and PASS this item -- so a silent
  *      software fallback is caught here.
  *

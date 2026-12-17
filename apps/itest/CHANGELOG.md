@@ -67,7 +67,7 @@
 
 ### 变更
 
-- **s12 并回 `otbn_slot`**：`otbn_lock` 等待超过看门狗的问题已由 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）与 `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`（有界等待）消除；含修复固件单跑两次 PASS（0.101 s / 0.098 s），独立 manual 包 `otbn_race` 删除，s12 作为 `otbn_slot` 的 safe 用例回到 `run all`。
+- **s12 并回 `otbn_slot`**：`otbn_lock` 等待超过看门狗的问题已由 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）与 `CONFIG_LS_OTBN_SESSION_REQUEST_TIMEOUT_MS=120000`（有界等待）消除；含修复固件单跑两次 PASS（0.101 s / 0.098 s），独立 manual 包 `otbn_race` 删除，s12 作为 `otbn_slot` 的 safe 用例回到 `run all`。
 - 文档同步：`TEST-GUIDE` / `ITERATION` / `HARDWARE` / `COVERAGE` / `framework/docs` 中关于 IOPMP 的表述统一为「寄存器级组不并入（cpu2 启动后策略锁定）；`iopmp_probe` 保留为 manual」——**不是移除 `iopmp_probe`**。
 
 ## [1.1.0] - 

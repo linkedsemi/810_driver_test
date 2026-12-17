@@ -70,7 +70,7 @@
 
 /* Wall-clock ms timing: a modexp is slow enough that k_cycle_get_32()'s 32-bit
  * delta would wrap (2^32 / CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC, ~7.16 s on this
- * board), and r90 deliberately waits for the bus bound (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS). k_uptime_get() is 64-bit ms. */
+ * board), and r90 deliberately waits for the bus bound (CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS). k_uptime_get() is 64-bit ms. */
 static void rsa_roundtrip(const uint8_t *n, const uint8_t *e, const uint8_t *d,
 			  const uint8_t *m, uint32_t n_bits, const char *tag)
 {
@@ -155,8 +155,8 @@ ZTEST(otbn_deleg, r03_reject_unsupported_modulus)
  * channel leaves the proxy unusable for the rest of the suite.
  */
 /* Bound of the delegation bus, from the single platform knob. */
-#ifdef CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS
-#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS)
+#ifdef CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS
+#define OTBN_PROXY_BOUND_MS (CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS)
 #else
 #define OTBN_PROXY_BOUND_MS 120000
 #endif
@@ -255,7 +255,7 @@ ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 	zassert_true(pp.rc != 0,
 		"explicit RSA proxy returned rc=%d with the otbn_crypto channel "
 		"masked -- it is NOT bound to the mailbox (local?)", pp.rc);
-	/* The bus bound comes from CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS; a local
+	/* The bus bound comes from CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS; a local
 	 * computation returns far faster. Require most of the bound to elapse. */
 	zassert_true(pp.ms >= (OTBN_PROXY_BOUND_MS * 9U / 10U),
 		"RSA call returned in %u ms -- too fast for the bus timeout "

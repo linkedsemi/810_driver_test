@@ -61,7 +61,7 @@ not run=3 = `app_iwdg_reset` / `iopmp_probe` / `sec_iwdg_reset`（manual/destruc
 
 - 本会话 cpu2 **无 OTBN 代理超时**：`otbn_deleg` 48/48 PASS，`t80_proxy_responds_within_timeout` PASS。
   故未调整 `CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS`，也未重跑单独 case。
-- `r90_rsa_mailbox_bound` 按设计等待 120 s 总线边界（`CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`），属预期长用例。
+- `r90_rsa_mailbox_bound` 按设计等待 120 s 总线边界（`CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS=120000`），属预期长用例。
 
 ## 证据
 

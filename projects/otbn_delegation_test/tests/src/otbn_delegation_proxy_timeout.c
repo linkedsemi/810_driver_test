@@ -7,7 +7,7 @@
  *
  * Purpose: prove that a proxied request fails fast when the serving core's
  * OTBN is held by a LOCAL long operation, instead of waiting for
- * CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS (120 s).
+ * CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS (120 s).
  *
  * cpu1 (SERVER, uart1): p01 runs a dedicated holder thread that acquires the
  *   local OTBN session and keeps it for P01_HOLD_MS. This models a local RSA
@@ -153,7 +153,7 @@ static void pt_hold_session_thread(void *p1, void *p2, void *p3)
 	ARG_UNUSED(p2);
 	ARG_UNUSED(p3);
 
-	pt_holder_rc = ls_otbn_session_acquire(OTBN_FIRMWARE_ECC_P256_POINTOPS, 5);
+	pt_holder_rc = ls_otbn_session_acquire(OTBN_FIRMWARE_ECC_P256_POINTOPS, 5000);
 	if (pt_holder_rc == 0) {
 		k_msleep(P01_HOLD_MS);
 		int rel = ls_otbn_session_release();
@@ -361,7 +361,7 @@ ZTEST(otbn_deleg, p03_soak)
 	int64_t soak_t0 = k_uptime_get();
 
 	for (int cycle = 0; cycle < P03_SERVER_CYCLES; cycle++) {
-		rc = ls_otbn_session_acquire(OTBN_FIRMWARE_ECC_P256_POINTOPS, 10);
+		rc = ls_otbn_session_acquire(OTBN_FIRMWARE_ECC_P256_POINTOPS, 10000);
 		if (rc != 0) {
 			break;
 		}

@@ -9,7 +9,7 @@
  *
  * It was quarantined in the manual `otbn_race` package while the server's
  * local sign could wait on otbn_lock past the test watchdog. The bounded
- * session/proxy timeout (CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS) and the preemptible
+ * session/proxy timeout (CONFIG_LS_OTBN_SESSION_REQUEST_TIMEOUT_MS / CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS) and the preemptible
  * ztest thread (CONFIG_ZTEST_THREAD_PRIORITY) removed that failure mode, so it
  * runs as a normal safe item again.
  */

@@ -97,7 +97,7 @@ framework/
   `#else ztest_test_skip()`（与 inventory 协商一起工作）。本轮 SKIP 列表：cpu1 `otbn_deleg`
   r04/r90、`otbn_slot` s08/s10/s11/s13–s18；cpu2 `otbn_slot` s04/s09。SKIP 计入组结论 ⇒
   该组判 **INCOMPLETE（0 FAIL）**，属框架记账（已登记），不中断 run all。
-- **引擎竞态**：驱动层 `otbn_lock` 跨核竞争曾令 s12 超过看门狗；`CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）+ `CONFIG_LS_OTBN_REQUEST_TIMEOUT_MS=120000`（有界等待）落地后，s12 并回 `otbn_slot`（safe，进 run all）。
+- **引擎竞态**：驱动层 `otbn_lock` 跨核竞争曾令 s12 超过看门狗；`CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占）+ `CONFIG_LS_OTBN_SESSION_REQUEST_TIMEOUT_MS=120000`（有界等待）落地后，s12 并回 `otbn_slot`（safe，进 run all）。
 
 ### 2.5 框架缺陷登记（同名套件跨组 arm）
 
