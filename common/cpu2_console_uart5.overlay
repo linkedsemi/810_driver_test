@@ -32,6 +32,14 @@
         pinmux = <UART5_RXD_FUNC4_PN13_PINMUX>;
         input-enable;
     };
+
+    /* Disable state required by the NS16550 driver */
+    pn13_disabled: pn13_disabled {
+        pinmux = <PN13>;
+    };
+    pn14_disabled: pn14_disabled {
+        pinmux = <PN14>;
+    };
 };
 
 &uart4 {
@@ -42,5 +50,6 @@
     status = "okay";
     current-speed = <115200>;
     pinctrl-0 = <&uart5_tx_pn14 &uart5_rx_pn13>;
-    pinctrl-names = "default";
+    pinctrl-1 = <&pn13_disabled &pn14_disabled>;
+    pinctrl-names = "default", "disable";
 };
