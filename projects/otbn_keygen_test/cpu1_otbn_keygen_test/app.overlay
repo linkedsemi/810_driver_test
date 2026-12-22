@@ -8,7 +8,7 @@
 
 / {
 	chosen {
-		zephyr,console = &uart1;   /* 串口输出（ztest token 采集源） */
+		zephyr,console = &uart3;   /* 串口输出（ztest token 采集源） */
 	};
 };
 

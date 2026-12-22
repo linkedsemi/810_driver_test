@@ -30,13 +30,10 @@
 	status = "okay";
 };
 
-/* case_default runs cpu1 XIP, whose flash1 rwfs is at 0xf00000.  The
- * delegation server checks the absolute offset, so the cpu2 client must use
- * the same partition layout instead of the 2os-RAM 0xe0000 one. */
-&rwfs_partition {
-	reg = <0x00f00000 0x00210000>;
-};
-
+/* LS1028 4 MiB 内部 flash：沿用板级 ram 分区表的 rwfs（128 KB @0xe0000）。
+ * cpu1 XIP 镜像位于 0x10100..0xAF100，cpu2 镜像在 0x100000 起，rwfs 两端
+ * 均不重叠；perf_flash_qspi 的 1/4/16/32KB 读、64KB 写、96KB 擦除都落在
+ * 这 128KB 内。不再使用旧 lsqsh XIP 布局的 0xf00000/0x210000 覆盖。 */
 /* Diagnostic switch (resource bisection, spif -116 on cpu2).
  * 1 = keep qspi2 and flash2 disabled: the flash2 ZTEST suites in
  *     perf_flash.c / perf_flash_qspi.c are compiled out via

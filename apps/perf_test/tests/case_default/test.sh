@@ -26,8 +26,8 @@ TEST_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 # Set before sourcing test_common.sh: that file applies its own
 # ${TARGET_BOARD:-default} fallback, which would otherwise win.
-TARGET_BOARD="${TARGET_BOARD:-lsqsh_evb@2os_cpu1_xip/lsqsh/cpu1}"
-CONTROLLER_BOARD="${CONTROLLER_BOARD:-lsqsh_evb@2os/lsqsh/cpu2}"
+TARGET_BOARD="${TARGET_BOARD:-ls1028_evb@ram/lsqsh/cpu1}"
+CONTROLLER_BOARD="${CONTROLLER_BOARD:-ls1028_evb@ram/lsqsh/cpu2}"
 
 source "${TEST_ROOT}/../../scripts/test_common.sh"
 

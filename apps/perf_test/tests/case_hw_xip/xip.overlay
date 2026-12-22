@@ -1,0 +1,19 @@
+/*
+ * LS1028 CPU1 XIP overlay（qspi1 4 MiB 内部 flash，a_sec 窗口）：
+ * 与 prot revision 的 flash_xip_partition 布局一致（0x8010100, 0x9e000）。
+ * 应用层 overlay 注入（EXTRA_DTC_OVERLAY_FILE），不改 zephyr 板级 dtsi。
+ */
+/ {
+	chosen {
+		zephyr,flash = &flash_xip_partition;
+	};
+};
+
+&soc {
+	flash_xip_partition: flash@8010100 {
+		compatible = "soc-nv-flash";
+		reg = <0x8010100 0x9e000>;
+		erase-block-size = <4096>;
+		write-block-size = <4>;
+	};
+};

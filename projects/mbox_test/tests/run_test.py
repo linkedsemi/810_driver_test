@@ -448,7 +448,7 @@ def main():
     # 字节块级纯函数，留在本文件，经 spec 传进去。
     acq = acquire.mbox(acquire.MboxSpec(
         driver=DRIVER_NAME, root=SAMPLE_ROOT, tests_dir=SAMPLE_ROOT / "tests", case=args.case,
-        board="lsqsh_evb@2os", ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
+        board="ls1028_evb@ram", ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
         case_timeout=args.case_timeout, skip_build=args.skip_build,
         archive=not args.no_archive, session=session, script=__file__,
         core_view=_core_view, combined_lines=_combined_lines,

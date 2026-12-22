@@ -53,7 +53,7 @@ GDB_HOST, GDB_PORT = "127.0.0.1", "1025"
 # 2os 构建入口 0x100c0000，需显式 TARGET_ROM_START=0x100c0000 环境变量覆盖
 # （不得静默改地址，§10 规范）
 TARGET_ROM_START = os.environ.get("TARGET_ROM_START", "0x10000000")
-BOARD = "lsqsh_evb@1os/lsqsh/cpu1"   # 单核固件一律 1os 编译测试
+BOARD = "ls1028_evb@ram/lsqsh/cpu1"   # 单核固件一律 1os 编译测试
 DRIVER_NAME = "crypto_api_test"      # §12.4 summary 行 `<driver>_test` 前缀
 REPORT_BASE = f"{DRIVER_NAME}_report"   # crypto_api_test_report.{md,json}
 FW_SRC = SAMPLE_ROOT / "cpu1_crypto_api_test"

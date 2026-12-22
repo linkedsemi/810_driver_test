@@ -8,7 +8,7 @@
  * （qsh-test-validate §1.9b）显式声明，避免换板级/换分型时静默丢 console。 */
 / {
 	chosen {
-		zephyr,console = &uart1;
+		zephyr,console = &uart3;
 	};
 };
 

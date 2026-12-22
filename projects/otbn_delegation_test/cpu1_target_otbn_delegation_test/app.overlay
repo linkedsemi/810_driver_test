@@ -8,6 +8,15 @@
 #include "../../../common/gpio_toggle.dtsi"
 
 /*
+ * LS1028 板级 dts 默认关闭 trng0（lsqsh_evb 默认 okay）。server 侧
+ * mbedtls_otbn_ecdsa_mbox.c 用 DT_CHOSEN(zephyr_entropy)（= trng0）作
+ * 委派 RNG，且 case_entropy_iso 也测 trng0，这里显式使能。
+ */
+&trng0 {
+	status = "okay";
+};
+
+/*
  * No external wiring: the delegation runs over the pre-existing
  * `mbox_consumer_otbn_crypto` node (board dts).
  */

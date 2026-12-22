@@ -207,7 +207,7 @@ def write_markdown_report(cdir, result):
         "",
         *format_report_header(
             DRIVER_NAME, result.get("case", ""),
-            "lsqsh_evb@2os（cpu1 target / cpu2 controller）",
+            "ls1028_evb@ram（cpu1 target / cpu2 controller）",
             date=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             env="无外部接线（IWDG 为片内外设，见 810_driver_test/README.md 接线表）",
             execution=result.get("execution", "UNKNOWN"),
@@ -303,7 +303,7 @@ def main():
     # L1 采集（common/acquire.py）：构建 → prime 轮（丢弃）→ capture 轮 → 分核归一 → 落归档
     acq = acquire.iwdg(acquire.IwdgSpec(
         driver=DRIVER_NAME, root=SAMPLE_ROOT, tests_dir=SAMPLE_ROOT / "tests", case=args.case,
-        board="lsqsh_evb@2os", ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
+        board="ls1028_evb@ram", ctrl_uart=ctrl_uart, tgt_uart=tgt_uart,
         case_timeout=args.case_timeout, skip_build=args.skip_build,
         archive=not args.no_archive, script=__file__,
         # 单出口（SPEC_REFERENCE §6.9.3/§6.9.4）：cpu1 是 ztest 型从核，逐项

@@ -244,7 +244,7 @@ def write_markdown_report(cdir, result):
         f"# {DRIVER_NAME} 测试报告",
         "",
         *format_report_header(
-            DRIVER_NAME, result.get("case", ""), "lsqsh_evb@1os/lsqsh/cpu1",
+            DRIVER_NAME, result.get("case", ""), "ls1028_evb@ram/lsqsh/cpu1",
             date=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             env="见 810_driver_test/README.md 外设接线记录"
                 "（涉及外部路径的测试项在 COVERAGE.md 标注）",
@@ -312,7 +312,7 @@ def main():
     # L1 采集（common/acquire.py）：串口发现 → 构建 → 烧录采集 → L0 归档 → mem 兜底
     acq = acquire.single_cap(acquire.SingleCapSpec(
         driver=DRIVER_NAME, root=SAMPLE_ROOT, tests_dir=SAMPLE_ROOT / "tests",
-        case=args.case, board="lsqsh_evb@1os/lsqsh/cpu1", tgt_uart=args.tgt_uart,
+        case=args.case, board="ls1028_evb@ram/lsqsh/cpu1", tgt_uart=args.tgt_uart,
         case_timeout=args.case_timeout, skip_build=args.skip_build,
         archive=not args.no_archive, session=session, script=__file__,
         bash_style="fixed", com99_probe=False,

@@ -1,11 +1,10 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * Flash test cases (test_scratch partition via flash_area API)
+ * Flash test cases (rwfs2 partition via flash_area API)
  *
- * 安全约束：只擦写 test_scratch 分区（0x80000..0x100000，512 KB），
- * 位于 cpu1 镜像（止于 0x51000）与 cpu2 镜像（起于 0x100000）之间的空档，
- * 绝不碰 sbl/sec/app 固件区。
+ * 安全约束：只擦写 rwfs2 分区（0x200000..0x280000，512 KB，LS1028 板级分区表
+ * 中已定义的 PMP_R|PMP_W 可写区），绝不碰 a_bl2/sec/app 等固件区。
  *
  * 注意：soc-nv-flash compatible 无对应驱动，改用 flash_area API。
  */
@@ -26,11 +25,11 @@ static uint8_t read_buf[256];
 static void *flash_test_setup(void)
 {
 	/* 通过 partition label 获取 flash_area（勿硬编码 index，分区表会变）。
-	 * test_scratch 是 4 MiB boot flash 上唯一的可写空档：
-	 * 0x80000..0x100000（512 KB），两端都不碰 cpu1/cpu2 镜像。 */
-	int ret = flash_area_open(FIXED_PARTITION_ID(test_scratch_partition), &fa);
-	zassert_equal(ret, 0, "flash_area_open(test_scratch, id=%d) failed: %d",
-		      FIXED_PARTITION_ID(test_scratch_partition), ret);
+	 * LS1028 4 MiB flash 的板级分区表提供 rwfs2（0x200000..0x280000，
+	 * 512 KB，PMP_R|PMP_W），作为唯一写/擦目标。 */
+	int ret = flash_area_open(FIXED_PARTITION_ID(rwfs2_partition), &fa);
+	zassert_equal(ret, 0, "flash_area_open(rwfs2, id=%d) failed: %d",
+		      FIXED_PARTITION_ID(rwfs2_partition), ret);
 	zassert_not_null(fa, "flash_area_open returned NULL");
 
 	/* 擦除第一 page 作为测试起点 */
@@ -193,9 +192,8 @@ ZTEST(flash, test_flash_write_out_of_bounds)
  * P1a 新增用例（2026-09-17）
  *
  * 地址约束（用户裁定 S-5）：**boot flash 只有 4 MiB**，所以新增用例的地址
- * 一律以 4 MiB 为界。4 MiB 内的分区表（sbl / sbl_env / a_sec_image /
- * a_app_image）**没有空闲可写区**，唯一可写分区 rwfs 在 15 MiB（超出芯片）
- * ⇒ 新增用例只做**只读 / 元数据**断言，不做写擦。
+ * 一律以 4 MiB 为界。可写区固定用 rwfs2（0x200000..0x280000，512 KB）；
+ * 分区边界用例只做**只读 / 元数据**断言，不做写擦。
  * ================================================================== */
 
 #include <zephyr/drivers/flash.h>
@@ -272,7 +270,7 @@ ZTEST(flash, test_flash_device_bounds)
 }
 
 /* TC-10: 4 MiB 内分区边界只读校验（分区几何 + 首/末 16B 可读）。
- *   4 MiB 内的分区依次为 sbl / sbl_env / a_sec_image；都是固件镜像区，
+ *   LS1028 4 MiB 内选 a_bl2 / a_sec_image / b_bl2 三个固件镜像分区，
  *   本项**只读**，不做任何写/擦。 */
 ZTEST(flash, test_flash_partition_bounds)
 {
@@ -281,9 +279,9 @@ ZTEST(flash, test_flash_partition_bounds)
 		uint32_t size;
 		const char *name;
 	} parts[] = {
-		{ FIXED_PARTITION_ID(sbl_partition),       FIXED_PARTITION_SIZE(sbl_partition),       "sbl" },
-		{ FIXED_PARTITION_ID(sbl_env_partition),   FIXED_PARTITION_SIZE(sbl_env_partition),   "sbl_env" },
+		{ FIXED_PARTITION_ID(a_bl2_partition),       FIXED_PARTITION_SIZE(a_bl2_partition),       "a_bl2" },
 		{ FIXED_PARTITION_ID(a_sec_image_partition), FIXED_PARTITION_SIZE(a_sec_image_partition), "a_sec_image" },
+		{ FIXED_PARTITION_ID(b_bl2_partition),       FIXED_PARTITION_SIZE(b_bl2_partition),       "b_bl2" },
 	};
 
 	/* 逐分区 head/tail 采样（每段 16B），收集后统一做判别力断言 */
@@ -330,7 +328,7 @@ ZTEST(flash, test_flash_partition_bounds)
 	 *   旧版 head0/tail0 只经 ZT_INFO 打印、**从不断言** ⇒ QSPI 读通路全坏时
 	 *   本项仍 PASS。此处断言 6 段采样不能全为 0x00（"读通路恒 0"的典型签名）。
 	 *
-	 * 说明（为何不断言"≠全 FF"）：sbl/sbl_env/a_sec_image 的**烧录状态未知**
+	 * 说明（为何不断言"≠全 FF"）：a_bl2/a_sec_image/b_bl2 的**烧录状态未知**
 	 * （板卡走 GDB RAM-load，flash 内容是否已编程未经硬件侧确认，见 S-5）。
 	 * 若三个分区恰好是空白/已擦除，非 FF 断言会造出**假 FAIL**，比空壳更糟。
 	 * 读通路的非退化已由 `test_flash_jedec_id`（SFDP 头 == "SFDP" + JEDEC ID

@@ -198,7 +198,9 @@ static void i2c_ctrl_after(void *fixture)
 	ARG_UNUSED(fixture);
 
 	(void)ctrl_send_cmd(&cmd, 1);
-	k_sleep(K_MSEC(20));
+	/* 从核收到 'P' 后由 dispatcher 重打汇总并发 DONE（单出口经 RLOG 回传）。
+	 * 固定 20ms 睡眠会错过 DONE：改为在上限内持续 drain，直到收到 DONE。 */
+	(void)rlog_wait_secondary_done(RLOG_TX_TIMEOUT_MS);
 	(void)rlog_relay_drain();
 }
 
@@ -366,6 +368,13 @@ ZTEST(i2c, write_stop_read_32)
 	ctrl_test_end(I2C_TEST_WRITE_STOP_READ_32);
 }
 
+/* multi_msg_4（一个 transfer 内 W1→R1→W1→R16，段间 RESTART、无 STOP）
+ * 2026-11-13 按用户裁定暂时屏蔽：驱动从机侧不支持 repeated-START 多段
+ * （第 2 写段不触发 write_requested；上一读段的预取字节使下一读段前移 1）。
+ * 软件适配只支持 2 段读写，不支持 4 段。
+ * 缺陷记录见 reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md
+ * 驱动修复后把下面整块恢复即可（对核同名套件在 i2c_slave_test.c 中一并恢复）。
+ *
 ZTEST(i2c, multi_msg_4)
 {
 	struct i2c_msg msgs[4];
@@ -382,8 +391,8 @@ ZTEST(i2c, multi_msg_4)
 	msgs[1].buf = &ctrl_rbuf[0];
 	msgs[1].len = 1;
 	msgs[1].flags = I2C_MSG_READ | I2C_MSG_RESTART;
-	/* 每个数据帧的首字节都必须是 pattern 起点 0x80（从机按帧首字节
-	 * 识别数据帧并复位帧内序号）。 */
+	// 每个数据帧的首字节都必须是 pattern 起点 0x80（从机按帧首字节
+	// 识别数据帧并复位帧内序号）。
 	msgs[2].buf = &ctrl_wbuf[0];
 	msgs[2].len = 1;
 	msgs[2].flags = I2C_MSG_WRITE | I2C_MSG_RESTART;
@@ -408,6 +417,7 @@ ZTEST(i2c, multi_msg_4)
 	}
 	ctrl_test_end(I2C_TEST_MULTI_MSG_4);
 }
+*/
 
 ZTEST(i2c, burst_rw)
 {

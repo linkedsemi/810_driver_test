@@ -37,7 +37,7 @@ API 复合形态、异常恢复与波形质量。
 | write_stop_read_1 | 两笔独立 `i2c_write` + `i2c_read`（中间 STOP） | 功能通路 | 写 1B + 读 1B | 协议约定 | 待实测 |
 | write_stop_read_16 | 同上 | 边界长度 | 写 16B + 读 16B | 协议约定 | 待实测 |
 | write_stop_read_32 | 同上 | 边界长度 | 写 32B + 读 32B | 协议约定 | 待实测 |
-| multi_msg_4 | `i2c_transfer` 4 段（W+R+W+R），TCR 逐段 restart | 功能通路/时序 | 2 个写段各 1B；2 个读段共 17B，数据 pattern 正确 | 协议约定 | 待实测 |
+| multi_msg_4 | `i2c_transfer` 4 段（W+R+W+R），TCR 逐段 restart | 功能通路/时序 | 2 个写段各 1B；2 个读段共 17B，数据 pattern 正确 | 协议约定 | 暂时屏蔽（2026-11-13 用户裁定：驱动从机侧不支持 repeated-START 多段，软件适配只支持 2 段读写；缺陷见 `reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md`） |
 | burst_rw | `i2c_burst_write`（1B 内部地址 + 8B 数据）+ `i2c_burst_read`（1B 内部地址 + 读 8B） | 功能通路 | 从机收 2 个写帧共 10B；读 8B pattern | API 契约（i2c.h） | 待实测 |
 | quick_command | `i2c_ls_transfer` 的 `msg->len == 0` 分支（地址 + STOP，无数据） | 功能通路 | 从机 write_requested 被调用且本帧 0 字节 | 驱动源码分支 | 待实测 |
 | back_to_back_8x8 | 8 轮无间隔 W8+R8；TC/STOP 背靠背 | 中断/时序 | 从机 8 个写帧 / 64B；8 次读 / 64B | 压力/时序 | 待实测 |

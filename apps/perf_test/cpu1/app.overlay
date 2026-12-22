@@ -1,15 +1,15 @@
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
- * perf_test cpu1 overlay (lsqsh_evb@2os): console + entropy.
+ * perf_test cpu1 overlay (ls1028_evb@ram): console (uart3) + entropy.
  *
  * cpu1 now runs the OTBN crypto suites and the TRNG throughput items; the
  * hardware-engine / DMA / flash paths live on cpu2.
  */
 / {
 	chosen {
-		zephyr,console = &uart1;
-		zephyr,shell-uart = &uart1;
+		zephyr,console = &uart3;
+		zephyr,shell-uart = &uart3;
 		zephyr,entropy = &trng1;
 	};
 };

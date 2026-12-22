@@ -215,6 +215,13 @@ static int tgt_i2c_write_received_cb(struct i2c_target_config *config, uint8_t v
 		tgt_rx_state = RX_IGNORE;
 		break;
 	case RX_DATA:
+		/* repeated START 时硬件可能不再产生地址匹配中断（驱动 workaround
+		 * 注释亦如此），新写段首字节会直接落到 RX_DATA；按协议
+		 * "数据帧首字节 = PATTERN_BASE" 复位帧内序号并另起一帧。 */
+		if (val == (uint8_t)I2C_TEST_PATTERN_BASE) {
+			tgt_write_frames++;
+			tgt_data_idx = 0;
+		}
 		tgt_push_byte(val);
 		break;
 	case RX_IGNORE:
@@ -250,13 +257,35 @@ static void tgt_check_write(size_t expect_len, const char *ctx)
 	TGT_EXPECT(!tgt_data_mismatch, "%s write pattern mismatch", ctx);
 }
 
+/* i2c_ls 的 target TXE 处理按 FIFO 空位预取（FIFO 深度 8）：master 只时钟
+ * N 字节时，read_processed 可能被多调用几次（实测 +2），这些是控制器预取、
+ * 并未真正发到总线。数据正确性由 master 侧逐字节校验；从机这里只要求
+ * "至少供出 expect_len 字节，且不超过 expect_len + FIFO 深度"——既防止少供，
+ * 也能抓住真正的失控多供（例如整段重复发送）。 */
+#define TGT_READ_PREFETCH_MAX 8U
+
+static bool tgt_read_count_ok(size_t expect_len)
+{
+	return tgt_read_bytes >= expect_len &&
+	       tgt_read_bytes <= expect_len + TGT_READ_PREFETCH_MAX;
+}
+
+/* 多读事务场景：每个读事务都可能预取若干字节，上限按事务数放宽。
+ * 数据正确性仍由 master 侧逐字节校验。 */
+static bool tgt_read_count_ok_multi(size_t expect_len, uint32_t txns)
+{
+	return tgt_read_bytes >= expect_len &&
+	       tgt_read_bytes <= expect_len + TGT_READ_PREFETCH_MAX * txns;
+}
+
 static void tgt_check_read(size_t expect_len, const char *ctx)
 {
 	TGT_EXPECT(tgt_read_txns == 1, "%s read_txns %u != 1",
 		   ctx, (unsigned)tgt_read_txns);
-	TGT_EXPECT(tgt_read_bytes == expect_len,
-		   "%s read_bytes %u != %u", ctx,
-		   (unsigned)tgt_read_bytes, (unsigned)expect_len);
+	TGT_EXPECT(tgt_read_count_ok(expect_len),
+		   "%s read_bytes %u out of [%u, %u]", ctx,
+		   (unsigned)tgt_read_bytes, (unsigned)expect_len,
+		   (unsigned)(expect_len + TGT_READ_PREFETCH_MAX));
 }
 
 /* repeated-START 读段是否触发地址匹配（read_requested）由驱动/硬件决定，
@@ -264,9 +293,10 @@ static void tgt_check_read(size_t expect_len, const char *ctx)
  * read_processed 都计数，与走哪条回调无关）。 */
 static void tgt_check_read_bytes(size_t expect_len, const char *ctx)
 {
-	TGT_EXPECT(tgt_read_bytes == expect_len,
-		   "%s read_bytes %u != %u", ctx,
-		   (unsigned)tgt_read_bytes, (unsigned)expect_len);
+	TGT_EXPECT(tgt_read_count_ok(expect_len),
+		   "%s read_bytes %u out of [%u, %u]", ctx,
+		   (unsigned)tgt_read_bytes, (unsigned)expect_len,
+		   (unsigned)(expect_len + TGT_READ_PREFETCH_MAX));
 }
 
 static void validate_write_1(void)
@@ -355,6 +385,10 @@ static void validate_write_stop_read_32(void)
 	tgt_check_read(32, "write_stop_read_32");
 }
 
+/* multi_msg_4 暂时屏蔽（2026-11-13 用户裁定）：驱动从机侧不支持
+ * repeated-START 多段；软件适配只支持 2 段读写，不支持 4 段。
+ * 恢复时把本函数、下面的套件/用例块与主控侧用例一并取消注释，见
+ * reports/2026-11-13-1/itest_driver_test/i2c_repeated_start_multi_msg-驱动问题单.md。
 static void validate_multi_msg_4(void)
 {
 	TGT_EXPECT(tgt_write_frames == 2, "multi_msg_4 frames %u != 2",
@@ -364,6 +398,7 @@ static void validate_multi_msg_4(void)
 	TGT_EXPECT(!tgt_data_mismatch, "multi_msg_4 write pattern mismatch");
 	tgt_check_read_bytes(17, "multi_msg_4");
 }
+*/
 
 static void validate_burst_rw(void)
 {
@@ -390,8 +425,10 @@ static void validate_back_to_back_8x8(void)
 	TGT_EXPECT(!tgt_data_mismatch, "back_to_back write pattern mismatch");
 	TGT_EXPECT(tgt_read_txns == 8, "back_to_back read_txns %u != 8",
 		   (unsigned)tgt_read_txns);
-	TGT_EXPECT(tgt_read_bytes == 64, "back_to_back read_bytes %u != 64",
-		   (unsigned)tgt_read_bytes);
+	TGT_EXPECT(tgt_read_count_ok_multi(64U, 8U),
+		   "back_to_back read_bytes %u out of [64, %u]",
+		   (unsigned)tgt_read_bytes,
+		   (unsigned)(64U + TGT_READ_PREFETCH_MAX * 8U));
 }
 
 static void validate_nack_bad_addr(void)
@@ -419,9 +456,13 @@ static void validate_i2c_wave(void)
 	TGT_EXPECT(tgt_read_txns == I2C_WAVE_ROUNDS,
 		   "i2c_wave read_txns %u != %d",
 		   (unsigned)tgt_read_txns, I2C_WAVE_ROUNDS);
-	TGT_EXPECT(tgt_read_bytes == (uint32_t)I2C_WAVE_ROUNDS * I2C_WAVE_LEN,
-		   "i2c_wave read_bytes %u != %d",
-		   (unsigned)tgt_read_bytes, I2C_WAVE_ROUNDS * (int)I2C_WAVE_LEN);
+	TGT_EXPECT(tgt_read_count_ok_multi((size_t)I2C_WAVE_ROUNDS * I2C_WAVE_LEN,
+					   I2C_WAVE_ROUNDS),
+		   "i2c_wave read_bytes %u out of [%d, %u]",
+		   (unsigned)tgt_read_bytes,
+		   I2C_WAVE_ROUNDS * (int)I2C_WAVE_LEN,
+		   (unsigned)((uint32_t)I2C_WAVE_ROUNDS *
+			      (I2C_WAVE_LEN + TGT_READ_PREFETCH_MAX)));
 }
 
 static void tgt_finish(void)
@@ -471,7 +512,7 @@ TGT_SUITE(write_read_32);
 TGT_SUITE(write_stop_read_1);
 TGT_SUITE(write_stop_read_16);
 TGT_SUITE(write_stop_read_32);
-TGT_SUITE(multi_msg_4);
+/* TGT_SUITE(multi_msg_4)：暂时屏蔽（见 validate_multi_msg_4 上方说明） */
 TGT_SUITE(burst_rw);
 TGT_SUITE(quick_command);
 TGT_SUITE(back_to_back_8x8);
@@ -502,7 +543,7 @@ TGT_ZTEST(write_read_32)
 TGT_ZTEST(write_stop_read_1)
 TGT_ZTEST(write_stop_read_16)
 TGT_ZTEST(write_stop_read_32)
-TGT_ZTEST(multi_msg_4)
+/* TGT_ZTEST(multi_msg_4)：暂时屏蔽（见 validate_multi_msg_4 上方说明） */
 TGT_ZTEST(burst_rw)
 TGT_ZTEST(quick_command)
 TGT_ZTEST(back_to_back_8x8)

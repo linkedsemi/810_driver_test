@@ -313,7 +313,7 @@ def write_markdown_report(cdir, result):
         "",
         *format_report_header(
             DRIVER_NAME, result.get("case", ""),
-            result.get("board") or "lsqsh_evb@2os（cpu1 / cpu2）",
+            result.get("board") or "ls1028_evb@ram（cpu1 / cpu2）",
             date=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             env="无外部接线（TRNG/crypto/DMA/flash 片内或板载）",
             # The dual-core judge returns ctrl_execution/tgt_execution, not
@@ -576,7 +576,7 @@ def main():
         return 1
 
     meta = read_case_meta(case_dir)
-    board = meta["board"] or "lsqsh_evb@2os（cpu1 / cpu2）"
+    board = meta["board"] or "ls1028_evb@ram（cpu1 / cpu2）"
 
     if meta["single"]:
         if not tgt_uart:

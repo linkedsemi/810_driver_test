@@ -488,7 +488,7 @@ def write_markdown_report(results: List[Dict], expected: Dict[str, str],
         f"# {driver_name} 测试报告",
         "",
         *format_report_header(
-            driver_name, names, "lsqsh_evb@2os",
+            driver_name, names, "ls1028_evb@ram",
             date=f"{now:%Y-%m-%d %H:%M:%S}",
             env="见 810_driver_test/README.md 外设接线记录（涉及外部路径的测试项在"
                 " COVERAGE.md 标注，SPEC_REFERENCE.md §6.6）",
@@ -536,7 +536,7 @@ def write_json_report(results: List[Dict], path: Path) -> None:
     overall = "PASS" if all(r["result"] == "PASS" for r in results) else "FAIL"
     report = {
         "timestamp": datetime.now().isoformat(),
-        "board": "lsqsh_evb@2os",
+        "board": "ls1028_evb@ram",
         "overall": overall,
         "cases": results,
     }
@@ -671,7 +671,7 @@ def main() -> int:
     # L1 采集规格（common/acquire.py）：两遍烧录 + 双核采集 + 静默判完成 + §10.22 自愈重试
     _DUAL = acquire.DualRunSpec(
         driver=DRIVER_NAME, root=SAMPLE_ROOT, tests_dir=SAMPLE_ROOT / "tests",
-        board="lsqsh_evb@2os", ctrl_uart=ctrl_port, tgt_uart=tgt_port,
+        board="ls1028_evb@ram", ctrl_uart=ctrl_port, tgt_uart=tgt_port,
         case_timeout=args.case_timeout, archive=not args.no_archive,
         script=__file__, banner_key="I3C_TEST:", announce=True,
         abort_on_load_fail=True,

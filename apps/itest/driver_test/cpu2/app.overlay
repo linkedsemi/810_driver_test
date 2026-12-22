@@ -72,11 +72,13 @@
 		input-enable;
 	};
 
-	/* Disable state required by the NS16550 driver */
-	pn13_disabled: pn13_disabled {
+	/* zephyr-4.0 uart_ns16550 要求启用 PINCTRL 的实例恰有两个状态
+	 * default + disable（与 projects 的 common/cpu2_console_uart5.overlay 一致）。 */
+	uart5_pn13_disabled: uart5_pn13_disabled {
 		pinmux = <PN13>;
 	};
-	pn14_disabled: pn14_disabled {
+
+	uart5_pn14_disabled: uart5_pn14_disabled {
 		pinmux = <PN14>;
 	};
 };
@@ -89,7 +91,7 @@
 	status = "okay";
 	current-speed = <115200>;
 	pinctrl-0 = <&uart5_tx_pn14 &uart5_rx_pn13>;
-	pinctrl-1 = <&pn13_disabled &pn14_disabled>;
+	pinctrl-1 = <&uart5_pn13_disabled &uart5_pn14_disabled>;
 	pinctrl-names = "default", "disable";
 };
 

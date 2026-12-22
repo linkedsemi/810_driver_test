@@ -1,0 +1,66 @@
+{
+  "driver": "rtc_ls_test",
+  "board": "ls1028_evb@ram/lsqsh/cpu1",
+  "env": "tgt_uart=COM31, timeout=180.0s, host=wsl",
+  "timestamp": "2026-12-21T12:05:48",
+  "results": {
+    "set_get_roundtrip": "PASS",
+    "time_advances": "PASS",
+    "invalid_set_args": "PASS",
+    "alarm_set_get": "PASS",
+    "alarm_fires": "PASS",
+    "alarm_invalid_args": "PASS",
+    "calibration_roundtrip": "PASS",
+    "calibration_negative": "PASS",
+    "calibration_null_arg": "PASS",
+    "calendar_rollover": "PASS"
+  },
+  "infos": {
+    "alarm_fires": {
+      "value": "fire1"
+    },
+    "alarm_cb": {
+      "value": "callback"
+    },
+    "alarm_supported_fields": {
+      "value": "mask=0x003f,expect=0x003f"
+    },
+    "calendar_rollover": {
+      "value": "feb29_to_mar1_leap28"
+    },
+    "calibration_negative": {
+      "value": "calib_reg=0x36007ffe,ctrl=0x0000000f"
+    },
+    "calibration_roundtrip": {
+      "value": "ppb=100000000"
+    },
+    "drift_measure": {
+      "value": "rtc_ms=10000,uptime_ms=10000,drift_ms=0"
+    },
+    "leap_year_dates": {
+      "value": "y2028_get=2028-02-29"
+    },
+    "set_get_roundtrip": {
+      "value": "delta_s=0"
+    },
+    "time_advances": {
+      "value": "delta_s=2"
+    },
+    "update_callback_notsup": {
+      "value": "ret=-134"
+    }
+  },
+  "reasons": {},
+  "notes": {
+    "set_get_roundtrip": "src=token",
+    "time_advances": "src=token",
+    "invalid_set_args": "src=token",
+    "alarm_set_get": "src=token",
+    "alarm_fires": "src=token",
+    "alarm_invalid_args": "src=token",
+    "calibration_roundtrip": "src=token",
+    "calibration_negative": "src=token",
+    "calibration_null_arg": "src=token",
+    "calendar_rollover": "src=token"
+  }
+}

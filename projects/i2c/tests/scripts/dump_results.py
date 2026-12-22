@@ -97,7 +97,8 @@ _FALLBACK_TEST_NAMES = [
 #   nm --numeric-sort build/controller/zephyr/zephyr.elf | grep z_ztest_unit_test
 # 地址升序 = 链接序。
 CTRL_TEST_NAMES = [
-    "back_to_back_8x8", "burst_rw", "i2c_wave", "multi_msg_4",
+    # multi_msg_4 暂时屏蔽（与 i2c_master_test.c / i2c_slave_test.c 同步）
+    "back_to_back_8x8", "burst_rw", "i2c_wave",
     "nack_bad_addr", "quick_command",
     "read_16", "read_1", "read_256", "read_32", "read_8",
     "target_nack_write",
@@ -109,8 +110,8 @@ CTRL_TEST_NAMES = [
 # TGT 记账 = protocol.h 枚举序；保留协议头解析（单一事实源）。
 TGT_TEST_NAMES = parse_test_names()
 
-# 双核同名 23 项；--count 默认取 CTRL 列表长度（两核相同）。
-DEFAULT_COUNT = len(CTRL_TEST_NAMES)
+# TGT 记账仍按协议枚举（含屏蔽的 multi_msg_4 占位槽），读取槽位数取两者最大值。
+DEFAULT_COUNT = max(len(CTRL_TEST_NAMES), len(TGT_TEST_NAMES))
 
 # 公共模块统一符号名（test_results.h）：结果数组 + reason 数组基址
 RESULT_SYM = "test_results"

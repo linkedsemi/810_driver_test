@@ -93,7 +93,8 @@ TGT_BANNERS = ("CPU1 I2C_TGT", "i2c_slave")
 # 核实并同步（报告按名称查表，顺序只影响可读性/截断接受；dump_results.py
 # 的 CTRL_TEST_NAMES 必须严格按链接序，见该文件）。
 TEST_NAMES = [
-    "back_to_back_8x8", "burst_rw", "i2c_wave", "multi_msg_4",
+    # multi_msg_4（4 段 repeated-START）按用户裁定暂时屏蔽（见 i2c_master_test.c）
+    "back_to_back_8x8", "burst_rw", "i2c_wave",
     "nack_bad_addr", "quick_command",
     "read_16", "read_1", "read_256", "read_32", "read_8",
     "target_nack_write",

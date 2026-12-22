@@ -27,7 +27,7 @@
 	};
 
 	chosen {
-		zephyr,console = &uart1;
+		zephyr,console = &uart3;
 	};
 };
 

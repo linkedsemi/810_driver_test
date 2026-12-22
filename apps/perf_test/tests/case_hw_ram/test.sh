@@ -12,6 +12,6 @@ OVERLAY="$(realpath "${SRC}/app.overlay")"
 CONF="$(realpath "${SCRIPT_DIR}/case.conf")"
 BUILD="${I3C_TEST_ROOT}/tests/${TEST_NAME}/build"
 
-SINGLE_BOARD="lsqsh_evb@1os/lsqsh/cpu1"
+SINGLE_BOARD="ls1028_evb@ram/lsqsh/cpu1"
 build_single_test "${TEST_NAME}" "${SRC}" "${OVERLAY}" "${CONF}" "${BUILD}"
 echo -e "${COLOR_GREEN}Build OK:${COLOR_RESET} ${BUILD}"

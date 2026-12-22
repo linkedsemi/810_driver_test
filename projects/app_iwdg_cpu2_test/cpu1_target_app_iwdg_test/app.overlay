@@ -13,8 +13,8 @@
 
 / {
 	chosen {
-		zephyr,console = &uart1;
-		zephyr,shell-uart = &uart1;
+		zephyr,console = &uart3;
+		zephyr,shell-uart = &uart3;
 	};
 };
 

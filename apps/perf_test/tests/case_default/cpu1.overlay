@@ -16,3 +16,21 @@
 &dmac2 {
 	status = "disabled";
 };
+
+/* LS1028 真 XIP：cpu1 从 qspi1 内部 flash 的 0x8010100 起执行
+ * （与 prot revision 的 flash_xip_partition 布局一致，0x9e000）。
+ * cpu2 镜像由 boot_cpu2() 从 0x08100000（带 header）拷到 0x10000000。 */
+/ {
+	chosen {
+		zephyr,flash = &flash_xip_partition;
+	};
+};
+
+&soc {
+	flash_xip_partition: flash@8010100 {
+		compatible = "soc-nv-flash";
+		reg = <0x8010100 0x9e000>;
+		erase-block-size = <4096>;
+		write-block-size = <4>;
+	};
+};
