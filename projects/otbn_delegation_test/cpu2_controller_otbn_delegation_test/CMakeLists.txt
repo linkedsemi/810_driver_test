@@ -20,7 +20,16 @@ target_sources(app PRIVATE
 
 # 测试体：cpu1/cpu2 共用同一份源码（tests/src/），差异全在 Kconfig（CLIENT/SERVER）。
 # case_throughput（-DOTBN_DELEG_BENCH=1）换成基准源码：只跑 bench 一项，不与功能/负例并存。
-if(OTBN_DELEG_BENCH)
+if(OTBN_DELEG_MERGED)
+    # case_default merged image: rsa + slot + explicit-API equivalence share the
+    # otbn_deleg / otbn_slot suites with the ECDSA matrix (same layout as the
+    # itest driver_test assembly). Other cases keep their single-TU variants.
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_test.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_rsa.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot.c)
+    target_compile_definitions(app PRIVATE OTBN_DELEG_EXPLICIT_API=1)
+elseif(OTBN_DELEG_BENCH)
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_bench.c)
 elseif(OTBN_DELEG_SOAK)
@@ -43,6 +52,11 @@ elseif(OTBN_DELEG_PROXY_TIMEOUT)
     # the proxy session-timeout test; own TU so its p* items stand alone.
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_proxy_timeout.c)
+elseif(OTBN_DELEG_SLOT_SOFT)
+    # case_slot_soft_fallback (-DOTBN_DELEG_SLOT_SOFT=1): client side asserts
+    # the server's software-fallback hook answers slot signing requests.
+    target_sources(app PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot_soft.c)
 else()
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_test.c)
@@ -129,4 +143,8 @@ endif()
 # CMakeLists; the same flag selects the shared proxy-timeout TU on both cores.
 if(OTBN_DELEG_PROXY_TIMEOUT)
     target_compile_definitions(app PRIVATE OTBN_DELEG_PROXY_TIMEOUT=1)
+endif()
+# case_slot_soft_fallback (-DOTBN_DELEG_SLOT_SOFT=1): see the cpu1 CMakeLists.
+if(OTBN_DELEG_SLOT_SOFT)
+    target_compile_definitions(app PRIVATE OTBN_DELEG_SLOT_SOFT=1)
 endif()

@@ -67,18 +67,15 @@ TEST_NAMES = [
     "session_no_leak", "unaligned_rejected",
     "zzz_bench_modexp_128b", "zzz_bench_modexp_192b",
     "zzz_bench_no_internal_drbg", "zzz_bench_random_counts",
-    "zzz_bench_trial_division",
-    "zzz_modexp_kat_n128b_random", "zzz_modexp_kat_n192b_random",
-    "zzz_modexp_kat_n256b_random", "zzz_modexp_kat_n384b_hostkat",
-    "zzz_modexp_kat_n4b_base0", "zzz_modexp_kat_n4b_base1",
-    "zzz_modexp_kat_n4b_basenm1", "zzz_modexp_kat_n4b_exp0",
-    "zzz_modexp_kat_n4b_exp1", "zzz_modexp_kat_n512b_f4_hostkat",
-    "zzz_modexp_kat_n512b_hostkat",
+    "zzz_bench_trial_division",    # 11 个 modexp KAT 向量合并为一个 3 线程并发项
+    "zzz_modexp_kats_concurrent",
     # mix 套件（链接序 38..44）
     "mix_ecdsa_sha256_stream", "mix_keygen_sha256_keygen",
     "mix_sha256_keygen_seq", "mix_sha256_stream_keygen",
     "mix_sha512_stream_keygen", "mix_sign_sha256_stream",
     "mix_sm3_stream_keygen",
+    # scheme 层（合并自 otbn_scheme_test；3 线程并发跑满 36 个检查）
+    "scheme_vectors_concurrent",
     # perf 套件（链接序 45..50）
     "api_ecdsa_p256_kat", "api_ecdsa_p384", "api_ecdsa_sm2",
     "perf_ecdsa_p256", "perf_rsa2048_sign", "perf_sha256_64k",

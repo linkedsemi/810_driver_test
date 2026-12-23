@@ -1,0 +1,3 @@
+#include "../../cpu2_controller_crypto_concurrency_test/app.overlay"
+
+/* case_default: no extra DT override; cpu2 overlay enables &sha256/&sha512. */

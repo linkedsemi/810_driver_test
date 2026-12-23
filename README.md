@@ -93,11 +93,10 @@ python regression/run_all.py --dry-run      # 只列启用 case，不执行
 |---|---|---|---|
 | `trng_test` | 单核 | 否 | 片内 TRNG |
 | `rtc_ls_test` | 单核 | 否 | RTC (rtc_ls) 计数/闹钟/日历进位 |
-| `otbn_test` | 单核 | 否 | OTBN 点运算 / RSA / hash |
-| `otbn_scheme_test` | 单核 | 否 | OTBN 软件 ECDSA/SM2 scheme 层（P-256/SM2 x ECDSA/SM2 签名与验签、NTZ 向量） |
+| `otbn_test` | 单核 | 否 | OTBN 点运算 / RSA / hash / keygen / ECC scheme 层（已合并原 otbn_keygen_test、otbn_scheme_test；scheme 36 项为 3 线程并发） |
 | `otbn_selftest` | 单核 | 否 | mbedtls selftest 全量套件 |
-| `otbn_keygen_test` | 单核 | 否 | OTBN RSA 密钥生成（确定性/三尺寸/正确性/mbedtls hook） |
 | `mbedtls_test` | 单核 | 否 | 软件/硬件/OTBN 混合加密配置 |
+| `crypto_concurrency_test` | 双核 | 否 | itest 布局双核并发：cpu1 OTBN/AES/SM4 + cpu2 硬件 SHA/SM3；otbn session 并发 + 同引擎冲突两部件 |
 | `crypto_api_test` | 单核 | 否 | **Zephyr crypto 驱动 API**（`cipher_*_op` / `hash_*`）：SM4 五模式 + SHA224/256/384/512 + SM3 |
 | `adc_temper_test` | 单核 | 否 | 片内 ADC 温感 (ch13) 读取 |
 | `dma_test` | 单核 | 否 | DMA (dmac1) M2M 传输 |

@@ -164,9 +164,9 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 
 ## 5. 当前测试组（driver_test / cpu1 侧视角）
 
-> **当前计数（构建定稿，`registration.json` 权威，1.1.3）**：cpu1 **31 套件 / 335 用例**
-> （ROM 655,104 B，RAM **208/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **70 套件 / 254 用例**
-> （ROM 348/412 KiB，RAM 292/348 KiB）。`crypto_api` 停用；1.1.3 起 AES/SM4 硬件路径在 cpu1：
+> **当前计数（构建定稿，`registration.json` 权威，2026-12-22 含 `crypto_conc` + `otbn_slot` s19..s22）**：cpu1 **32 套件 / 342 用例**
+> （ROM 704,256 B，RAM **220/512** KiB；LOG 8K、MBEDTLS_HEAP 14K）；cpu2 **71 套件 / 255 用例**
+> （ROM 352/396 KiB，RAM 300/364 KiB）。`crypto_api` 停用；1.1.3 起 AES/SM4 硬件路径在 cpu1：
 > cpu1 `mbedtls`（cipher 20 个 AES 走硬件 AES ALT）+ `sm4_hw`(9)；cpu2 = `mbedtls_hw`(套件
 > `hash_hw`，7，hash-only)。覆盖登记见 [COVERAGE.md](COVERAGE.md)，当轮明细见
 > [docs/releases/2026-12-09/](docs/releases/2026-12-09/)。
@@ -181,14 +181,15 @@ itest summary          # 本轮/最近一轮的分组与逐 case 结论
 | rtc_timer / sec_iwdg / spid / trng / uart | cpu1 单核驱动组（spid 含 spi1/spi2 的 ls-spi 用例，共 28 项；`rtc_timer` selection 内含 `rtc_ls` 9 例） | safe |
 | sec_iwdg_reset | 两个看门狗复位（destructive，只手动） | destructive |
 | adc_temper / app_iwdg / i2cf / qspi_flash / dma / pwm / spi_spif | cpu2 单核组（按 prot 归属表：dmac1/2、spi3/4、spif1~4、pwm 归 cpu2；spi_spif 含 spif 25 + spi_flash 11） | safe |
+| crypto_conc（dual，cpu1 `test_crypto_conc` 2 例 ↔ cpu2 `test_crypto_conc_hw` 1 例） | 双核加密并发：cpu1 OTBN（session 并发 + 同引擎冲突）+ 硬件 AES/SM4；cpu2 硬件 SHA224/256/384/512+SM3 同引擎并发（cpu1 2 线程×5120B 栈两项各 15s；cpu2 3 线程×2048B 栈 30s；静态 RAM：cpu1 ~14 KiB / cpu2 ~11 KiB） | safe |
 | mbedtls_hw（cpu2，套件 `hash_hw`，7 例） | cpu2 mbedtls 硬件 ALT（HW SHA）；替换 `crypto_api`。ECC/RSA/robustness 不装（无硬件 ALT / 需软件 RSA+熵源）。**cipher 29 暂缓**（见 [HARDWARE.md](HARDWARE.md) §3.2 / [COVERAGE.md](COVERAGE.md) §5.2） | safe |
 | sm4_hw（cpu2，9 例） | SM4 硬件 ALT 覆盖（独立 selection） | safe |
 | app_iwdg_reset | cpu1 经控制面让 cpu2 的 app_iwdg 到期复位，再用 RESET_INFO 核对 `reset_reason=9 (APP_IWDT_HART_RESET)`；cpu1 单核组，destructive、只手动 | destructive |
 | perf（历史：crypto_test 已删除，仅留痕） | 加密吞吐 + TRNG/DMA/flash/mbox 驱动吞吐；**不再有可构建副本** | safe |
-| otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（从 `projects/otbn_scheme_test` 并入） | safe |
+| otbn_scheme | OTBN 软件 ECDSA/SM2 **scheme 层**直接 API：4 曲线×方案 keygen/sign/verify/tamper 24 例 + 12 组独立验签向量（从原 `projects/otbn_scheme_test` 并入；该工程已合并入 `projects/otbn_test`，itest 包保留原 36 例） | safe |
 | mbedtls | hash / cipher / ecc / rsa / pointops / mbedtls_thread_safety / robustness + **ecdsa_alt（8 例，并入）**；cpu1 OTBN ALT | safe |
 | otbn_selftest | mbedtls 自检（`st` / `st_heap`） | safe |
-| otbn_deleg（dual） | cpu1 server（**30**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 18 / cpu2 17，s12 已并回）；**只编本核角色用例**（起改为整条不编译，不再对称注册、无 SKIP）→ 组判 PASS | peer |
+| otbn_deleg（dual） | cpu1 server（**28**）↔ cpu2 client（**30**）+ `otbn_slot`（cpu1 **13** / cpu2 **15**，按 registration.json；s12 + s19–s22 thread lock/soft dispatch 已并回）；**只编本核角色用例**（起改为整条不编译，不再对称注册、无 SKIP）→ 组判 PASS | peer |
 | otbn / otbn_selftest / mbedtls（历史：crypto_test 已删除；`mbedtls`/`otbn_selftest` 现属 driver_test cpu1） | OTBN 与 mbedtls 双核；原 crypto_test 部分仅留痕 | safe/peer |
 
 ## 6. 增删一个测试

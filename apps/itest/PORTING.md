@@ -95,7 +95,7 @@ prot 的正式归属以 `记录文档/prot_cpu1_cpu2模块归属与IOPMP配置-2
 | `test_mbedtls`（cpu1，OTBN ALT） | `projects/mbedtls_test` | cpu1 `mbedtls_otbn` | 6 条硬门控裁剪 + 3 条 SM4 → cpu2 |
 | `test_mbedtls_hw`（cpu2，HW ALT，本轮新增） | `projects/mbedtls_test` | cpu2 mbedtls API 层 | hash/cipher；ECC/RSA 无硬件 ALT，不装 |
 | `test_crypto_api` | `projects/crypto_api_test` | cpu2 `zephyr_crypto_hw` | **本轮移除**（用户 决定不再测 Zephyr crypto 驱动接口） |
-| `test_otbn_scheme`（cpu1，本轮新增） | `projects/otbn_scheme_test` | — | 源文件逐字节一致；ztest 栈降 8192 |
+| `test_otbn_scheme`（cpu1，本轮新增） | 原 `projects/otbn_scheme_test`（2026-12-18 合并入 `projects/otbn_test`） | — | itest 包保留原 36 例单线程版本；合并版为 3 线程并发项；ztest 栈降 8192 |
 | `test_otbn_selftest` | `projects/otbn_selftest` | cpu1 `mbedtls_selftest` | 平台未编译算法模块被裁 |
 | `otbn_deleg` server / client | `projects/otbn_delegation_test` | cpu1 `mbedtls_otbn` / cpu2 `mbedtls_otbn_proxy` | 压力/bench/slot 未迁 |
 | `qspi_flash` | `projects/qspi_flash_test` | cpu2 `qspi_flash`（4 套件→1，34 条） | 判据不变 |

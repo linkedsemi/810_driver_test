@@ -1,0 +1,20 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * cpu2 controller overlay: hardware SHA/SM3 engines (node enables only;
+ * console uart5 and memory layout come from the common overlays injected
+ * by CMakeLists.txt).
+ */
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};
+
+/* Hardware SHA DMA path (CONFIG_DMA defaults on from SoC). */
+&dmac2 {
+	status = "okay";
+};

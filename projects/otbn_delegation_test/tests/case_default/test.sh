@@ -82,8 +82,8 @@ if [ "${AGENT_RUN}" != "y" ]; then
 # 1. Build controller (cpu2 client) and target (cpu1 server) images first.
 #    _detect_board maps *controller* -> @2os/lsqsh/cpu2, *target* -> @2os/lsqsh/cpu1
 #    (dir names carry the 810 role keywords, so no BOARD_OVERRIDE is needed).
-build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "${CONTROLLER_CONF}" "${CONTROLLER_BUILD}"
-build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "${TARGET_CONF}" "${TARGET_BUILD}"
+EXTRA_CMAKE_ARGS="-DOTBN_DELEG_MERGED=1" build_test "${TEST_NAME}" "${CONTROLLER_SRC}" "${CONTROLLER_OVERLAY}" "${CONTROLLER_CONF}" "${CONTROLLER_BUILD}"
+EXTRA_CMAKE_ARGS="-DOTBN_DELEG_MERGED=1" build_test "${TEST_NAME}" "${TARGET_SRC}" "${TARGET_OVERLAY}" "${TARGET_CONF}" "${TARGET_BUILD}"
 
 # 2. Print a short summary after the build so it is not buried in build logs.
 echo ""

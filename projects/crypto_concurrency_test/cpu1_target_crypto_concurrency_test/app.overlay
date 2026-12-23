@@ -1,0 +1,22 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * cpu1 target overlay: TRNG (ECC keygen) + hardware SM4 engine.
+ * Hardware SHA DMAC/dma stays on cpu2 per itest module ownership.
+ */
+
+/ {
+	chosen {
+		zephyr,entropy = &trng1;
+	};
+};
+
+&trng1 {
+	status = "okay";
+};
+
+&sm4 {
+	status = "okay";
+};
+
+#include "../../../common/gpio_toggle.dtsi"

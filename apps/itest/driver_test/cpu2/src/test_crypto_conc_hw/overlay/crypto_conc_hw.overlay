@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * mbedtls HW ALT 被测引擎：SoC dtsi 默认 status="disabled"，驱动/ALT 的
+ * Kconfig depends 依赖 DT_HAS_*_ENABLED，故包内显式使能。
+ * 2026-12-09：hash-only；&sm4 已移出（SM4 ALT 迁到 cpu1 sm4_hw 包）。
+ */
+
+&sha256 {
+	status = "okay";
+};
+
+&sha512 {
+	status = "okay";
+};
+
+/* Hardware SHA DMA path (CONFIG_DMA defaults on from SoC). */
+&dmac2 {
+	status = "okay";
+};

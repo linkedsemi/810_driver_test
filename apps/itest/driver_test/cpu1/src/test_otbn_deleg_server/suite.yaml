@@ -26,6 +26,7 @@ sources:
   - otbn_delegation_test.c
   - otbn_delegation_rsa.c
   - otbn_delegation_slot.c
+  - otbn_delegation_thread_lock.c
   - otbn_slot_race.c
   - otbn_deleg_arena.c
 includes:
@@ -75,3 +76,4 @@ adaptations:
   - slot s12 修复（2026-11-27，统一验证修复）：s12_server_race 由共享 arena 的 4 KiB 槽改为独立 8 KiB 栈（race_stack/race_thread，server-only）。根因：race_worker 反复走 ls_otbn_ecdsa_key_slot_register -> slot_key_validate -> mbedtls_ecp_group_load，栈需求超过 4 KiB；原 case_slot 一直用 8 KiB 且上板 PASS，改到 4K arena 后统一镜像在 s12 挂起（itest 看门狗触发后 panic）。成本：该栈（现 4 KiB）随 s12 留在本包（cpu1 .noinit +4224 B）；join 后打印 `INFO stack_peak ... of=8192` 供上板确认峰值。恢复方式：改回 arena 槽（需先证明峰值 <4K）。
   - s12 并回本包（2026-11-30，恢复条件已满足）：此前独立 manual 包 test_otbn_race 因其 class 会把整个 otbn_deleg 组拖成 manual 而拆出。根因（服务端本地 sign 经 otbn_lock 长时间等待、超过看门狗）已由两项修复消除：cpu1 `CONFIG_ZTEST_THREAD_PRIORITY=5`（测试线程可抢占，delegation server 不再被饿死）与 `CONFIG_LS_OTBN_SESSION_REQUEST_TIMEOUT_MS=120000`（session/代理等待有界）。实测：含修复固件单跑 `itest run otbn_race` 两次 PASS（0.101 s / 0.098 s，stack used 364~412 B/4096），故 s12 回到 otbn_slot（safe），独立包 test_otbn_race 删除。恢复方式：若再出现 run-all 挂死，按 11-27 原方案改回独立 manual 包。
   - 角色专属用例不再注册（2026-12-01，按 prot FEEDBACK-FINAL §3 收口）：本核没有的角色/后端用例改为 `#if` 整条不编译，不再以 ztest_test_skip 进入验收汇总；跨核 verdict 记账改用 suite.yaml 的 core 期望集；预期 SKIP = 0（人工项 i2c/i3c 除外）。
+  - OTBN thread lock + slot soft dispatch 补测（2026-12-22，来源 projects/otbn_delegation_test/tests/src/otbn_delegation_slot_soft.c 的 server 侧）：新增 otbn_delegation_thread_lock.c，挂到 otbn_slot 套件（s19_thread_lock_nesting / s20_thread_lock_waits / s21_thread_lock_serializes / s22_slot_soft_dispatch）。整文件 `#if CONFIG_LS_OTBN_DELEGATION_SERVER`，客户端不注册无 SKIP。worker 线程全部复用现有 2 槽 shared arena（不新增静态栈）；s22 通过内部入口 otbn_deleg_server_dispatch() 直接驱动 dispatch，并在本包实现应用侧标准接口 ls_otbn_ecdsa_slot_soft_sign()（非 weak 适配器 otbn_deleg_mbedtls_ecdsa_sign_slot_soft() 转换数组参数后调用；未实现时适配器返回 timeout）返回 marker。恢复方式：删除本文件并从 sources 移除。

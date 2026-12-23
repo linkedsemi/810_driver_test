@@ -1,0 +1,12 @@
+# crypto_concurrency_test —— 工程识别信息 + 本工程启用的测试 case
+meta:
+  board: lsqsh_evb@2os
+  cores: 双核
+  firmware: [cpu2_controller_crypto_concurrency_test, cpu1_target_crypto_concurrency_test]
+  kconfig: [cpu2_controller_crypto_concurrency_test/prj.conf, cpu1_target_crypto_concurrency_test/prj.conf]
+  run: tests/run_test.py
+  env: 无外部接线
+  title: mbedtls 硬件加密 / OTBN 适配 API 双核并发测试（otbn session + 同引擎冲突）
+  coverage: tests/COVERAGE.md
+cases:
+  - case_default

@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * crypto_conc uses the hardware SM4 engine through the mbedtls SM4 ALT; the
+ * SoC dtsi leaves &sm4 disabled. trng1/entropy is already enabled by the
+ * platform app.overlay (chosen zephyr,entropy = &trng1).
+ */
+
+&sm4 {
+	status = "okay";
+};

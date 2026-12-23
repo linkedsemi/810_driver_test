@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# crypto_conc_hw（driver_test / cpu2）—— 双核并发测试的 cpu2 半边：
+# 硬件 SHA224/256/384/512 + SM3 ALT 的同引擎并发冲突测试（3 线程 15s）。
+# 与 cpu1 test_crypto_conc 共用 selection_id `crypto_conc`。
+
+schema: itest-suite/1
+id: crypto_conc_hw
+selection_id: crypto_conc
+name: crypto_conc_hw
+command: crypto_conc
+description: |
+  cpu2 并发测试：same_engine_conflict_concurrent，3 线程在每轮 barrier 下用相同
+  随机输入并发执行同一随机选中的硬件 SHA224/256/384/512/SM3 接口（黄金向量 KAT
+  与随机报文分片自检），验证硬件 hash 引擎在多线程并发下无状态冲突。
+core: secondary
+sources:
+  - crypto_conc_common.c
+  - conc_ops.c
+  - conc_soak_test.c
+includes:
+  - .
+conf:
+  - conf/crypto_conc_hw.conf
+overlay:
+  - overlay/crypto_conc_hw.overlay
+defines:
+  - CC_THREADS=3
+  - CC_STACK_SIZE=2048
+  - CC_SOAK_MS=30000
+capabilities: []
+
+suites:
+  - name: crypto_conc_hw
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 180000
+
+status: ready
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 16
+  ram_kb: 16
+  stack_bytes: 6144
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - cpu2 平台层 sram_ro/sram 由 412/348 KiB 调为 396/364 KiB（rodata 实占约 352<396 且 <prot 376、rw 约 305<364 且 <prot 384），为新并发包腾出 16 KiB RAM；本包 3 线程 × 2048 B 栈（由 3072 下调，实测 hash 路径栈用量约 1.1 KiB、栈余量约 0.9 KiB）。
+  - 来源 projects/crypto_concurrency_test/tests/src 的同一份并发源码与 hash_vectors.h；按 CONFIG 门控只编译硬件 hash 路径（OTBN session 项不注册）。
+  - cpu2 只使用硬件 SHA/SM3 ALT（itest 模块归属：hash 硬件引擎在 cpu2）；不启用 AES/SM4/OTBN，不触碰 dmac（CONFIG_DMA=n，驱动走非 DMA 轮询路径）。
+  - 套件名 crypto_conc_hw 与 cpu1 半边 crypto_conc 区分，避免 itest casecap 跨核串扰。
+  - hash 向量 static const 落 flash；不新增 DMA/IRQ。

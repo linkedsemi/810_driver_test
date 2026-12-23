@@ -217,16 +217,14 @@ ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 	static K_THREAD_STACK_DEFINE(rsa_probe_stk, 8192);
 	int got;
 
+	static const struct mbox_dt_spec sp =
+		MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_otbn_crypto), mbox);
+
 	/* Mask our own otbn_crypto channel: no reply can reach the proxy now.
 	 * mbox_set_enabled(false) masks the IRQ, so the send is still accepted
 	 * but no reply is ever delivered (same mechanism as the ECDSA t90). */
-	{
-		static const struct mbox_dt_spec sp =
-			MBOX_DT_SPEC_GET(DT_NODELABEL(mbox_consumer_otbn_crypto), mbox);
-
-		zassert_equal(mbox_set_enabled(sp.dev, sp.channel_id, false), 0,
-			      "could not mask the otbn_crypto channel");
-	}
+	zassert_equal(mbox_set_enabled(sp.dev, sp.channel_id, false), 0,
+		      "could not mask the otbn_crypto channel");
 
 	k_sem_init(&pp.done, 0, 1);
 	pp.rc = 0x7FFFFFFF;
@@ -249,12 +247,17 @@ ZTEST(otbn_deleg, r90_rsa_mailbox_bound)
 	zassert_true(pp.ms >= (OTBN_PROXY_BOUND_MS * 9U / 10U),
 		"RSA call returned in %u ms -- too fast for the bus timeout "
 		"(local, not proxied?)", (unsigned)pp.ms);
+
+	/* case_default merged image: t* items in the same otbn_deleg suite run
+	 * after r90, so restore the masked channel here. */
+	zassert_equal(mbox_set_enabled(sp.dev, sp.channel_id, true), 0,
+		      "could not restore the otbn_crypto channel");
 #else
 	ztest_test_skip();
 #endif
 }
 
-/* 6 explicit params: setup/teardown are suite-level, before/after per-test --
- * all NULL here (no shared fixture). Same name as the ECDSA body's suite so the
- * harness sees one suite regardless of which body a case selects. */
-ZTEST_SUITE(otbn_deleg, NULL, NULL, NULL, NULL, NULL);
+/*
+ * This TU defines NO ZTEST_SUITE: otbn_delegation_test.c owns the single
+ * otbn_deleg suite node in the merged image; the r* items above attach by name.
+ */

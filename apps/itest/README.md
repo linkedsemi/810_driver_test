@@ -118,8 +118,8 @@ apps/itest/
   cpu2 整体迁到 cpu1（安全核）：`sm4_hw`(9) 迁至 cpu1、cpu1 `cipher` 20 个 AES 用例走硬件
   AES ALT、cpu2 `mbedtls_hw` 只留 `hash_hw`(7)。详见 [CHANGELOG.md](CHANGELOG.md) 与
   [docs/releases/2026-12-09/](docs/releases/2026-12-09/)。
-- **构建定稿计数**（`registration.json`，1.1.3）：cpu1 **31 套件 / 335 用例**（ROM 655,104 B、
-  RAM **208/512 KiB**）；cpu2 **70 套件 / 254 用例**（ROM 348/412 KiB、RAM 292/348 KiB）。
+- **构建定稿计数**（`registration.json`，2026-12-22 含 `otbn_slot` s19..s22）：cpu1 **32 套件 / 342 用例**（ROM 704,256 B、
+  RAM **220/512 KiB**）；cpu2 **71 套件 / 255 用例**（ROM 352/396 KiB、RAM 300/364 KiB）。`crypto_conc` 单项上板连续 3 次 PASS 3/3（见 COVERAGE）。
 - **上板 summary（1.1.3，2026-12-09 冷启动一次 `run all`）**：**`pass=20 fail=2 incomplete=0 not run=3`**。
   全部 crypto 组 PASS（`mbedtls` 61/61、`sm4_hw` 9/9、`mbedtls_hw` 7/7、`otbn_deleg` 48/48）。
   fail=2 = `i2c`(0/47)/`i3c`(0/67)：本机未接 README §4 要求的跨核外部跳线

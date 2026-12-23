@@ -29,7 +29,7 @@ ECDSA 并把结果回填。被测/依赖源码：
 
 | case | 目的 | 期望 |
 |------|------|------|
-| `case_default` | 功能通路 + 接口用法变体 + 契约负例（d=0 / d≥n / 非曲线点 / 无穷远点 / 跨密钥对，共 5 项）+ 错误域映射（t91） | **PASS**（复测 24/24，另新增 t91_err_domain 后共 25 项；负例均返回 `MBEDTLS_ERR_ECP_INVALID_KEY` 或 `VERIFY_FAILED`，见 §2 后「契约负例」注） |
+| `case_default` | 合并镜像（2026-12-18）：功能通路 + 接口用法变体 + 契约负例 + t16d 显式 API 等价（原 case_explicit_api）+ RSA 族 r01–r04/r90（原 case_rsa_delegation，r90 结束恢复通道）+ 私钥槽 s01–s18（原 case_slot）+ 错误域映射 t91，共 49 项 | **PASS**（复测 24/24，另新增 t91_err_domain 后共 25 项；负例均返回 `MBEDTLS_ERR_ECP_INVALID_KEY` 或 `VERIFY_FAILED`，见 §2 后「契约负例」注） |
 | `case_dead_channel` | 客户端通道被 `mbox_set_enabled(false)` 禁用 ⇒ 代理调用无回应 | PASS（实测 2/2；t80 在 1s 超时内返回非零） |
 | `case_no_server` | 对端 `..._DELEGATION_SERVER=n`（无 responder）⇒ 代理调用无回应 | PASS（实测 2/2；t80 在 1s 超时内返回非零） |
 | `case_throughput` | 吞吐率基准：`-DOTBN_DELEG_BENCH=1` 换成 `tests/src/otbn_delegation_bench.c`（**只跑 b01 一项**） | PASS（测量项：数据在 INFO bench 行） |
@@ -37,12 +37,12 @@ ECDSA 并把结果回填。被测/依赖源码：
 | `case_throughput_iso_local` | **隔离**吞吐基准（**本地侧 = 直接 ALT 基线**）：**只有 cpu1 跑基准**，其 `DELEG_*` = `mbedtls_ecdsa_*` = 本地 OTBN（`ecdsa_alt.c`）；cpu2 加 `-DOTBN_DELEG_BENCH_HOLD=1` **空转**（通道在、但**不发任何请求**）⇒ cpu1 的 OTBN 只被本地基准独占 | PASS（cpu1 出 9 组 `INFO bench:`；cpu2 出 `INFO b01_throughput: role=hold`） |
 | `case_throughput_iso_local_hwrng` | 同 `_iso_local`，但基准的 `genkey/sign` 用**硬件熵源**（`-DOTBN_DELEG_BENCH_HWRNG=1`）而非内置 LCG —— 即**代理服务端 handler 实际所用的那个 RNG**（`ecdsa_alt.c` 每次 genkey/sign 取 `curve_size` 字节 `f_rng`，verify 不取）。**代理 − 本 case = 纯总线往返**；代理 − `_iso_local` 才暴露其中多少来自熵源 | PASS（cpu1 出 9 组 `INFO bench:`；cpu2 出 `role=hold`） |
 | `case_entropy_iso` | **熵源取数计时**：cpu1 用 `-DOTBN_DELEG_BENCH=1 -DOTBN_DELEG_BENCH_ENTROPY=1` 计时 `DT_CHOSEN(zephyr_entropy)`（= `trng0`，即代理服务端 handler 实际取数用的那个设备）的**两条取数路径** —— 阻塞版 `entropy_get_entropy()`（mutex + pipe，睡等 ISR 喂 2 字节）与 busywait 版 `entropy_get_entropy_isr(..., ENTROPY_BUSYWAIT)`（关中断、寄存器轮询）；cpu2 加 `-DOTBN_DELEG_BENCH_HOLD=1` 空转。矩阵 `{entropy_block, entropy_busy} × {1,16,32,48} B`，每格 N=20、预热 3，**正反两遍**（pass1 block→busy、pass2 busy→block）以暴露顺序偏置。见下方法学注 | PASS（cpu1 出 16 组 `INFO bench:` 计时行；cpu2 出 `INFO b02_entropy: role=hold`） |
-| `case_explicit_api` | 显式入口：客户端按名调用 `mbedtls_ls_otbn_ecdsa_{genkey,sign,verify}`（共享体，`-DOTBN_DELEG_EXPLICIT_API=1`）+ 同镜像等价项 t16d；应用侧 `#include "mbedtls_otbn_ecdsa_mbox.h"` | 与 `case_default` 同形（t16d 客户端 PASS / 服务端 SKIP） |
 | `case_alt_via_proxy` | 普通入口：客户端（cpu2）配成「入口=走代理」（`CONFIG_MBEDTLS_ECDSA_LINKEDSEMI_OTBN_ALT_VIA_DELEGATION=y`，见 controller.conf），测试体按名调用 **普通 `mbedtls_ecdsa_*`** —— 该配置下它们就是 `mbox.c` 的转发桩（共享体 `-DOTBN_DELEG_VIA_PROXY=1`） | 与 `case_default` 同形（同一 mbox 桩，只是经普通名抵达）+ t90 客户端 PASS / 服务端 SKIP |
-| `case_rsa_delegation` | **RSA 族**：客户端（cpu2）显式调 `mbedtls_ls_otbn_rsa_modexp_encrypt()/_decrypt()`，服务端（cpu1）须开 `CONFIG_MBEDTLS_RSA_LINKEDSEMI_OTBN_ALT=y`（见 target.conf）用**本地** OTBN RSA 应答并自测。**独立源文件** `-DOTBN_DELEG_RSA=1`（`tests/src/otbn_delegation_rsa.c`，与 `case_throughput` 换 bench 源码同式；因 `r*` 链接序在 `t*` 之前、r90 屏蔽通道会破坏 ECDSA 矩阵，**不得**与 ECDSA 体同源） | r01 2048 位往返 m'==m / r02 4096 位往返（双核 PASS）；r03 非支持模数被拒（双核 PASS）；r90 屏蔽通道后显式 RSA 调用**必须超时非零**（客户端 PASS / 服务端 SKIP） |
-| `case_slot` | **私钥槽位签名**：cpu1 在 `test_main()` 注册 slot 0..3（P256×2 / P384 / SM2，私钥不出 CPU1），cpu2 只传 slot id + digest。**独立源文件** `-DOTBN_DELEG_SLOT=1`（`tests/src/otbn_delegation_slot.c`）；客户端走 mbox 公共 API，服务端直接调 handler 并用已知公钥本地验签 | s01/s02/s03/s05/s06/s07 双核 PASS；s04/s09/s12 服务端 PASS / 客户端 SKIP；s08/s10/s11/s13/s14/s15/s16 客户端 PASS / 服务端 SKIP |
 | `case_proxy_session_timeout` | **代理 session 获取超时 + soak**：cpu1 独立线程持本地 OTBN session（模拟本地长操作占用引擎），cpu2 代理 ECDSA sign 断言在 ≤3 s（预算 1 s）内失败并返回 `MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED`；释放后同一请求恢复成功。p03 为 ≥20 轮 soak（每轮 hold 2 s→超时→释放→成功）。**独立源文件** `-DOTBN_DELEG_PROXY_TIMEOUT=1`（`tests/src/otbn_delegation_proxy_timeout.c`） | p01/p02 双核 PASS；cpu2 实测 busy_ms≈1000、恢复 ok_ms≈276；p03 20 轮双核 PASS（无状态残留）；服务端本地 `rc=0` |
+| `case_slot_soft_fallback` | **OTBN thread lock + slot 软件回退 hook**：cpu1 跑 `ls_otbn_thread_lock()` 语义（持锁期间本地多段 OTBN sign 的嵌套 session acquire/release 可执行；其它线程按超时等锁、解锁后拿到；多线程争用互斥）；p03 期间 cpu1 本地线程持 session，cpu2 slot 签名请求在 server 的 thread lock 超时后走非 weak 适配器 `otbn_deleg_mbedtls_ecdsa_sign_slot_soft()`，其转换数组参数后调用应用实现的 weak 标准接口 `ls_otbn_ecdsa_slot_soft_sign()`，断言 SIGN_SLOT / SIGN_SLOT_RNG 两 op 均拿到该接口返回的 marker r/s。**独立源文件** `-DOTBN_DELEG_SLOT_SOFT=1`（`tests/src/otbn_delegation_slot_soft.c`） | p01/p02/p04 服务端 PASS（客户端 SKIP）；p03 双核 PASS（hook_calls≥2，slot=0） |
 
+> **2026-12-18 合并**：`case_explicit_api` / `case_rsa_delegation` / `case_slot` 三个编译期变体已合并进 `case_default`（同一镜像同时编译 otbn_delegation_test.c + otbn_delegation_rsa.c + otbn_delegation_slot.c；配置同 itest 装配，r90 后恢复 mbox 通道）；case 目录已删除，判据/用例全部保留。controller.conf 保留历史 `CONFIG_LS_OTBN_DELEG_REPLY_TIMEOUT_MS=10000`（与合并前 case_rsa_delegation 的 r90 10s 超时一致；Kconfig 默认已为 120s）。
+>
 > `case_dead_channel`/`case_no_server` 的**功能/负例项在客户端 SKIP**（门控
 > `client_proxy_ready()`），只跑 t80；服务端不受影响（其项为本地运算）。
 >
@@ -145,6 +145,10 @@ ECDSA 并把结果回填。被测/依赖源码：
 | p01_session_busy_timeout | 代理桩→`server_handle()` 预算→`ls_otbn_session_acquire()` 用剩余预算等待被本地线程持有的 `otbn_lock` | 超时隔离（服务端本地占用 vs 代理请求） | 客户端：busy 请求 ≤3000 ms 返回 `MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED`(=-0x70)；服务端：独立线程持 session 10 s 后 release，rc=0 | 标准契约 + `CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS=1000` | 双核 ✅（实测客户端 busy_ms=1000） |
 | p02_recover_after_release | 同一代理入口，在服务端释放后重试 | 状态可恢复 | 客户端：rc=0 且 ok_ms ≤3000；服务端：本地 sign rc=0 | 标准契约 | 双核 ✅（实测客户端 ok_ms=276） |
 | p03_soak | 同日重复 busy→timeout→release→success（客户端 ≥20 轮；服务端 36 个 hold/release 周期，hold 2 s） | 稳定性 / 无状态残留 | 每轮：客户端 busy 返回 rc=-112 且 ≤3000ms、随后 rc=0；服务端每周期 acquire/release 均 rc=0；收尾各一次正常 sign rc=0 | 标准契约 + `CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS=1000` | 双核 ✅（round-3） |
+| p01_thread_lock_nesting | 服务端 `ls_otbn_thread_lock()` 持锁期间跑本地多段 OTBN sign + 显式内层 session acquire/release；解锁后验证普通重入仍拒绝；持 session 时不能再拿 thread lock | 递归锁嵌套 / 契约保持 | 无锁 unlock → -EBUSY；持锁本地 sign rc=0、内层 acquire/release rc=0、再 sign rc=0、unlock rc=0；持 session 时 thread_lock → -EBUSY；解锁后同线程重入 acquire → -EBUSY | `CONFIG_ZTEST_THREAD_PRIORITY=5` | 仅服务端 ✅ / 客户端 SKIP |
+| p02_thread_lock_waits | 服务端持 thread lock 时：短超时/非阻塞/线程锁等待/长超时多线程等待与解锁后成功 | 其它线程按超时等待（非立即拒绝）、多等待者 | w0 300 ms 超时 rc=-EBUSY 且 elapsed∈[200,1500] ms；w1 非阻塞 rc=-EBUSY 且 ≤200 ms；w2 解锁后 acquire rc=0 且 ≥250 ms；w3 thread_lock 300 ms 超时 rc=-EBUSY 且 ∈[200,1500] ms；w4 解锁后 thread_lock rc=0 且 ≥250 ms；收尾本地 sign rc=0 | `CONFIG_LS_OTBN_DELEG_SESSION_TIMEOUT_MS=1000` | 仅服务端 ✅ / 客户端 SKIP |
+| p03_slot_soft_fallback | 服务端持 session 8 s，客户端 slot sign 双 op 轮询；应用实现标准 slot soft-sign 接口返回 marker r/s | 超时降级 / 用户实现接口 | 客户端 plain 与 RNG 两相均观察到 marker（≤12 s）；服务端 holder_rc=0、hook_calls≥2、slot=0 | `CONFIG_MBEDTLS_LINKEDSEMI_OTBN_ECDSA_SLOT_MBOX=y` + 超时 1000 ms | 双核 ✅ |
+| p04_thread_lock_serializes | 服务端两线程争用 `ls_otbn_thread_lock()`：A 持锁后经 sem 通知主线程再启动 B，B 必须阻塞等待 | 多线程互斥 / 串行化 | 两线程 rc 均=0；B 的等锁耗时 ≥40 ms（确有争用）；B 的持锁区间起点 ≥ A 的终点（区间不重叠） | `CONFIG_ZTEST_THREAD_PRIORITY=5` | 仅服务端 ✅ / 客户端 SKIP |
 
 > **契约负例（复测：双核均按契约拒绝，只报不改）**：无效私钥 `d`（=0 / ≥n）
 > 返回 `rc=-19584`（`MBEDTLS_ERR_ECP_INVALID_KEY`）；无效公钥（非曲线点 / 无穷远点）、
@@ -222,4 +226,8 @@ s18_sign_slot_ex_status | ok == 1 | contract:slot _ex 返回码与 status 语义
 p01_session_busy_timeout | !none | contract:合取（客户端 busy 请求返回 MBEDTLS_ERR_PLATFORM_HW_ACCEL_FAILED 且耗时 ≤3000ms；服务端持 session 后释放 rc=0）
 p02_recover_after_release | !none | contract:合取（客户端释放后 rc=0 且耗时 ≤3000ms；服务端本地 sign rc=0）
 p03_soak | !none | contract:合取（≥20 轮每轮 busy rc=-112 且 ≤3000ms + 恢复 rc=0；服务端每周期 acquire/release rc=0；收尾正常 sign rc=0）
+p01_thread_lock_nesting | !none | contract:合取（无锁 unlock=-EBUSY；持锁 reentrant thread_lock=-EBUSY 且本地 sign/内层 acquire-release/sign 均 rc=0；unlock=0；持 session 时 thread_lock=-EBUSY；解锁后重入 acquire=-EBUSY）
+p02_thread_lock_waits | !none | contract:合取（w0/w3 超时等待后 rc=-EBUSY 且等待≥200ms；w1 非阻塞立即 rc=-EBUSY；w2/w4 解锁后 rc=0 且等待≥250ms；收尾 sign rc=0）
+p03_slot_soft_fallback | !none | contract:合取（客户端 SIGN_SLOT 与 SIGN_SLOT_RNG 均收到 marker r/s；服务端 hook_calls≥2、slot=0）
+p04_thread_lock_serializes | !none | contract:合取（两线程 rc=0；B 等锁≥40ms；B 持锁起点 ≥ A 持锁终点）
 ```

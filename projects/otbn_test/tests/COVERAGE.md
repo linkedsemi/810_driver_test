@@ -49,9 +49,8 @@
 
 ## Phase 4：RSA keygen（合并自 `projects/otbn_keygen_test`）
 
-测试体仍在 `projects/otbn_keygen_test/cpu1_otbn_keygen_test/src/`（原位引用，
-避免与 `integrated/sets/itest_crypto_otbn` 分叉），本工程把它编入同一个镜像。
-套件 `keygen`，共 27 项：
+测试体已移入本工程 `cpu1_otbn_test/src/`（原 otbn_keygen_test 工程已删除合并）；`otbn_modexp_kat.c` 的 11 条 modexp KAT 合并为 1 个 3 线程并发项 `zzz_modexp_kats_concurrent`。
+套件 `keygen`，共 17 项：
 
 - 功能：candidate 残差/顶位、直接 API、mbedtls hook、2048/3072/4096 正确性
   与确定性、ref_vector KAT、RNG 错误传播、session 不泄漏、非对齐拒绝。
@@ -59,7 +58,14 @@
   （128/192 B modexp、随机计数、无内部 DRBG、trial division）。
 - `TD_CANDIDATES`：独立工程默认 1000（128 KB 表），合并镜像用 100（CMake 传入），
   与 integrated 保持一致。
-- 详细覆盖矩阵见 `projects/otbn_keygen_test/tests/COVERAGE.md`，本表不重复。
+- 详细覆盖矩阵见本节原表（`zzz_modexp_kats_concurrent` 行合并了 11 条向量；判据/向量/独立来源均保留）。
+
+## Phase 5：ECC scheme 层（合并自 `projects/otbn_scheme_test`）
+
+`otbn_scheme_test.c` 的 36 个检查（4 组签名向量 × keygen_rc/keygen_q/sign_rc/sign_rs/verify/tamper
++ 12 条 NTZ 验签向量）全部保留、判据未改，合并为唯一 ZTEST 项 `scheme_vectors_concurrent`
+（3 线程交错执行，失败报原检查名 + 返回码/首个不同字节）。覆盖矩阵沿用原 otbn_scheme_test 的 36 个检查项（已随工程合并；检查名逐项保留在
+`otbn_scheme_test.c` 的 `sch_ntz_names`/`sch_group_names` 映射中）。
 
 ## 说明
 

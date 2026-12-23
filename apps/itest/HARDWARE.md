@@ -35,8 +35,8 @@
 >   zephyr,sram = &sram`）。实测段占 **约 rodata 376 KB / rw 384 KB**（是切分，不是独立节点）。
 >   `PFR_TPM` 52K@0x100E7000；SHMEM 0x100FC000、MBOX 0x100FD000 各 4K。
 > - **本板（810 lsqsh_evb 本地验证）**：cpu1 XIP，`sram` 放宽到 **512 KB**；cpu2 同
->   `0x10000000` 起窗口（760 KiB）切 `sram_ro` **412** + `sram` **348** KiB。
-> - **同一类切分、不同分配**：prot `376/384`（在 896 KiB 窗口内）与本板 `412/348` 是**同类
+>   `0x10000000` 起窗口（760 KiB）切 `sram_ro` **396** + `sram` **364** KiB（2026-12-18 为 `crypto_conc` 包由 412/348 调整）。
+> - **同一类切分、不同分配**：prot `376/384`（在 896 KiB 窗口内）与本板 `396/364` 是**同类
 >   切分**，目标是**对齐 prot 376K 代码 / 384K 数据**，不是本板切分。
 > - **cpu1 是压缩主战场**：本板 512 KB 不代表 prot 能装下；新测试与压缩目标按 prot cpu1
 >   **248 KiB** 设计。
@@ -46,21 +46,22 @@
 | 核 | prot | 本板（810 本地验证） | 差 |
 |---|---|---|---|
 | cpu1 | XIP；RAM **248 KiB**（板级 `0x3E000`，口语常称 256K） | XIP；`sram` **512 KB**（0x100C0000 +512K） | 本板 +264 KiB（本地放宽） |
-| cpu2 | RAM 执行；sram 窗口 **896 KiB**，实测约 rodata **376** / rw **384** | RAM 执行；`sram_ro` **412** + `sram` **348**（760 KiB） | 同类切分、不同分配：目标对齐 prot 376/384 |
+| cpu2 | RAM 执行；sram 窗口 **896 KiB**，实测约 rodata **376** / rw **384** | RAM 执行；`sram_ro` **396** + `sram` **364**（760 KiB；2026-12-18 由 412/348 调整，给 crypto_conc 包腾 RAM） | 同类切分、不同分配：目标对齐 prot 376/384 |
 
-> cpu2 本板 `sram_ro/sram` = **412/348 KiB**（止于 SHMEM `0x100BE000`）。曾尝试 424/336
-> 给 ROM 腾空间，但加入 `mbedtls_hw` 的 cipher 后 **ROM 溢出 8 KiB、noinit 顶进
-> `PFR_TPM` 约 21 KiB**，两头都满，已回退到 412/348。详见 §2.4、§3.2。
+> cpu2 本板 `sram_ro/sram` = **396/364 KiB**（止于 SHMEM `0x100BE000`；2026-12-18 为
+> `crypto_conc` 包由 412/348 调整，实测 rodata 352≤prot 376、rw 304≤prot 384）。历史上
+> 曾尝试 424/336 给 ROM 腾空间，但加入 `mbedtls_hw` 的 cipher 后 ROM 溢出 8 KiB、noinit
+> 顶进 `PFR_TPM` 约 21 KiB，曾回退 412/348。详见 §2.4、§3.2。
 
 ### 2.2 本板实测占用（以构建 `zephyr.map` / `registration.json` 为准）
 
 | 核 | RAM 已用 / 容量 | ROM 已用 / 分区 | 备注 |
 |---|---|---|---|
-| cpu1 | **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） | **655,104 B** / 960 KB | 1.1.3（AES/SM4 HW ALT + sm4_hw 迁入 cpu1） |
-| cpu2 | **292 / 348 KiB** | **348 / 412 KiB（84.47%）** | 1.1.3（sm4_hw/cipher 移除，hash-only）；`_image_ram_end=0x100AF000` |
+| cpu1 | **220 / 512 KiB（42.97%）**（LOG 8K、`MBEDTLS_HEAP` 14K） | **704,256 B** / 960 KB | 2026-12-18 新增 `crypto_conc`（2 线程×5 KiB，栈 6144→5120 下调）；2026-12-22 `otbn_slot` 新增 s19..s22（复用共享 arena，无新静态栈） |
+| cpu2 | **300 / 364 KiB（82.42%）** | **352 / 396 KiB（88.89%）** | 2026-12-18 新增 `crypto_conc_hw`（3 线程×2 KiB，栈 3072→2048 下调）；`_image_ram_end=0x100AF000` |
 
-**对 prot 包络的余量（构建实测）**：cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余
-**12 KiB**；`ram` 384 → 余 **96 KiB**。
+**对 prot 包络的余量（构建实测，2026-12-18）**：cpu1 248 → 余 **28 KiB**；cpu2 `ram_ro` 376 → 余
+**24 KiB**（实占 352）；`ram` 384 → 余 **84 KiB**（实占 300）。
 
 > 以上为 构建定稿；**每次构建以 `zephyr.map` 的 `_image_ram_end`/`__rom_region_end`
 > 与本轮 `registration.json` 为准**。板级上板（final_acceptance_5，两遍干净 boot **与 acceptance_4
@@ -76,6 +77,8 @@
 |---|---:|---|---|---|
 | `test_otbn_deleg` 静态栈 | 共享 arena：server −41.6 KiB / client −23.6 KiB + s12 专属 8 KiB 栈 | 两核 | **测试** | 本轮压缩（原 server ≈96K / client ≈37K）；见 [COVERAGE.md](COVERAGE.md) §4 |
 | `test_mbedtls` cipher 大缓冲 | 3×8 KiB → **malloc** | cpu1 | **测试** | 本轮 **−24 KiB**（从 `.bss` 移到堆） |
+| `test_crypto_conc` 静态栈 | 2 × 5120 B（`cc_stacks` 11,520 B） | cpu1 | **测试** | 2026-12-18 新增并发包（6144→5120 下调）；实测 stack_free_min 0.9~1.0 KiB |
+| `test_crypto_conc_hw` 静态栈 | 3 × 2048 B（`cc_stacks` 8,064 B） | cpu2 | **测试** | 2026-12-18 新增并发包（3072→2048 下调）；实测 stack_free_min 880 B |
 | `test_otbn_selftest` `st_heap_buf` | **16 KiB** | cpu1 | **测试** | 本轮 32→16 KiB（判据为最小堆语义，已实测） |
 | `test_trng` `buf8k` | 8 KiB 共享 | cpu1 | **测试** | 复用 `buf8k`，**−16 KiB** |
 | i2c 缓冲 | 256 | 两核 | **测试** | 512→256 |
@@ -96,9 +99,9 @@
 
 ### 2.4 结论
 
-- **已达标**：cpu1 **208 / 512 KiB（40.63%）**，对 prot **248 KiB** 余 **40 KiB**；cpu2
-  **292 / 348 KiB**、ROM 348/412（84.47%），对 prot `ram_ro` 376 余 **28 KiB**、`ram` 384
-  余 **92 KiB**（1.1.3 移出 sm4_hw/cipher 后 cpu2 代码余量回升至 28 KiB）。
+- **已达标（2026-12-18 含 crypto_conc）**：cpu1 **220 / 512 KiB（42.97%）**，对 prot **248 KiB**
+  余 **28 KiB**；cpu2 **300 / 364 KiB**、ROM 352/396（88.89%），对 prot `ram_ro` 376 余 **24 KiB**、
+  `ram` 384 余 **84 KiB**。
 - **本轮已完成压缩**（详见 [COVERAGE.md](COVERAGE.md) §4）：
   cpu1 —— 第一轮：trng 8K 共享（−16K）、selftest heap 32→16K、i2c 512→256、otbn_deleg 共享
   arena（server −41.6K / client −23.6K + s12 8K）、cipher 3×8K→malloc（−24K）、main 栈
@@ -128,18 +131,18 @@
 | RAM | `0x100C0000`..`0x10140000`（`&sram` 512 KB；`&sram_ro` disabled） | `cpu1/app.overlay` |
 | test_scratch | flash1 `0x00200000`+`0x00080000`（512 KB） | `cpu1/app.overlay` |
 | 烧录地址 | `0x08000000`（`zephyr_flash_bram_xip_*.bin`，合并 header/pad/payload）；本轮 sha256 `afbeff97…`（大小以构建产物为准） | TEST-GUIDE §3 |
-| 本轮实测 | ROM **655,104 B** / a_sec 960 KB；RAM **208 / 512 KiB** | 构建 `zephyr.map`（1.1.3） |
+| 本轮实测 | ROM **704,256 B** / a_sec 960 KB；RAM **220 / 512 KiB** | 构建 `zephyr.map`（2026-12-22） |
 
 ### 3.2 cpu2
 
 | 资源 | 值 | 依据 |
 |---|---|---|
-| 代码/只读区 `sram_ro` | `0x10000000`+`sram_ro` = **412 KiB** | `cpu2/app.overlay` |
-| 数据区 `sram` | `0x10000000+sram_ro`+`sram` = **348 KiB** | `cpu2/app.overlay` |
+| 代码/只读区 `sram_ro` | `0x10000000`+`sram_ro` = **396 KiB**（2026-12-18 由 412 调整） | `cpu2/app.overlay` |
+| 数据区 `sram` | `0x10000000+sram_ro`+`sram` = **364 KiB** | `cpu2/app.overlay` |
 | 窗口终点 | 止于 SHMEM `0x100BE000`（`768 − sram_ro − 4 − 4`） | `cpu2/app.overlay` |
 | 镜像来源 | 从 flash 槽 `0x08100000` 载入 SRAM（不用 flash 分区） | `boot_cpu2()` |
 | 烧录地址 | `0x08100000`（**plain bin**，本轮 **476,596 B**，sha256 `110a90f1…`；cpu2 源未变，bin 仅构建 ID 不同） | TEST-GUIDE §3 |
-| 本轮实测 | ROM **348 / 412 KiB（84.47%）**；RAM **292 / 348 KiB**；`_image_ram_end=0x100AF000` | 构建 `zephyr.map`（1.1.3） |
+| 本轮实测 | ROM **352 / 396 KiB（88.89%）**；RAM **300 / 364 KiB**；`_image_ram_end=0x100AF000` | 构建 `zephyr.map`（2026-12-18） |
 
 **大 rodata → RAM 段（本轮 ROM 收敛的关键）**：`cpu2/src/cpu2_ram_rodata.ld` 用
 `zephyr_linker_sources(ROM_SECTIONS ...)` + `GROUP_LINK_IN(RAM)` 把只读大块放进 RAM 段：
@@ -283,8 +286,8 @@ python scripts/itest/snapshot_resources.py \
 |---|---|---|---|
 | SHMEM | `0x100FC000` 4 KB | `0x100BE000` 4 KB | ❌ **地址不同**；移植须改 `peer_shm_addr`（见 §4） |
 | MBOX | `0x100FD000` 4 KB | `0x100BF000` 4 KB | ❌ 地址不同；移植须重排 mbox 子节点与 `ctrl_channel_index` |
-| cpu2 RAM | RAM 执行；sram 窗口 **896 KiB**（`memory@10000000` `DT_SIZE_K(896)`），实测约 rodata **376** / rw **384**；`PFR_TPM` 52K@0x100E7000 | RAM 执行；`sram_ro` 412 + `sram` 348（760 KiB）；`PFR_TPM` ~48K@0x100B1000 | ⚠️ 同类切分不同分配；目标对齐 prot 376/384；cipher ~420K 超 prot 代码区 ~44K（§3.2） |
-| cpu1 执行 | XIP（`flash_xip_partition`@0x08010100/0x9E000），RAM **248 KiB**（`memory@10102000`+0x3E000） | XIP（a_sec 960K），`sram` 512 KB；本轮 RAM 208/512 | ⚠️ 本板放宽，移植按 248 KiB 收（208 对 248 余 40 KiB） |
+| cpu2 RAM | RAM 执行；sram 窗口 **896 KiB**（`memory@10000000` `DT_SIZE_K(896)`），实测约 rodata **376** / rw **384**；`PFR_TPM` 52K@0x100E7000 | RAM 执行；`sram_ro` 396 + `sram` 364（760 KiB）；`PFR_TPM` ~48K@0x100B1000 | ⚠️ 同类切分不同分配；目标对齐 prot 376/384；cipher ~420K 超 prot 代码区 ~44K（§3.2） |
+| cpu1 执行 | XIP（`flash_xip_partition`@0x08010100/0x9E000），RAM **248 KiB**（`memory@10102000`+0x3E000） | XIP（a_sec 960K），`sram` 512 KB；本轮 RAM 220/512 | ⚠️ 本板放宽，移植按 248 KiB 收（220 对 248 余 28 KiB） |
 | flash a_sec | 960 KB | 960 KB（`0x10000..0x100000`） | ✅ |
 | test_scratch | `0x200000` | `0x200000` +512K | ✅ |
 | cpu1 烧录 | `0x08000000`（bram_xip） | 同 | ✅ |
@@ -292,7 +295,7 @@ python scripts/itest/snapshot_resources.py \
 
 > **移植到 prot 时的关键**（以 `ls1028_evb` overlay 为准）：cpu1 RAM 按 prot **248 KiB**
 > （板级 `0x3E000`）重建，勿沿用本板 512 KB；cpu2 对齐 prot **rodata 376 / rw 384**
-> （在 896 KiB 窗口内，非本板 412/348）；**SHMEM/MBOX 地址与通道也要改**（prot
+> （在 896 KiB 窗口内，非本板 396/364）；**SHMEM/MBOX 地址与通道也要改**（prot
 > `0x100FC000`/`0x100FD000`，本板 `0x100BE000`/`0x100BF000`）；cpu2 `mbedtls_hw` cipher
 > 需先解决代码区超限（§3.2）。详见 [PORTING.md](PORTING.md) §4 与
 > [framework/docs/PORTING-GUIDE.md](framework/docs/PORTING-GUIDE.md) §7。

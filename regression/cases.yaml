@@ -15,10 +15,10 @@ cases:
   - projects\rtc_ls_test
   - projects\rtc_timer_ls_test
   - projects\otbn_test
-  - projects\otbn_scheme_test
   - projects\otbn_selftest
   - projects\crypto_api_test
   - projects\mbedtls_test
+  - projects\crypto_concurrency_test
   - projects\i2c
   - projects\i3c_i2c_switch_test
   - projects\i3c_dualcore_test

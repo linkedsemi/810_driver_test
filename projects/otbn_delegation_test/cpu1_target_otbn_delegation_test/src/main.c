@@ -17,7 +17,7 @@
 #include "ztest_glue.h"
 #include "ls_otbn_delegation.h"
 
-#if defined(OTBN_DELEG_SLOT)
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_ECDSA_SLOT_MBOX)
 #include "mbedtls/ecp.h"
 #include "mbedtls_otbn_ecdsa_slot_mbox.h"
 #include "otbn_delegation_slot_vectors.h"
@@ -38,7 +38,7 @@ void test_main(void)
 	/* case_slot: publish slot 0 before ztest starts, so the client's first
 	 * request (which may race this boot) finds it. The key buffer is static in
 	 * the vectors header and therefore outlives the test run. */
-#if defined(OTBN_DELEG_SLOT) && defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
+#if defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_ECDSA_SLOT_MBOX) && defined(CONFIG_MBEDTLS_LINKEDSEMI_OTBN_DELEGATION_SERVER)
 	{
 		int rc0 = ls_otbn_ecdsa_key_slot_register(0, MBEDTLS_ECP_DP_SECP256R1,
 							  otbn_slot_key_le);

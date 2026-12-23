@@ -27,14 +27,15 @@
 
 | 项 | 数值（v1.1.0，构建定稿） |
 |---|---|
-| `projects/` 工程数 | 28 |
+| `projects/` 工程数 | 28（`otbn_keygen_test`/`otbn_scheme_test` 已合并入 `otbn_test`，新增 `crypto_concurrency_test`；净 27） |
 | itest 包（cpu1 / cpu2） | 以 `driver_test/packs.cmake` 为准（本轮 `crypto_api` 停用；新增 `sm4_hw`、`mbedtls_hw`(套件名 `hash_hw`) 等） |
-| 套件 / 用例（cpu1） | **31 套件 / 335 用例**（`registration.json`，1.1.3）；ROM 655,104 B；RAM **208 / 512 KiB（40.63%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
-| 套件 / 用例（cpu2） | **70 套件 / 254 用例**（`registration.json`，1.1.3，hash-only）；ROM **348 / 412 KiB（84.47%）**；RAM **292 / 348 KiB**；`_image_ram_end=0x100AF000` |
-| 对 prot 包络余量 | cpu1 248 → 余 **40 KiB**；cpu2 `ram_ro` 376 → 余 **12 KiB**；`ram` 384 → 余 **96 KiB** |
+| 套件 / 用例（cpu1） | **32 套件 / 342 用例**（`registration.json`，2026-12-22 含 `otbn_slot` s19..s22）；ROM 704,256 B；RAM **220 / 512 KiB（42.97%）**（LOG 8K、`MBEDTLS_HEAP` 14K） |
+| 套件 / 用例（cpu2） | **71 套件 / 255 用例**（`registration.json`，2026-12-18 含 `crypto_conc_hw`）；ROM **352 / 396 KiB（88.89%）**；RAM **300 / 364 KiB（82.42%）**；`_image_ram_end=0x100AF000` |
+| 对 prot 包络余量 | cpu1 248 → 余 **28 KiB**；cpu2 `ram_ro` 376 → 余 **24 KiB**（实占 352）；`ram` 384 → 余 **84 KiB**（实占 300） |
 | 明确不并入的工程 | 6 个工程 + 若干部分用例/暂缓项（见 §5） |
 | 本轮压缩/优化 | cpu1：trng 共享、栈/heap/arena 下调、cipher 大缓冲改 malloc；cpu2：大 rodata→RAM 段 53,732 B。详见 §4 |
 | 上板 `itest run all`（1.1.3，2026-12-09） | **pass=20 fail=2 incomplete=0 not run=3**。crypto 全 PASS（`mbedtls` 61/61、`sm4_hw` 9/9、`mbedtls_hw` 7/7、`otbn_deleg` 48/48）；fail=2 = `i2c`/`i3c`（本机未接跨核外部跳线，见下方与 README §4）；not run=3 = `app_iwdg_reset`/`iopmp_probe`/`sec_iwdg_reset`（manual/destructive） |
+| 上板 `itest run crypto_conc`（2026-12-18） | **PASS 3/3**（cpu1 `otbn_session_concurrent` + `same_engine_conflict_concurrent` 2/2，cpu2 `same_engine_conflict_concurrent` 端点计 1；`itest summary: crypto_conc PASS 3/3`） |
 
 ---
 
@@ -56,11 +57,11 @@
 | 12 | `iopmp_test` | `test_iopmp_probe`（cpu1，manual） | 部分并入 | 寄存器级用例**不并入**（cpu2 启动后 IOPMP 锁定，cpu1 不能再改配置）；保留 cpu2 主动触发越权错误的探针 `iopmp_probe`（manual，会复位 cpu2，不进 run all） |
 | 13 | `mbedtls_test` | `test_mbedtls`（cpu1，OTBN ALT + 硬件 AES ALT）+ `test_mbedtls_hw`（cpu2，套件 `hash_hw`，7 例）+ `test_sm4_hw`（cpu1，9 例） | 部分并入 | cpu1：hash/cipher/ecc/rsa/pointops/robustness/thread_safety + `ecdsa_alt`（8）；**1.1.3 起 cipher 的 20 个 AES 用例走硬件 AES ALT**、`sm4_hw`(9, SM4 HW ALT) 也迁到 cpu1；cpu2：仅 `hash_hw`(7，HW SHA)。cpu2 的 cipher 源码/向量已于 1.1.3 删除（AES/SM4 覆盖迁到 cpu1）。ECC/RSA/robustness 不上 cpu2（无硬件 ALT / 需软件 RSA+熵源） |
 | 14 | `mbox_test` | `test_mbox`（cpu1）+ `test_mbox_controller`（cpu2） | 改写并入 | 原工程非 ztest（case-id + 协议），重写为 ztest；本轮 **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；**未删例**） |
-| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 18 / cpu2 17，含 s12） | 部分并入 | `otbn_deleg` cpu1 **30** + cpu2 **30**、`otbn_slot` cpu1 **18** + cpu2 **17**（s12 已并回）。**起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入 |
-| 16 | `otbn_keygen_test` | — | 不并入 | 无 itest 包（见 §5） |
-| 17 | `otbn_scheme_test` | `test_otbn_scheme`（cpu1） | 全量并入（本轮新增） | 36 例，源文件逐字节一致；ztest 栈 16384→8192 |
+| 15 | `otbn_delegation_test` | `test_otbn_deleg_server`（cpu1）+ `test_otbn_deleg_client`（cpu2）+ `otbn_slot`（cpu1 13 / cpu2 15，按 registration.json） | 部分并入 | `otbn_deleg` cpu1 **28** + cpu2 **30**、`otbn_slot` cpu1 **13** + cpu2 **15**（s12 已并回；2026-12-22 cpu1 新增 s19_thread_lock_nesting / s20_thread_lock_waits / s21_thread_lock_serializes / s22_slot_soft_dispatch，server-only 编译、复用共享 arena，无 SKIP）。**起不再对称注册**：本核没有的角色用例整条不编译（cpu1 裁掉 r04/r90、s08/s10/s11/s13–s18、t16d/t90；cpu2 裁掉 s04/s09），`otbn_deleg` 组按 PASS 计入 run all，不再出现角色 SKIP。规则见 `ITERATION.md` §2.3。8 个压力/bench 仍未并入。**2026-12-18 工程侧精简**：case_explicit_api / case_rsa_delegation / case_slot 合并进 case_default（49 项），case 目录删除，覆盖不变 |
+| 16 | `otbn_keygen_test`（原工程已合并） | — | 不并入 | 原独立工程已删除，源码/向量合并入 `projects/otbn_test`（keygen 套件 17 项，含 3 线程并发 modexp KAT）；itest 仍不并入（与 mbedtls/otbn_scheme 覆盖重叠） |
+| 17 | `otbn_scheme_test`（原工程已合并） | `test_otbn_scheme`（cpu1） | 全量并入 | itest 包保留原 36 例单线程版本（ztest 栈 16384→8192）；2026-12-18 源工程合并入 `projects/otbn_test`，合并版 36 个检查收敛为 3 线程并发项 `scheme_vectors_concurrent`，判据不变 |
 | 18 | `otbn_selftest` | `test_otbn_selftest`（cpu1） | 全量并入 | 13/13（原 31 例中平台未编译的算法模块被裁） |
-| 19 | `otbn_test` | — | 不并入 | 11-18 按 prot 口径移出；`t16d`/`t90` 不启用（理由见当轮记录）；部分能力由 `test_mbedtls`/`test_otbn_selftest`/`otbn_slot` 覆盖 |
+| 19 | `otbn_test` | — | 不并入 | 11-18 按 prot 口径移出；`t16d`/`t90` 不启用（理由见当轮记录）；部分能力由 `test_mbedtls`/`test_otbn_selftest`/`otbn_slot` 覆盖。**2026-12-18**：原 `otbn_keygen_test`、`otbn_scheme_test` 合并入本工程（单核覆盖更全、并发化），仍不进 itest |
 | 20 | `perf_test` | — | 不并入 | 性能矩阵（94 新增项）；非功能判定，cpu2 ROM 余量小，prot 口径排除 |
 | 21 | `pwm_test` | `test_pwm`（cpu2） | 全量并入 | 12/12 |
 | 22 | `qspi_flash_test` | `test_qspi_flash`（cpu2） | 改写并入 | 4 套件合并为 1 套件 + 用例前缀；34 例；校准状态单 boot 快照 |
@@ -70,6 +71,7 @@
 | 26 | `spi_spif_test` | `test_spi_spif`（cpu2）+ `test_spid`（cpu1，SPI 部分） | 部分并入 | spif 36 例在 cpu2；原工程 18 个 `spi` 用例移到 `test_spid`（与 spid 同核共用 spi1） |
 | 27 | `spid_test` | `test_spid`（cpu1） | 全量并入 | spid 10 例 + 并入的 spi 18 例 = 28 |
 | 28 | `trng_test` | `test_trng`（cpu1） | 全量并入 + 优化 | 24 例；`throughput_64k` 改为 8 KB 滚动缓冲（§4） |
+| 29 | `crypto_concurrency_test` | `test_crypto_conc`（cpu1，2 例）+ `test_crypto_conc_hw`（cpu2，1 例） | 新增（压缩并入） | 双核加密并发：cpu1 OTBN session 并发 + 同引擎冲突 + HW AES/SM4；cpu2 HW SHA/SM3 同引擎并发；cpu1 2 线程 ×5120B 栈（两项各 15s）；cpu2 3 线程 ×2048B 栈（单项 30s）；cpu1 RSA 只到 2048 位；cpu2 平台 sram 分区 412/348→396/364 KiB 以容纳本包（实占 rodata 352≤prot 376、rw 300≤prot 384，仍在包络内） |
 
 ---
 
@@ -79,9 +81,10 @@
 
 | 项 | 位置 / 用例 |
 |---|---|
-| `otbn_scheme` | cpu1，36 例（源文件逐字节一致） |
+| `otbn_scheme` | cpu1，36 例（itest 包保留原单线程版本；源工程已合并入 `projects/otbn_test`，合并版为 3 线程并发项） |
+| `crypto_conc` / `crypto_conc_hw` | **cpu1 2 例 + cpu2 1 例**（2026-12-18 新增双核并发：OTBN session 并发 + 同引擎冲突 + HW AES/SM4 + HW SHA/SM3）；cpu1 2×6144B 栈/RSA≤2048，cpu2 3×3072B 栈 |
 | `mbedtls/ecdsa_alt` | cpu1，8 例（9 例剔除 `concurrent_sign_verify`） |
-| `otbn_slot` | cpu1 **18**（含 `s12_server_race`） + cpu2 **17** |
+| `otbn_slot` | cpu1 **13**（含 `s12_server_race` + `s19..s22` thread lock/soft dispatch） + cpu2 **15** |
 | `rtc_ls` | cpu1，`rtc_timer` selection 内，9 例 |
 | `mbox` | **cpu1 8 + cpu2 10 = 18**（`rtc_sync` 改为经 mbox 向 cpu1 取时；未删例） |
 | `sm4_hw` | **cpu1**（1.1.3 从 cpu2 迁入），独立 selection，9 例（SM4 硬件 ALT） |
@@ -181,7 +184,7 @@
 | `otbn_test` | — | 按 prot 口径移出；`t16d`/`t90` 不启用；由 mbedtls OTBN ALT / otbn_selftest / otbn_slot 覆盖 |
 | `emmc_test` | 12 | 无对应驱动/资源，不在 prot 测试面 |
 | `eth_test` | 8 | 板级 PHY/网络环境不稳定 |
-| `otbn_keygen_test` | 27 | 与 otbn_scheme/mbedtls 覆盖重叠；算力/时间不适合 |
+| `otbn_keygen_test` | 27 | 已合并入 `projects/otbn_test`（原工程删除）；itest 不并入：与 mbedtls/otbn_scheme 覆盖重叠，算力/时间不适合 |
 | `i3c_i2c_switch_test` | — | 用户确认现有 `i3c`/`i2c` 的 IO 切换已覆盖（[ITERATION.md](ITERATION.md) §4.2） |
 
 ### 5.2 部分用例 / 暂缓（写清替代覆盖与恢复条件）

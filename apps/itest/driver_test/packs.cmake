@@ -43,6 +43,7 @@ set(DRIVER_TEST_PACKS_dual
         i2c             # cpu1 i2c_pure_ctrl   <-> cpu2 i2c_pure_target
         mbox            # cpu1 mbox target    <-> cpu2 mbox_controller
         otbn_deleg      # 2026-11-18 从 crypto_test 并入：cpu1 server <-> cpu2 client
+        crypto_conc     # 2026-12-18 新增双核并发：cpu1 OTBN/AES/SM4 + cpu2 HW SHA
         )
 
 foreach(_dual_sid IN LISTS DRIVER_TEST_PACKS_dual)

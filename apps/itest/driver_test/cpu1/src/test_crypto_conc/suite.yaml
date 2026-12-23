@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# crypto_conc（driver_test / cpu1）—— mbedtls 硬件加密 / OTBN 适配 API 随机并发 soak。
+# 来源工程：projects/crypto_concurrency_test（case_otbn_hash 配置，单核 cpu1）。
+
+schema: itest-suite/1
+id: crypto_conc
+selection_id: crypto_conc
+name: crypto_conc
+command: crypto_conc
+description: |
+  3 线程随机并发 soak（30s）：OTBN SHA224/256/SM3/SHA384/512 + OTBN ECDSA/pointops/
+  scheme + RSA modexp + 硬件 AES(CBC/CTR/GCM/ECB/XTS) + 硬件 SM4(ECB/CTR/GCM)
+  + ECC keygen(TRNG)，每接口执行完整自检（黄金向量或随机加解密回环）。
+core: primary
+sources:
+  - crypto_conc_common.c
+  - conc_ops.c
+  - conc_soak_test.c
+includes:
+  - .
+conf:
+  - conf/crypto_conc.conf
+overlay:
+  - overlay/crypto_conc.overlay
+defines:
+  - CC_THREADS=2
+  - CC_STACK_SIZE=5120
+  - CC_SOAK_RSA_LEVEL=0
+capabilities: []
+
+suites:
+  - name: crypto_conc
+    display: alone
+
+execution:
+  class: safe
+  reset: none
+  reset_after: none
+  timeout_ms: 180000
+
+status: ready
+
+dependencies: []
+resources: []
+
+budget:
+  rom_kb: 48
+  ram_kb: 20
+  stack_bytes: 10240
+  mbox_channels: 0
+  shmem_bytes: 0
+
+adaptations:
+  - 来源 projects/crypto_concurrency_test/tests/src 的同一份并发源码与向量头（hash/cipher/pointops/rsa/alt）；入口由 itest 框架提供（无 main.c）。
+  - 按 itest 模块归属裁剪：cpu1 只跑 OTBN hash/ECC/RSA/pointops/scheme + 硬件 AES/SM4 + TRNG；硬件 SHA 在 cpu2 半边 crypto_conc_hw。不启用硬件 SHA alt，不触碰 dmac，不涉及双核 mbox。
+  - 并发压缩：2 线程 × 5120 B 静态栈（由 6144 下调，实测栈余量 ~1 KiB）；每项 15 s（两项合计 30 s）；RSA 只到 2048 位（CC_SOAK_RSA_LEVEL=0），沿用平台 14336 B mbedtls heap；向量 static const 落 flash；不新增 DMA/IRQ。
+  - conf 只补平台 cpu1 基线上缺的路由键（AES/SM4 ALT、算法 suite、SM2、XTS、CRYPTO=n）；OTBN alt / THREADING_ALT / heap 由平台 cpu1/prj.conf 提供。
+  - overlay 仅使能 &sm4（trng1/entropy 由平台 app.overlay 提供）。

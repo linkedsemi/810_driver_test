@@ -92,6 +92,11 @@ TGT_BANNERS = ("CPU1 OTBN_DELEGATION TGT",)
 # （两个核一致）：
 #   z_ztest_unit_test__otbn_deleg__t01_genkey_p256 ... t10_reject_unsupported_curve
 TEST_NAMES = [
+    "r01_rsa_modexp_roundtrip_2048",
+    "r02_rsa_modexp_roundtrip_4096",
+    "r03_reject_unsupported_modulus",
+    "r04_rsa_size_boundary",
+    "r90_rsa_mailbox_bound",
     "t01_genkey_p256",
     "t02_genkey_p384",
     "t03_genkey_sm2",
@@ -110,6 +115,7 @@ TEST_NAMES = [
     "t16a_sign_blen_zero",
     "t16b_sign_blen_eq_n",
     "t16c_repeat_channel_init",
+    "t16d_mbedtls_and_explicit_agree",
     "t17_sign_bad_d_zero",
     "t19_verify_bad_q_off_curve",
     "t21_verify_wrong_keypair",
@@ -117,32 +123,31 @@ TEST_NAMES = [
     "t88_sign_bad_d_ge_n",
     "t89_verify_bad_q_infinity",
     "t91_err_domain",
+    "s01_sign_verify",
+    "s02_unregistered",
+    "s03_curve_mismatch",
+    "s04_register_validation",
+    "s05_curves",
+    "s06_multi_slot",
+    "s07_hash_lengths",
+    "s08_client_args",
+    "s09_server_args",
+    "s10_soak",
+    "s11_concurrent",
+    "s12_server_race",
+    "s13_proxy_rng",
+    "s14_slot_rng",
+    "s15_p384_fixed_rng",
+    "s16_p384_server_rng",
+    "s17_p384_32b_server_rng",
+    "s18_sign_slot_ex_status",
 ]
 
 # Per-case item sets: a case whose test surface differs from the project default
 # (KNOWN_ISSUES #60 -- one project-wide TEST_NAMES is wrong for such a case).
-# case_explicit_api = the default matrix (client calls the explicit
-# mbedtls_ls_otbn_ecdsa_* names) + t16d (the same-image equivalence item).
 TEST_NAMES_BY_CASE = {
-    "case_throughput": ["b01_throughput"],
-    # Isolated throughput: the SAME bench item, but exactly one core benches and
-    # the peer holds (does not touch the OTBN), so the numbers carry no
-    # cross-core queueing. case_throughput_iso_proxy = client benches the proxy;
-    # case_throughput_iso_local = server benches its local OTBN. Both cores
-    # register b01_throughput (the hold core's copy is a trivial PASS + role
-    # INFO), so the same list serves both cores.
-    "case_throughput_iso_proxy": ["b01_throughput"],
-    "case_throughput_iso_local": ["b01_throughput"],
-    # Same local bench, but genkey/sign draw from the hardware entropy device --
-    # the RNG the delegation SERVER uses when serving -- so a proxy-minus-this
-    # diff isolates the bus transport rather than the entropy cost.
-    "case_throughput_iso_local_hwrng": ["b01_throughput"],
-    # Entropy-API timing: cpu1 times the two fetch paths of trng0 (blocking vs
-    # ENTROPY_BUSYWAIT) while cpu2 holds. New item name b02_entropy; the HOLD
-    # core registers the same name as a trivial PASS placeholder.
-    "case_entropy_iso": ["b02_entropy"],
-    "case_seq_soak": ["s01_seq_soak"],
-    "case_explicit_api": [
+    # 以下两个负例 case 只编译默认 ECDSA TU（未合并 rsa/slot/t16d）：
+    "case_dead_channel": [
         "t01_genkey_p256",
         "t02_genkey_p384",
         "t03_genkey_sm2",
@@ -161,7 +166,6 @@ TEST_NAMES_BY_CASE = {
         "t16a_sign_blen_zero",
         "t16b_sign_blen_eq_n",
         "t16c_repeat_channel_init",
-        "t16d_mbedtls_and_explicit_agree",
         "t17_sign_bad_d_zero",
         "t19_verify_bad_q_off_curve",
         "t21_verify_wrong_keypair",
@@ -170,6 +174,51 @@ TEST_NAMES_BY_CASE = {
         "t89_verify_bad_q_infinity",
         "t91_err_domain",
     ],
+    "case_no_server": [
+        "t01_genkey_p256",
+        "t02_genkey_p384",
+        "t03_genkey_sm2",
+        "t04_sign_p256",
+        "t05_sign_p384",
+        "t06_sign_sm2",
+        "t07_verify_p256",
+        "t08_verify_p384",
+        "t09_verify_sm2",
+        "t10_reject_unsupported_curve",
+        "t11_sign_blen_lt_n",
+        "t12_sign_blen_gt_n",
+        "t13_verify_r_out_of_range",
+        "t14_verify_s_zero",
+        "t15_concurrent_genkey",
+        "t16a_sign_blen_zero",
+        "t16b_sign_blen_eq_n",
+        "t16c_repeat_channel_init",
+        "t17_sign_bad_d_zero",
+        "t19_verify_bad_q_off_curve",
+        "t21_verify_wrong_keypair",
+        "t80_proxy_responds_within_timeout",
+        "t88_sign_bad_d_ge_n",
+        "t89_verify_bad_q_infinity",
+        "t91_err_domain",
+    ],
+    "case_throughput": ["b01_throughput"],
+    # Isolated throughput: the SAME bench item, but exactly one core benches and
+    # the peer holds (does not touch the OTBN), so the numbers carry no
+    # cross-core queueing. case_throughput_iso_proxy = client benches the proxy;
+    # case_throughput_iso_local = server benches its local OTBN. Both cores
+    # register b01_throughput (the hold core's copy is a trivial PASS + role
+    # INFO), so the same list serves both cores.
+    "case_throughput_iso_proxy": ["b01_throughput"],
+    "case_throughput_iso_local": ["b01_throughput"],
+    # Same local bench, but genkey/sign draw from the hardware entropy device --
+    # the RNG the delegation SERVER uses when serving -- so a proxy-minus-this
+    # diff isolates the bus transport rather than the entropy cost.
+    "case_throughput_iso_local_hwrng": ["b01_throughput"],
+    # Entropy-API timing: cpu1 times the two fetch paths of trng0 (blocking vs
+    # ENTROPY_BUSYWAIT) while cpu2 holds. New item name b02_entropy; the HOLD
+    # core registers the same name as a trivial PASS placeholder.
+    "case_entropy_iso": ["b02_entropy"],
+    "case_seq_soak": ["s01_seq_soak"],
     # case_alt_via_proxy = the default matrix (client calls the PLAIN
     # mbedtls_ecdsa_* names, which ARE the proxy in this config) + t90 (the
     # "plain API is really mailbox-bound" discriminator; client asserts, server
@@ -202,41 +251,6 @@ TEST_NAMES_BY_CASE = {
         "t90_plain_api_mailbox_bound",
         "t91_err_domain",
     ],
-    # case_rsa_delegation = the RSA family of the delegation bus, in its own
-    # source file (tests/src/otbn_delegation_rsa.c). r01/r02/r03 run on BOTH
-    # cores (client proxy / server local backend); r90 is client-assert /
-    # server-SKIP (it masks the channel, so it runs LAST -- 'r90' > 'r03').
-    "case_rsa_delegation": [
-        "r01_rsa_modexp_roundtrip_2048",
-        "r02_rsa_modexp_roundtrip_4096",
-        "r03_reject_unsupported_modulus",
-        "r04_rsa_size_boundary",
-        "r90_rsa_mailbox_bound",
-    ],
-    # case_slot = private-key slot signing (own TU). s01/s02/s03/s05/s06/s07
-    # run on BOTH cores (client mbox / server direct handler + local verify).
-    # s04/s09/s12 are server-only (registration/argument/race); s08/s10/s11 are
-    # client-only (client API args / soak / concurrent callers).
-    "case_slot": [
-        "s01_sign_verify",
-        "s02_unregistered",
-        "s03_curve_mismatch",
-        "s04_register_validation",
-        "s05_curves",
-        "s06_multi_slot",
-        "s07_hash_lengths",
-        "s08_client_args",
-        "s09_server_args",
-        "s10_soak",
-        "s11_concurrent",
-        "s12_server_race",
-        "s13_proxy_rng",
-        "s14_slot_rng",
-        "s15_p384_fixed_rng",
-        "s16_p384_server_rng",
-        "s17_p384_32b_server_rng",
-        "s18_sign_slot_ex_status",
-    ],
     # case_proxy_session_timeout (own TU, tests/src/otbn_delegation_proxy_timeout.c).
     # p01 runs on BOTH cores (server holds the engine / client asserts the busy
     # request fails fast); p02 runs on BOTH cores (client recovers after release,
@@ -245,6 +259,14 @@ TEST_NAMES_BY_CASE = {
         "p01_session_busy_timeout",
         "p02_recover_after_release",
         "p03_soak",
+    ],
+    # case_slot_soft_fallback (own TU, tests/src/otbn_delegation_slot_soft.c).
+    # p01/p02 run on the server (client SKIPs); p03 runs on both cores.
+    "case_slot_soft_fallback": [
+        "p01_thread_lock_nesting",
+        "p02_thread_lock_waits",
+        "p03_slot_soft_fallback",
+        "p04_thread_lock_serializes",
     ],
 }
 

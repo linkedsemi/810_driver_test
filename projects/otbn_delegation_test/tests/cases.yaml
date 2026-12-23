@@ -26,8 +26,6 @@ cases:
   - case_throughput_iso_local_hwrng
   - case_entropy_iso
   - case_seq_soak
-  - case_explicit_api
   - case_alt_via_proxy
-  - case_rsa_delegation
-  - case_slot
   - case_proxy_session_timeout
+  - case_slot_soft_fallback
