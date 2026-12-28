@@ -5,51 +5,48 @@
  *
  * 810_driver_test 通用配置：cpu2（应用核）控制台串口。
  *
- * 810_driver_test 下所有 cpu2 侧测试工程共用同一块 LSQSH EVB 和同一路
- * 调试串口：uart5，TX=PN14，RX=PN13，115200 8N1。
+ * cpu2 控制台 = uart5，TX=PN14，RX=PN13，115200 8N1（lsqsh_evb / ls1028_evb 通用）。
+ *
+ * 注意：zephyr-4.0 的 uart_ns16550.c 对启用 PINCTRL 的实例有 BUILD_ASSERT：
+ * 必须恰好有两个 pinctrl state（"default" + "disable"）。lsqsh_evb 的
+ * commit 64f42da 只给 uart1/3/4/6/7 补了 disable state，没有覆盖本 overlay
+ * 使用的 uart5。这里用独立 label 自备 default/disable 两态，避免与板级已有
+ * label（ls1028_pinctrl.dtsi 的 uart5_tx_pn14 / pn13_disabled 等）冲突。
  *
  * 用法（在 cpu2 侧工程的 CMakeLists.txt 中，find_package(Zephyr) 之前）：
  *
  *   set(EXTRA_DTC_OVERLAY_FILE
  *       ${CMAKE_CURRENT_SOURCE_DIR}/../common/cpu2_console_uart5.overlay)
- *
- * 注意：
- * - PN14 同时是 cap11 的可选输入脚，启用 cap 外设的工程不能复用本配置。
- * - cpu1（安全核）控制台使用板级默认 uart1（PN04/PN03），无需额外配置。
  */
+
+&pinctrl {
+    cpu2_uart5_tx_pn14: cpu2_uart5_tx_pn14 {
+        pinmux = <UART5_TXD_FUNC4_PN14_PINMUX>;
+    };
+
+    cpu2_uart5_rx_pn13: cpu2_uart5_rx_pn13 {
+        pinmux = <UART5_RXD_FUNC4_PN13_PINMUX>;
+        input-enable;
+    };
+
+    cpu2_pn13_disabled: cpu2_pn13_disabled {
+        pinmux = <PN13>;
+    };
+
+    cpu2_pn14_disabled: cpu2_pn14_disabled {
+        pinmux = <PN14>;
+    };
+};
 
 &chosen {
     zephyr,console = &uart5;
     zephyr,shell-uart = &uart5;
 };
 
-&pinctrl {
-    uart5_tx_pn14: uart5_tx_pn14 {
-        pinmux = <UART5_TXD_FUNC4_PN14_PINMUX>;
-    };
-
-    uart5_rx_pn13: uart5_rx_pn13 {
-        pinmux = <UART5_RXD_FUNC4_PN13_PINMUX>;
-        input-enable;
-    };
-
-    /* Disable state required by the NS16550 driver */
-    pn13_disabled: pn13_disabled {
-        pinmux = <PN13>;
-    };
-    pn14_disabled: pn14_disabled {
-        pinmux = <PN14>;
-    };
-};
-
-&uart4 {
-    status = "disabled";
-};
-
 &uart5 {
     status = "okay";
     current-speed = <115200>;
-    pinctrl-0 = <&uart5_tx_pn14 &uart5_rx_pn13>;
-    pinctrl-1 = <&pn13_disabled &pn14_disabled>;
+    pinctrl-0 = <&cpu2_uart5_tx_pn14 &cpu2_uart5_rx_pn13>;
+    pinctrl-1 = <&cpu2_pn13_disabled &cpu2_pn14_disabled>;
     pinctrl-names = "default", "disable";
 };

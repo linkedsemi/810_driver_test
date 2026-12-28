@@ -309,30 +309,6 @@ static void tgt_finish(void)
 	zassert_false(tgt_failed, "%s", tgt_fail_reason);
 }
 
-static void tgt_print_summary(void)
-{
-	int passed = 0, ran = 0;
-
-	for (int i = 0; i < I3C_TEST_COUNT; i++) {
-		const char *name = i3c_test_names[i];
-
-		if (test_results[i] < 0) {
-			LOG_INF("SUMMARY: NOT_RUN %s", name);
-			continue;
-		}
-		ran++;
-		if (test_results[i] == 0) {
-			passed++;
-			LOG_INF("SUMMARY: PASS %s", name);
-		} else if (test_reasons[i][0] != '\0') {
-			LOG_INF("SUMMARY: FAIL %s: %s", name, test_reasons[i]);
-		} else {
-			LOG_INF("SUMMARY: FAIL %s", name);
-		}
-	}
-	LOG_INF("SUMMARY: %d/%d PASS", passed, ran);
-}
-
 static void reset_test_state(uint8_t id)
 {
 	rx_idx = 0;
@@ -441,12 +417,8 @@ static void raise_ibi(void)
 	stop_probe_armed = true;
 	stop_probe_seen = false;
 
-	int ret = i3c_ibi_raise(i3c_tgt_dev, &request);
-	if (ret != 0) {
-		LOG_ERR("IBI raise failed: %d", ret);
-	} else {
+	if (i3c_ibi_raise(i3c_tgt_dev, &request) == 0) {
 		ibi_raised = true;
-		LOG_INF("IBI raised");
 	}
 }
 
@@ -462,12 +434,9 @@ static void raise_ready_ibi(uint8_t test_id)
 		.payload_len = sizeof(payload),
 	};
 
-	int ret = i3c_ibi_raise(i3c_tgt_dev, &request);
-	if (ret != 0) {
-		LOG_ERR("ready IBI raise failed for test %u: %d", test_id, ret);
-	} else {
-		LOG_INF("ready IBI sent for test %u", test_id);
-	}
+	/* 不打印：本核 uart3 ns16550 poll_out 等 THRE 时关中断会推迟 I3C6 ISR，
+	 * 而 controller 收到本 IBI 后立刻开始该项 I3C 传输。 */
+	(void)i3c_ibi_raise(i3c_tgt_dev, &request);
 }
 
 static void raise_hj(void)
@@ -494,17 +463,11 @@ static void raise_hj(void)
 		k_sleep(K_MSEC(10));
 	}
 	if (!addr_lost) {
-		LOG_ERR("Hot-Join aborted: dynamic address still valid, "
-			"controller must broadcast RSTDAA after CMD_TRIGGER_HJ");
 		return;
 	}
 
-	int ret = i3c_ibi_raise(i3c_tgt_dev, &request);
-	if (ret != 0) {
-		LOG_ERR("Hot-Join raise failed: %d", ret);
-	} else {
+	if (i3c_ibi_raise(i3c_tgt_dev, &request) == 0) {
 		hj_raised = true;
-		LOG_INF("Hot-Join request raised");
 	}
 }
 
@@ -538,9 +501,6 @@ static void run_ibi_neg_checks(void)
 		.payload_len = sizeof(pl2),
 	};
 	neg_ret_ibidis = i3c_ibi_raise(i3c_tgt_dev, &req_ibi);
-
-	LOG_INF("neg checks: long=%d hj=%d ibidis=%d",
-		neg_ret_long_payload, neg_ret_hj_davalid, neg_ret_ibidis);
 }
 
 /* ========== I3C target callbacks ========== */
@@ -1064,10 +1024,7 @@ void target_test_init(void)
 
 	tr_init(I3C_TEST_COUNT);
 
-	int ret = i3c_target_register(i3c_tgt_dev, &cfg);
-	if (ret != 0) {
-		LOG_ERR("i3c_target_register failed: %d", ret);
-	}
+	(void)i3c_target_register(i3c_tgt_dev, &cfg);
 }
 
 static void dispatcher_entry(void *p1, void *p2, void *p3)
@@ -1100,7 +1057,6 @@ static void dispatcher_entry(void *p1, void *p2, void *p3)
 			raise_hj();
 			break;
 		case TGT_EVT_PRINT_SUMMARY:
-			tgt_print_summary();
 			break;
 		case TGT_EVT_RUN_NEG:
 			run_ibi_neg_checks();
@@ -1115,10 +1071,6 @@ static void dispatcher_entry(void *p1, void *p2, void *p3)
 			 * 逐项 ztest 输出 = 判定数据源，与 'E' 到达一一对应，
 			 * 保证每次校验的数据新鲜度/时序。 */
 			if (evt.test_id < I3C_TEST_COUNT) {
-				/* One console, two cores: name the core that is about to
-				 * run this suite so its ztest lines are not mistaken for
-				 * cpu1's.  Relayed to cpu1's console, not printed here. */
-				rlog_emitf("[cpu2] %s", i3c_test_names[evt.test_id]);
 #if defined(RLOG_LOCAL_ECHO_ALL)
 				/* Keep this core's UART out of the way while the
 				 * timing-critical target suites run: a synchronous
