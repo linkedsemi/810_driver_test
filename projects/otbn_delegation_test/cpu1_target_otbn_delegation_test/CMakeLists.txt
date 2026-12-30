@@ -43,7 +43,7 @@ elseif(OTBN_DELEG_PROXY_TIMEOUT)
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_proxy_timeout.c)
 elseif(OTBN_DELEG_SLOT_SOFT)
     # case_slot_soft_fallback (-DOTBN_DELEG_SLOT_SOFT=1): thread lock tests +
-    # slot software-fallback hook (server overrides the weak hook).
+    # slot/ECDSA callback takeover and hardware path.
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot_soft.c)
 else()
@@ -132,7 +132,7 @@ if(OTBN_DELEG_PROXY_TIMEOUT)
     target_compile_definitions(app PRIVATE OTBN_DELEG_PROXY_TIMEOUT=1)
 endif()
 # case_slot_soft_fallback (-DOTBN_DELEG_SLOT_SOFT=1): selects the thread-lock /
-# slot-soft-hook TU on both cores; the server TU defines the strong hook.
+# slot callbacks TU on both cores; the server TU registers the callbacks.
 if(OTBN_DELEG_SLOT_SOFT)
     target_compile_definitions(app PRIVATE OTBN_DELEG_SLOT_SOFT=1)
 endif()

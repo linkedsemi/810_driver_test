@@ -261,12 +261,14 @@ TEST_NAMES_BY_CASE = {
         "p03_soak",
     ],
     # case_slot_soft_fallback (own TU, tests/src/otbn_delegation_slot_soft.c).
-    # p01/p02 run on the server (client SKIPs); p03 runs on both cores.
+    # p01/p02/p04/p06 run on the server (client SKIPs); p03/p05 run on both cores.
     "case_slot_soft_fallback": [
         "p01_thread_lock_nesting",
         "p02_thread_lock_waits",
         "p03_slot_soft_fallback",
         "p04_thread_lock_serializes",
+        "p05_ecdsa_soft_callbacks",
+        "p06_callback_takeover_and_hw_path",
     ],
 }
 

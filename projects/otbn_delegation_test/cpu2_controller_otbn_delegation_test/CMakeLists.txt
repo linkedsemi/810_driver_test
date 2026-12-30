@@ -54,7 +54,7 @@ elseif(OTBN_DELEG_PROXY_TIMEOUT)
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_proxy_timeout.c)
 elseif(OTBN_DELEG_SLOT_SOFT)
     # case_slot_soft_fallback (-DOTBN_DELEG_SLOT_SOFT=1): client side asserts
-    # the server's software-fallback hook answers slot signing requests.
+    # the server's registered callbacks answer without waiting for the lock.
     target_sources(app PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../tests/src/otbn_delegation_slot_soft.c)
 else()
