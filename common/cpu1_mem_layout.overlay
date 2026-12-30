@@ -1,0 +1,39 @@
+/*
+ * cpu1（单核工程 target 核）内存布局 —— LS1028 ram revision。
+ *
+ * LS1028 SRAM 总范围 0x10000000..0x10140000 (1280 KB)：
+ *   0x10000000..0x100be000  CPU2 代码/数据区（768 KB）
+ *   0x100be000..0x100c0000  SHMEM(4K) + MBOX(4K)
+ *   0x100c0000..0x10140000  CPU1 sram_ro 256K + sram 256K（板级默认）
+ *
+ * 单核工程（cpu2 不启动）需要比默认 512 KB 更大的空间（otbn_test ROM 264K、
+ * otbn_keygen RAM 348K、mbedtls sw_baseline RAM 284K）。这里把代码放到
+ * 0x10000000 起 760 KB、数据放到 0x100c0000 起 512 KB，避开 SHMEM/MBOX，
+ * 同时满足 SoC SYSMAP 缓存区间必须升序的约束（flash_start <= flash_end <=
+ * ram_start <= ram_end）：
+ *   entries: 0x10000000 WEAK -> 0x100be000 CACHEABLE -> 0x100c0000 WEAK
+ *            -> 0x10140000 CACHEABLE|BUFFERABLE
+ * 则 [0x10000000,0x100be000) 代码区可缓存、[0x100be000,0x100c0000) SHMEM/MBOX
+ * 为 WEAK（与双核默认布局一致）、[0x100c0000,0x10140000) 数据区可缓存。
+ * 入口地址因此为 0x10000000（与旧 lsqsh 1os 相同；runner 从 ELF entry 读取）。
+ *
+ * 由 scripts/test_common.sh 的 build_single_test 统一注入
+ * （DTC_OVERLAY_FILE=<app.overlay>;<本文件>），内存布局只在此处修改。
+ */
+
+&soc {
+    /delete-node/ memory@100c0000;
+    /delete-node/ memory@10100000;
+
+    /* 代码区（zephyr,flash）：760 KB @ 0x10000000，止于 SHMEM 前 */
+    sram_ro: memory@10000000 {
+        compatible = "mmio-sram";
+        reg = <0x10000000 DT_SIZE_K(760)>;
+    };
+
+    /* 数据区（zephyr,sram）：512 KB @ 0x100c0000，止于 SRAM 顶端 */
+    sram: memory@100c0000 {
+        compatible = "mmio-sram";
+        reg = <0x100c0000 DT_SIZE_K(512)>;
+    };
+};
