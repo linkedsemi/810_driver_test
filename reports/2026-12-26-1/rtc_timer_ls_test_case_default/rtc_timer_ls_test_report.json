@@ -1,0 +1,43 @@
+{
+  "driver": "rtc_timer_ls_test",
+  "board": "ls1028_evb@ram/lsqsh/cpu1",
+  "libc": "PICOLIBC",
+  "env": "tgt_uart=COM31, timeout=90.0s, host=wsl, libc=PICOLIBC",
+  "timestamp": "2026-12-26T22:32:58",
+  "results": {
+    "a_device_ready": "PASS",
+    "a_get_uninitialized": "PASS",
+    "b_get_normalizes_meta": "PASS",
+    "b_set_get_roundtrip": "PASS",
+    "b_time_advances": "PASS",
+    "c_month_bounds": "PASS",
+    "c_year_bounds": "PASS",
+    "d_day_bounds_30day": "PASS",
+    "d_day_bounds_feb_leap": "PASS",
+    "d_day_bounds_feb_nonleap": "PASS",
+    "e_hms_bounds": "PASS",
+    "e_isdst_nsec_bounds": "PASS",
+    "e_wday_bounds": "PASS",
+    "e_yday_bounds": "PASS",
+    "f_day_31_and_rollover_sample": "PASS"
+  },
+  "infos": {},
+  "reasons": {},
+  "notes": {
+    "a_device_ready": "src=mem",
+    "a_get_uninitialized": "src=mem",
+    "b_get_normalizes_meta": "src=mem",
+    "b_set_get_roundtrip": "src=mem",
+    "b_time_advances": "src=mem",
+    "c_month_bounds": "src=mem",
+    "c_year_bounds": "src=mem",
+    "d_day_bounds_30day": "src=mem",
+    "d_day_bounds_feb_leap": "src=mem",
+    "d_day_bounds_feb_nonleap": "src=mem",
+    "e_hms_bounds": "src=mem",
+    "e_isdst_nsec_bounds": "src=mem",
+    "e_wday_bounds": "src=mem",
+    "e_yday_bounds": "src=mem",
+    "f_day_31_and_rollover_sample": "src=mem"
+  }
+}
